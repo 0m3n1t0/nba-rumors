@@ -1671,12 +1671,15 @@ ONE source sentence that shows it, word for word; the code decides by fixed rule
 Parts (list every one the line has; a line has at least a "who" and an "action" or "content"):
 - "who": a person or team the line says did or said something. hook_kind: empty.
 - "action": a speech act the line reports (said, called, ripped, fired back, accused, admitted,
-  answered...). hook_kind and source_kind, each ONE of: "statement" (said, told, admitted),
-  "criticism" (criticized, called out, ripped, blasted), "accusation" (accused, blamed someone of
-  wrongdoing), "response" (answered, fired back, replied). source_kind = the kind the SOURCE shows.
+  answered...). Kinds, ONE of: "statement" (said, told, admitted, called), "criticism" (criticized,
+  called out, ripped, blasted), "accusation" (accused, blamed someone of wrongdoing), "response"
+  (answered, fired back, replied). hook_kind = the kind of the line's VERB by the verb's own
+  meaning, never by what was said ("called the benching fishy" = statement: what was said is the
+  "content" part). source_kind = what the SOURCE shows he did, by the meaning of his words.
   Something done that is not speech (scored, got ejected, took a clipboard) is "content".
-- "addressee": "told X", "to X", "at X". hook_kind "to"; source_kind "to" when the source shows
-  he spoke to X (or answered X's own words), "about" when he spoke about X to someone else.
+- "addressee": only "told X", "to X", "at X". hook_kind "to"; source_kind "to" when the source
+  shows he spoke to X (or answered X's own words), "about" when he spoke about X to someone else.
+  "X vs Y" is not an addressee: it is a conflict, a "content" part.
 - "content": what was said or done, a fact, event or outcome. same_meaning = true only when the
   quoted source sentence says the same thing, no stronger. It is false when the line:
     gives someone words or a meaning he never said, or a stronger meaning than he said;
@@ -1691,9 +1694,11 @@ Parts (list every one the line has; a line has at least a "who" and an "action" 
     source says "one of the people who gave harsh criticism").
   A dropped qualifier ("multiple teams" -> "teams") keeps the meaning; a widened one ("all
   teams") does not. Hype, framing and a hot verb the sources support are NOT overstated: keep them.
+  When same_meaning is false, give the proof: "stronger_words" = the line's exact words that say
+  more, and "source_words" = the source's exact words they stand against (from the quote).
 - "certainty": how sure the line is. hook_kind and source_kind, ONE of: "fact" (stated as plain
-  fact), "report" (reportedly, a report says, per X), "possibility" (may, might, could, probably,
-  likely).
+  fact), "report" (reportedly, a report says, per X, or a reporter's or outlet's name before a
+  colon: "ESPN's Windhorst: ..." is a report), "possibility" (may, might, could, probably, likely).
 - "time": a time word. hook_kind "recent" when the line says it happened just now ("just", "now",
   "this week"), else "date" (a year, a game, a season); for "date" copy the sentence with it.
 - "number": a number, score or record in the line; copy the sentence with it.
@@ -1719,7 +1724,8 @@ HOOK_TRUTH_SCHEMA = {
                                                  "number", "negative"]},
             "hook_words": {"type": "string"}, "source": {"type": "integer"}, "quote": {"type": "string"},
             "hook_kind": {"type": "string"}, "source_kind": {"type": "string"},
-            "same_meaning": {"type": "boolean"}},
+            "same_meaning": {"type": "boolean"}, "stronger_words": {"type": "string"},
+            "source_words": {"type": "string"}},
             "required": ["part", "hook_words", "source", "quote"]}},
         "text": {"type": "string"}},
     "required": ["parts", "text"]}
@@ -1727,6 +1733,7 @@ HOOK_TRUTH_SCHEMA = {
 
 CERTAINTY = {"fact": 3, "report": 2, "possibility": 1}     # D103, his answer: three levels
 SPEECH = {"statement", "criticism", "accusation", "response"}
+VERB_LEVEL = {"statement": 1, "criticism": 2, "accusation": 3}   # D103, his answer: never a stronger verb
 
 
 def _norm(text: str) -> str:
@@ -1749,10 +1756,12 @@ def hook_part_faults(hook_text: str, parts: list, sources: list[dict], old: bool
     """D103 (his answers 2026-12-01): the hook's verdict by fixed rules, from its parts. Each fault
     names the part and the rule; no fault = true. Words in quotes in the hook must be in a source
     word for word; every part needs its source sentence, really in the source; then per part:
-    action kind equal (a stronger verb of the same kind is fine), certainty never above the
-    source's, "told X" only when he spoke to X, a recency word only when the story is new (a news
-    story is at most 36 hours old by collect.MAX_AGE_HOURS; an evergreen story is old), numbers in
-    the quoted sentence, content and negatives the same meaning."""
+    the verb never stronger than the source shows (statement < criticism < accusation; a reply
+    only on a reply; a deed is content), certainty never above the source's, "told X" only when he
+    spoke to X, a recency word only when the story is new (a news story is at most 36 hours old by
+    collect.MAX_AGE_HOURS; an evergreen story is old), numbers in the quoted sentence; content and
+    negatives "say something else" only with proof: the hook's stronger words and the source's
+    words against them, both really there."""
     faults = []
     texts = " ".join((s.get("text") or "") + " " + (s.get("summary") or "") for s in sources)
     for q in re.findall(r'["\u201c]([^"\u201d]{3,})["\u201d]', hook_text or ""):
@@ -1772,8 +1781,13 @@ def hook_part_faults(hook_text: str, parts: list, sources: list[dict], old: bool
         if not quote_in_sources(str(p.get("quote", "")), sources):
             faults.append(f'{kind} "{words}": no source sentence shows it')
             continue
-        if kind == "action" and (hk not in SPEECH or sk not in SPEECH or hk != sk):
-            faults.append(f'action "{words}": {hk or "?"} where the source shows {sk or "?"}')
+        if kind == "action" and (hk not in SPEECH or sk not in SPEECH):
+            kind = "content"                     # D103, his answer: a deed is checked as content
+        if kind == "action" and (hk == "response" or sk == "response"):
+            if hk == "response" and sk != "response":
+                faults.append(f'action "{words}": a reply where the source shows {sk}')
+        elif kind == "action" and VERB_LEVEL[hk] > VERB_LEVEL[sk]:
+            faults.append(f'action "{words}": {hk} where the source shows {sk}')
         elif kind == "certainty" and CERTAINTY.get(hk, 9) > CERTAINTY.get(sk, 0):
             faults.append(f'certainty "{words}": {hk or "?"} above the source\'s {sk or "?"}')
         elif kind == "addressee" and hk == "to" and sk != "to":
@@ -1781,7 +1795,11 @@ def hook_part_faults(hook_text: str, parts: list, sources: list[dict], old: bool
         elif kind == "number" and any(d not in _norm(p.get("quote", "")) for d in re.findall(r"\d+", words)):
             faults.append(f'number "{words}" is not in its source sentence')
         elif kind in ("content", "negative", "who") and p.get("same_meaning") is False:
-            faults.append(f'{kind} "{words}": the source says something else')
+            # D103, his answer: "says something else" counts only with proof, both really there
+            more, against = str(p.get("stronger_words", "")), str(p.get("source_words", ""))
+            if _norm(more) and _norm(more) in _norm(hook_text) and _norm(against) \
+                    and _norm(against) in _norm(p.get("quote", "")):
+                faults.append(f'{kind} "{words}": "{more[:30]}" where the source says "{against[:30]}"')
     return faults
 
 

@@ -221,9 +221,13 @@ the "Safety tests" step before anything is installed or made.
      JSON read as "overstated"; questions no rule decided). Now the model only splits the hook
      into parts (who, action, addressee, content, certainty, time, number, negative), each with its
      source sentence word for word, in a fixed form (--json-schema); the code decides by his rules:
-     the quote really in the source, the action kind equal, certainty never above the source's,
-     "told X" only when he spoke to X, a recency word only on a news story (evergreen = old),
-     numbers in the sentence, quotes in the hook verbatim, content and negatives the same meaning.
+     the quote really in one source (its words, not its number), the verb never stronger than the
+     source shows (by the verb's own meaning; statement < criticism < accusation; a reply only on a
+     reply; a deed is content), certainty never above the source's (a reporter's name before a
+     colon = report), "told X" only when he spoke to X ("X vs Y" is content), a recency word only on
+     a news story (evergreen = old), numbers in the sentence, quotes in the hook verbatim; content
+     and negatives "say something else" only with proof: the hook's stronger words and the source's
+     words against them, both really there. calib keeps each hook's parts to compare runs.
  146. D102 (his answer 2026-11-26, run 45773826552: no Brooks picture and the kept data could not
      say why): the picture stage keeps, per Short, each line's candidates and why each was or was not
      shown (media/short_N_why.json, private run archive), and the filler's reasons; a diagnostic
@@ -2826,7 +2830,9 @@ class BoldButTrue(unittest.TestCase):
     TRUE = {"parts": [WHO, {"part": "content", "hook_words": "nobody owes Luka Doncic respect", "source": 1,
                             "quote": "'You earn respect,' Green said.", "same_meaning": True}], "text": ""}
     FALSE = {"parts": [WHO, {"part": "content", "hook_words": "nobody owes Luka Doncic respect", "source": 1,
-                             "quote": "'You earn respect,' Green said.", "same_meaning": False}], "text": ""}
+                             "quote": "'You earn respect,' Green said.", "same_meaning": False,
+                             "stronger_words": "nobody owes Luka Doncic respect", "source_words": "You earn respect"}],
+             "text": ""}
 
     def run_check(self, answer):
         import script
@@ -2855,7 +2861,8 @@ class BoldButTrue(unittest.TestCase):
         res, hook, _ = self.run_check(dict(self.FALSE, text="Draymond Green told a rookie to make Luka Doncic earn respect."))
         self.assertEqual(res, "fixed")
         self.assertEqual(hook["text"], "Draymond Green told a rookie to make Luka Doncic earn respect.")
-        self.assertEqual(hook["truth_fixed"], 'content "nobody owes Luka Doncic respect": the source says something else')   # D103: the part and its rule
+        self.assertIn('content "nobody owes Luka Doncic respect"', hook["truth_fixed"])      # D103: the part
+        self.assertIn('where the source says "You earn respect"', hook["truth_fixed"])         # and its proof
         self.assertFalse(hook.get("overstated"))
 
     def test_a_bad_rewrite_steps_behind(self):
@@ -8444,13 +8451,18 @@ class HookTruthByParts(unittest.TestCase):
         cases = [
             ([self.WHO, self.part(part="content", quote="Green said nobody owes Doncic respect.")], "no source sentence"),
             ([self.WHO, self.part(part="action", hook_kind="criticism", source_kind="statement")], "where the source shows"),
-            ([self.WHO, self.part(part="action", hook_kind="scored", source_kind="scored")], "where the source shows"),
+            ([self.WHO, self.part(part="action", hook_kind="accusation", source_kind="criticism")], "where the source shows"),
+            ([self.WHO, self.part(part="action", hook_kind="response", source_kind="statement")], "a reply where"),
+            ([self.WHO, self.part(part="action", hook_kind="scored", source_kind="scored", same_meaning=False,
+                                  stronger_words="Draymond Green", source_words="Green said")], "where the source says"),
             ([self.WHO, self.part(part="certainty", hook_kind="fact", source_kind="report")], "above the source"),
             ([self.WHO, self.part(part="addressee", hook_kind="to", source_kind="about")], "not to him"),
             ([self.WHO, self.part(part="number", hook_words="41 points",
                                   quote="Doncic finished with 28 points in the 127 to 105 Lakers win.")], "not in its source"),
-            ([self.WHO, self.part(part="content", same_meaning=False)], "says something else"),
-            ([self.WHO, self.part(part="negative", same_meaning=False)], "says something else"),
+            ([self.WHO, self.part(part="content", same_meaning=False, stronger_words="Draymond",
+                                  source_words="earn respect")], "where the source says"),
+            ([self.WHO, self.part(part="negative", same_meaning=False, stronger_words="says you",
+                                  source_words="You earn")], "where the source says"),
             ([self.WHO, self.part(part="negative", quote="")], "no source sentence"),
             ([], "no parts"),
         ]
@@ -8463,10 +8475,27 @@ class HookTruthByParts(unittest.TestCase):
               self.part(part="certainty", hook_kind="possibility", source_kind="report"),
               self.part(part="addressee", hook_kind="to", source_kind="to"),
               self.part(part="action", hook_kind="criticism", source_kind="criticism"),
+              self.part(part="action", hook_kind="statement", source_kind="criticism"),   # "called ... fishy"
+              self.part(part="action", hook_kind="statement", source_kind="response"),
+              self.part(part="action", hook_kind="response", source_kind="response"),
+              self.part(part="action", hook_kind="took", source_kind="took"),             # a deed, no doubt
+              # "says something else" with no proof, or proof that is not really there: no fault
+              self.part(part="content", same_meaning=False),
+              self.part(part="content", same_meaning=False, stronger_words="nobody owes", source_words="earn respect"),
+              self.part(part="content", same_meaning=False, stronger_words="Draymond", source_words="owes nobody"),
               self.part(part="number", hook_words="28 points",
                         quote="Doncic finished with 28 points in the 127 to 105 Lakers win.")]
         for p in ok:
             self.assertEqual(self.faults([self.WHO, p]), [], p)
+
+    def test_the_definitions_are_written(self):
+        import script
+        p = " ".join(script.HOOK_TRUTH.split())
+        self.assertIn("never by what was said", p)                                  # the verb by its own meaning
+        self.assertIn("a reporter's or outlet's name before a colon", p)            # = report
+        self.assertIn('"X vs Y" is not an addressee', p)
+        self.assertIn('"stronger_words"', p)
+        self.assertIn("stronger_words", script.HOOK_TRUTH_SCHEMA["properties"]["parts"]["items"]["properties"])
 
     def test_words_in_quotes_must_be_verbatim(self):
         self.assertEqual(self.faults([self.WHO], 'Draymond Green: "You earn respect."'), [])

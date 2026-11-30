@@ -216,6 +216,14 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 147. D103 (his answers 2026-12-01, class Q1: nothing random, the same hook gets the same
+     verdict): five readings of the 35 calib hooks gave different verdicts on the same hook (broken
+     JSON read as "overstated"; questions no rule decided). Now the model only splits the hook
+     into parts (who, action, addressee, content, certainty, time, number, negative), each with its
+     source sentence word for word, in a fixed form (--json-schema); the code decides by his rules:
+     the quote really in the source, the action kind equal, certainty never above the source's,
+     "told X" only when he spoke to X, a recency word only on a news story (evergreen = old),
+     numbers in the sentence, quotes in the hook verbatim, content and negatives the same meaning.
  146. D102 (his answer 2026-11-26, run 45773826552: no Brooks picture and the kept data could not
      say why): the picture stage keeps, per Short, each line's candidates and why each was or was not
      shown (media/short_N_why.json, private run archive), and the filler's reasons; a diagnostic
@@ -873,6 +881,9 @@ class Script(unittest.TestCase):
                  "tags": ["Luka Doncic"]}
 
         def fake(prompt, model=""):
+            if "split the line into its parts" in prompt:     # D103: the hook truth check's parts
+                return {"parts": [{"part": "who", "hook_words": "Luka Doncic", "source": 1,
+                                   "quote": "Luka Doncic told Hawks fans courtside", "same_meaning": True}], "text": ""}
             if "THE PROBLEMS TO FIX" in prompt:
                 calls.append("repair")
                 if limit:
@@ -2685,7 +2696,7 @@ class HookDetailInSourceWords(unittest.TestCase):
         import script
         src = inspect.getsource(script.build_short)
         # (audit 2026-11-13: the ordering moved into truth_order, still after the detail fix)
-        self.assertLess(src.index("fix_hook_detail(hooks[0], sources, lead)"), src.index("truth_order(hooks, sources, lead, draft.get(\"claims\"))"))   # D27: + lead; D95: + claims
+        self.assertLess(src.index("fix_hook_detail(hooks[0], sources, lead)"), src.index("truth_order(hooks, sources, lead, draft.get(\"claims\"), bool(topic.get(\"evergreen\")))"))   # D27: + lead; D95: + claims; D103: + evergreen
 
 
 class WhereTheFeudStandsNow(unittest.TestCase):
@@ -2809,6 +2820,13 @@ class BoldButTrue(unittest.TestCase):
             "text": "Green said Lendeborg should keep talking to Doncic. 'You earn respect,' Green said. "
                     "Doncic finished with 28 points in the 127 to 105 Lakers win."}]
     HOOK = "Draymond Green says nobody owes Luka Doncic respect until they've played him."
+    # D103: the check answers with the line's parts and their source sentences; the code decides
+    WHO = {"part": "who", "hook_words": "Draymond Green", "source": 1, "same_meaning": True,
+           "quote": "Green said Lendeborg should keep talking to Doncic."}
+    TRUE = {"parts": [WHO, {"part": "content", "hook_words": "nobody owes Luka Doncic respect", "source": 1,
+                            "quote": "'You earn respect,' Green said.", "same_meaning": True}], "text": ""}
+    FALSE = {"parts": [WHO, {"part": "content", "hook_words": "nobody owes Luka Doncic respect", "source": 1,
+                             "quote": "'You earn respect,' Green said.", "same_meaning": False}], "text": ""}
 
     def run_check(self, answer):
         import script
@@ -2828,23 +2846,22 @@ class BoldButTrue(unittest.TestCase):
             script.ask_claude = saved
 
     def test_ok_keeps_the_bold_line(self):
-        res, hook, seen = self.run_check({"verdict": "ok"})
+        res, hook, seen = self.run_check(self.TRUE)
         self.assertEqual((res, hook["text"]), ("ok", self.HOOK))
         self.assertIn("NOT overstated: keep them", seen["prompt"])
         self.assertEqual(seen["model"], "")                         # the main model judges
 
     def test_overstated_gets_the_bold_true_line(self):
-        res, hook, _ = self.run_check({"verdict": "overstated", "why": "stronger than he said",
-                                       "text": "Draymond Green told a rookie to make Luka Doncic earn respect."})
+        res, hook, _ = self.run_check(dict(self.FALSE, text="Draymond Green told a rookie to make Luka Doncic earn respect."))
         self.assertEqual(res, "fixed")
         self.assertEqual(hook["text"], "Draymond Green told a rookie to make Luka Doncic earn respect.")
-        self.assertEqual(hook["truth_fixed"], "stronger than he said")
+        self.assertEqual(hook["truth_fixed"], 'content "nobody owes Luka Doncic respect": the source says something else')   # D103: the part and its rule
         self.assertFalse(hook.get("overstated"))
 
     def test_a_bad_rewrite_steps_behind(self):
         for text in ("Draymond Green just told a rookie to make Luka Doncic earn it after 41 points.",  # 41 invented
                      "Draymond. Luka. Respect.", ""):
-            res, hook, _ = self.run_check({"verdict": "overstated", "why": "x", "text": text})
+            res, hook, _ = self.run_check(dict(self.FALSE, text=text))
             self.assertEqual(res, "overstated")
             self.assertEqual(hook["text"], self.HOOK)
             self.assertTrue(hook["overstated"])
@@ -2865,7 +2882,7 @@ class BoldButTrue(unittest.TestCase):
         self.assertIn("BOLD BUT TRUE", script.PROMPT)
         self.assertIn("never past it", script.PROMPT)
         src = inspect.getsource(script.build_short)
-        self.assertIn("truth_order(hooks, sources, lead, draft.get(\"claims\"))", src)   # D27: + the lead person; D95: + claims
+        self.assertIn("truth_order(hooks, sources, lead, draft.get(\"claims\"), bool(topic.get(\"evergreen\")))", src)   # D27: + the lead person; D95: + claims; D103: + evergreen
 
     def test_an_overstated_leading_hook_holds_the_short(self):
         """Audit 2026-11-13: if every checked hook stayed overstated, the Short is held (REVIEW)."""
@@ -2886,7 +2903,7 @@ class BoldButTrue(unittest.TestCase):
         def ask(prompt, model=""):
             line = prompt.split("THE LINE (untrusted script text): ")[1].split("\n")[0]
             read.append(line)
-            return {"verdict": "overstated", "why": "x", "text": ""} if line.startswith("A ") else {"verdict": "ok"}
+            return dict(self.FALSE, text="") if line.startswith("A ") else self.TRUE
         script.ask_claude = ask
         try:
             hooks = [{"text": "A Draymond Green says nobody owes Luka Doncic respect.", "unsupported_details": []},
@@ -8390,3 +8407,113 @@ class PictureReasonsKept(unittest.TestCase):
         self.assertIn('(MEDIA / f"{name}_why.json").write_text', src)
         st = (ROOT / "src" / "state.py").read_text(encoding="utf-8")
         self.assertIn('"media/short_*.json"', st)                     # short_N_why.json is in the archive
+
+
+class HookTruthByParts(unittest.TestCase):
+    """147. D103 (his answers 2026-12-01: nothing random; the same hook, the same verdict): the hook
+    truth check no longer gives one verdict of its own. The model splits the line into parts, each
+    with its source sentence word for word, in a fixed form (--json-schema); the code decides by his
+    rules. Real case: run 43317261723, Draymond Green ("You earn respect")."""
+
+    SRC = BoldButTrue.SRC
+    WHO = {"part": "who", "hook_words": "Draymond Green", "source": 1, "same_meaning": True,
+           "quote": "Green said Lendeborg should keep talking to Doncic."}
+
+    def part(self, **k):
+        p = {"source": 1, "quote": "'You earn respect,' Green said.", "hook_words": "x"}
+        p.update(k)
+        return p
+
+    def faults(self, parts, hook="Draymond Green says you earn respect.", old=False):
+        import script
+        return script.hook_part_faults(hook, parts, self.SRC, old)
+
+    def test_the_quote_must_be_in_the_source_word_for_word(self):
+        import script
+        self.assertTrue(script.quote_in_sources("‘You earn respect,’ Green said", self.SRC))
+        self.assertTrue(script.quote_in_sources("Green said Lendeborg... talking to Doncic.", self.SRC))
+        self.assertFalse(script.quote_in_sources("Nobody owes Luka respect, Green said.", self.SRC))
+        self.assertFalse(script.quote_in_sources("Green said... nobody owes Doncic.", self.SRC))   # every piece
+        self.assertFalse(script.quote_in_sources("", self.SRC))
+
+    def test_true_parts_pass(self):
+        self.assertEqual(self.faults([self.WHO, self.part(part="action", hook_kind="statement",
+                                                          source_kind="statement")]), [])
+
+    def test_each_rule(self):
+        cases = [
+            ([self.WHO, self.part(part="content", quote="Green said nobody owes Doncic respect.")], "no source sentence"),
+            ([self.WHO, self.part(part="action", hook_kind="criticism", source_kind="statement")], "where the source shows"),
+            ([self.WHO, self.part(part="action", hook_kind="scored", source_kind="scored")], "where the source shows"),
+            ([self.WHO, self.part(part="certainty", hook_kind="fact", source_kind="report")], "above the source"),
+            ([self.WHO, self.part(part="addressee", hook_kind="to", source_kind="about")], "not to him"),
+            ([self.WHO, self.part(part="number", hook_words="41 points",
+                                  quote="Doncic finished with 28 points in the 127 to 105 Lakers win.")], "not in its source"),
+            ([self.WHO, self.part(part="content", same_meaning=False)], "says something else"),
+            ([self.WHO, self.part(part="negative", same_meaning=False)], "says something else"),
+            ([self.WHO, self.part(part="negative", quote="")], "no source sentence"),
+            ([], "no parts"),
+        ]
+        for parts, why in cases:
+            got = self.faults(parts)
+            self.assertTrue(got and why in "; ".join(got), (parts[-1:] if parts else parts, got))
+
+    def test_the_milder_side_passes(self):
+        ok = [self.part(part="certainty", hook_kind="report", source_kind="fact"),
+              self.part(part="certainty", hook_kind="possibility", source_kind="report"),
+              self.part(part="addressee", hook_kind="to", source_kind="to"),
+              self.part(part="action", hook_kind="criticism", source_kind="criticism"),
+              self.part(part="number", hook_words="28 points",
+                        quote="Doncic finished with 28 points in the 127 to 105 Lakers win.")]
+        for p in ok:
+            self.assertEqual(self.faults([self.WHO, p]), [], p)
+
+    def test_words_in_quotes_must_be_verbatim(self):
+        self.assertEqual(self.faults([self.WHO], 'Draymond Green: "You earn respect."'), [])
+        got = self.faults([self.WHO], 'Draymond Green: "Nobody owes Luka respect."')
+        self.assertIn("not word for word", got[0])
+
+    def test_a_recency_word_only_on_a_new_story(self):
+        just = self.part(part="time", hook_kind="recent", hook_words="just", quote="")
+        self.assertEqual(self.faults([self.WHO, just]), [])                       # a news story: <= 36 h old
+        self.assertIn("not new", self.faults([self.WHO, just], old=True)[0])      # an evergreen story
+
+    def test_the_fixed_form_is_asked_and_read(self):
+        import script
+        seen = []
+
+        def run(cmd, **k):
+            seen.append(cmd)
+            body = {"result": "", "structured_output": {"parts": [self.WHO], "text": ""}} if "--json-schema" in cmd \
+                else {"result": '{"a": 1}'}
+            return type("R", (), {"stdout": json.dumps(body), "stderr": "", "returncode": 0})()
+        with patch.object(script.subprocess, "run", run), patch.object(script, "log_claude_usage", lambda *a: None), \
+                patch.object(script, "check_model", lambda *a: None):
+            hook = {"text": "Draymond Green says you earn respect.", "score": 40}
+            self.assertEqual(script.check_hook_truth(hook, self.SRC), "ok")
+            self.assertIn("--json-schema", seen[0])
+            self.assertEqual(json.loads(seen[0][seen[0].index("--json-schema") + 1]), script.HOOK_TRUTH_SCHEMA)
+            self.assertIsNone(script._SCHEMA[0])                       # set only around that one call
+            self.assertEqual(script.ask_claude("other"), {"a": 1})
+            self.assertNotIn("--json-schema", seen[-1])                 # other calls: as before
+
+    def test_no_valid_answer_is_a_failed_read(self):
+        import script
+        body = json.dumps({"result": "", "structured_output": None})
+        run = lambda cmd, **k: type("R", (), {"stdout": body, "stderr": "", "returncode": 0})()
+        with patch.object(script.subprocess, "run", run), patch.object(script, "log_claude_usage", lambda *a: None), \
+                patch.object(script, "check_model", lambda *a: None):
+            hook = {"text": "Draymond Green says you earn respect.", "score": 40}
+            self.assertEqual(script.check_hook_truth(hook, self.SRC), "overstated")     # D83's rule
+            self.assertEqual(hook["overstated"], "the truth check could not read it")
+            self.assertIsNone(script._SCHEMA[0])
+
+    def test_an_evergreen_story_is_read_as_old(self):
+        import inspect
+        import script
+        got = []
+        with patch.object(script, "check_hook_truth", lambda h, s, lead="", old=False: got.append(old) or "ok"):
+            script.truth_order([{"text": "a", "unsupported_details": []}], self.SRC, old=True)
+            script.truth_order([{"text": "a", "unsupported_details": []}], self.SRC)
+        self.assertEqual(got, [True, False])
+        self.assertIn('bool(topic.get("evergreen"))', inspect.getsource(script.build_short))

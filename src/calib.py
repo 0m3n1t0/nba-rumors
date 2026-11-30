@@ -111,6 +111,18 @@ def report(name: str, res: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def hook_flags(verdicts: dict) -> dict:
+    """The check's verdict per hook case: "overstated" and "fixed" (overstated, then rewritten) both
+    mean it flagged the hook; a call that could not be read (D83 marks it "overstated" with this
+    reason) is no verdict at all and is left out of the measure."""
+    out = {}
+    for case, v in verdicts.items():
+        if v.get("why") == "the truth check could not read it":
+            continue
+        out[case] = [{"line": 0, "kind": "OVERSTATED"}] if v.get("verdict") in ("overstated", "fixed") else []
+    return out
+
+
 def run_hooks(cases: list[dict]) -> dict:
     """The hook truth check, as the pipeline runs it, on every hook case (Claude)."""
     sys.path.insert(0, str(ROOT / "src"))
@@ -137,8 +149,7 @@ def main() -> None:
         fr = load(CALIB / "final_read_cases.json", [])
         text = report("final read", score(fr, {c["case"]: c["verdict"] for c in fr}, load(CALIB / "final_read_labels.json", {})))
         hk = load(CALIB / "hook_cases.json", [])
-        hv = {k: ([{"line": 0, "kind": "OVERSTATED"}] if v.get("verdict") == "overstated" else [])
-              for k, v in load(CALIB / "hook_verdicts.json", {}).items()}
+        hv = hook_flags(load(CALIB / "hook_verdicts.json", {}))
         text += report("hook truth", score([c for c in hk if c["case"] in hv], hv, load(CALIB / "hook_labels.json", {})))
         (CALIB / "report.md").write_text(text, encoding="utf-8")
         print(text)

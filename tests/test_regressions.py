@@ -236,6 +236,8 @@ the "Safety tests" step before anything is installed or made.
      checked again by hand (calib.yml, his yes). A catch = line AND kind; a line-only match, a miss
      and a false alarm are counted apart (never one accuracy, D85 item 2); excluded lines (rule
      changed after the verdict, a prompt's example: D85 item 6) count in none of them.
+     2026-11-30: a hook "fixed" (overstated, then rewritten) counts as flagged; a call that could
+     not be read (D83) is no verdict and is left out.
  142. D90d (his answer 2026-11-26): the RECEIPTS format (quote against quote, D68) is on again in
      the daily runs (collect.yml NBA_FORMATS) after receipts3 on the D82 fact-sheet code (3 of 3
      clean, receipts2 0 of 3: quotes given to the wrong man); an eval with no formats given runs
@@ -8256,6 +8258,12 @@ class CalibrationSet(unittest.TestCase):
             hooks = self.c.hook_cases(ev)
             self.assertEqual([h["hook"] for h in hooks], ["hook receipts2", "hook classfix"])   # the chosen hook
             self.assertEqual(hooks[0]["sources"], "base/receipts2/receipts2_x/sources.json")
+
+    def test_hook_flags(self):
+        f = self.c.hook_flags({"a": {"verdict": "overstated", "why": "x"}, "b": {"verdict": "fixed", "why": ""},
+                               "c": {"verdict": "ok", "why": ""},
+                               "d": {"verdict": "overstated", "why": "the truth check could not read it"}})
+        self.assertEqual(f, {"a": [{"line": 0, "kind": "OVERSTATED"}], "b": [{"line": 0, "kind": "OVERSTATED"}], "c": []})
 
     def test_hook_run_by_hand_only(self):
         y = (ROOT / ".github" / "workflows" / "calib.yml").read_text(encoding="utf-8")

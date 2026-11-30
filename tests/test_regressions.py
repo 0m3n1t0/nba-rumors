@@ -8517,3 +8517,22 @@ class HookTruthByParts(unittest.TestCase):
             script.truth_order([{"text": "a", "unsupported_details": []}], self.SRC)
         self.assertEqual(got, [True, False])
         self.assertIn('bool(topic.get("evergreen"))', inspect.getsource(script.build_short))
+
+
+class CalibKeepsTheParts(unittest.TestCase):
+    """147 (D103): calib keeps each hook's parts, so two runs can be compared part by part."""
+
+    def test_parts_are_kept_and_the_call_restored(self):
+        import calib
+        import script
+        answer = {"parts": [HookTruthByParts.WHO], "text": ""}
+        saved = script.ask_claude
+        fake = lambda prompt, model="", where="script": answer     # noqa: E731
+        script.ask_claude = fake
+        try:
+            with patch.object(calib, "load", lambda path, default: BoldButTrue.SRC):
+                got = calib.run_hooks([{"case": "c1", "hook": "Draymond Green says you earn respect.", "sources": "x"}])
+            self.assertEqual(got["c1"], {"verdict": "ok", "why": "", "parts": answer["parts"]})
+            self.assertIs(script.ask_claude, fake)                     # the pipeline's own call is back
+        finally:
+            script.ask_claude = saved

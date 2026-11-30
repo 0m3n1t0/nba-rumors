@@ -127,11 +127,23 @@ def run_hooks(cases: list[dict]) -> dict:
     """The hook truth check, as the pipeline runs it, on every hook case (Claude)."""
     sys.path.insert(0, str(ROOT / "src"))
     import script                                      # noqa: E402  (the pipeline's own check)
-    got = {}
-    for c in cases:
-        hook = {"text": c["hook"]}
-        verdict = script.check_hook_truth(hook, load(EVAL / c["sources"], []))
-        got[c["case"]] = {"verdict": verdict, "why": hook.get("overstated", "")}
+    got, seen = {}, {}
+    ask = script.ask_claude
+
+    def keep(prompt, model="", where="script"):       # D103: the parts are kept to compare runs
+        answer = ask(prompt, model, where)
+        if prompt.startswith(script.HOOK_TRUTH[:60]):
+            seen["answer"] = answer
+        return answer
+    script.ask_claude = keep
+    try:
+        for c in cases:
+            hook, seen["answer"] = {"text": c["hook"]}, None
+            verdict = script.check_hook_truth(hook, load(EVAL / c["sources"], []))
+            got[c["case"]] = {"verdict": verdict, "why": hook.get("overstated", "") or hook.get("truth_fixed", ""),
+                              "parts": (seen["answer"] or {}).get("parts") if isinstance(seen["answer"], dict) else None}
+    finally:
+        script.ask_claude = ask
     return got
 
 

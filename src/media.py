@@ -2463,6 +2463,39 @@ def collect_for(short: dict, folder: Path, used: set) -> list[dict | None]:
                 chosen["_spare"] = [{**{k2: v for k2, v in cands[j].items() if k2 not in ("score", "thumb", "frames", "preview")},
                                      "match": int(scores[j])}
                                     for j in fits if not already_shown(cands[j], shown, cands[j].get("id") or cands[j]["page"])]
+            # D102 (his answer 2026-11-26): why each candidate of this line was or was not shown,
+            # kept in the private run archive only (media/short_N_why.json); nothing above changes
+            try:
+                refused_by_pick = rejected_photos(cands, choice)
+                rows_why = []
+                for j, c in enumerate(cands):
+                    if chosen and (c.get("id") or c["page"]) == (chosen.get("id") or chosen.get("page")):
+                        reason = "chosen"
+                    elif any((c.get("id") or c["page"]) == (a.get("id") or a.get("page")) for a in (chosen or {}).get("alts") or []):
+                        reason = "second shot"
+                    elif not choice:
+                        reason = "shown" if j in order else "not judged and not surely his (unjudged_ok)"
+                    elif c.get("page") in refused_by_pick:
+                        reason = "the pick did not rank it or marked it X"
+                    elif j not in ranked:
+                        reason = "not ranked by the pick"
+                    elif not team_fits(c, line, photo_owner(c, who4), who4):
+                        reason = "team/time rule (team_fits)"
+                    elif not lock_allows(c, mode, onscreen, who_all, screen):
+                        reason = f"who rule (line_lock {mode})"
+                    elif already_shown(c, shown, c.get("id") or c["page"]):
+                        reason = "already shown in this Short"
+                    else:
+                        reason = "ranked lower (another was chosen) or its file failed"
+                    rows_why.append({"title": c.get("title", ""), "kind": c.get("kind"), "who": (c.get("tag") or {}).get("who"),
+                                     "score": scores.get(j), "reason": reason})
+                WHY_BEATS.setdefault(short.get("_name", ""), {})[i] = {"line": line, "on_screen": screen, "lock": mode,
+                                                                       "candidates": rows_why}
+            except Exception as exc:     # a diagnostic never changes or stops the stage
+                try:
+                    WHY_BEATS.setdefault(short.get("_name", ""), {})[i] = {"line": line, "error": str(exc)[:120]}
+                except Exception:
+                    pass
             BEAT_DIAG.append(f"{short.get('_name', '')} beat {i}: {n_ph} photos (best {bp if n_ph else '-'}), "
                              f"{len(cands) - n_ph} clips (best {bc if len(cands) > n_ph else '-'}) -> "
                              f"{chosen['kind'] + ' (' + chosen.get('who', '') + ') ' + str(chosen.get('match')) if chosen else 'empty'}")
@@ -2474,6 +2507,8 @@ def collect_for(short: dict, folder: Path, used: set) -> list[dict | None]:
 
 
 BEAT_DIAG: list[str] = []
+WHY_BEATS: dict[str, dict] = {}       # D102: per Short, per line: each candidate and why it was (not) shown
+WHY_FILL: dict[str, dict] = {}        # D102: per Short, per line: why the filler found no new picture
 _music_cache: dict[str, list[dict]] = {}
 
 
@@ -3131,6 +3166,7 @@ def fill_empty(items: list, n_beats: int, folder: Path, used: set, who: list[str
 
     def skip(i: int, reason: str) -> None:
         why.setdefault(i, Counter())[reason] += 1
+        WHY_FILL.setdefault(name, {}).setdefault(i, Counter())[reason] += 1    # D102: kept in the archive
 
     def next_spare(it: dict, i: int, tag: str) -> dict | None:
         """D30: the next photo or clip Claude scored 8+ for this beat (best first), never shown before."""
@@ -3595,6 +3631,11 @@ def main() -> None:
         (MEDIA / f"{name}_vs.json").write_text(json.dumps(vs, indent=2, ensure_ascii=False), encoding="utf-8")
         errors_by_short[name] = list(MEDIA_ERRORS)
         (MEDIA / f"{name}.json").write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
+        # D102 (his answer 2026-11-26): why each line got (or did not get) each picture; private archive only
+        (MEDIA / f"{name}_why.json").write_text(json.dumps(
+            {"pick": WHY_BEATS.get(name, {}), "fill": {str(k): dict(v) for k, v in WHY_FILL.get(name, {}).items()},
+             "items": [{"beat": n, "title": (it or {}).get("title"), "who": ((it or {}).get("tag") or {}).get("who")}
+                       for n, it in enumerate(items)]}, indent=1, ensure_ascii=False), encoding="utf-8")
         kept_music = music_kept(name) if only.active() else None    # stage 4e keeps the Short's music
         music = kept_music or pick_music(MOOD[0], MEDIA / name, used)
         (MEDIA / f"{name}_music.json").write_text(json.dumps(music, indent=2, ensure_ascii=False), encoding="utf-8")

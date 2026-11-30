@@ -216,6 +216,10 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 146. D102 (his answer 2026-11-26, run 45773826552: no Brooks picture and the kept data could not
+     say why): the picture stage keeps, per Short, each line's candidates and why each was or was not
+     shown (media/short_N_why.json, private run archive), and the filler's reasons; a diagnostic
+     only: it never changes or stops the stage.
  145. D101 (his answer 2026-11-26, class P2/Q1, real run 45773826552): a line naming a team of his
      ("Houston won") showed Durant in a 2012 practice photo (no jersey seen; a Rocket since 2025): the
      picker passed it, the final read did not flag it. Now, with no jersey seen, the photo's year
@@ -8314,3 +8318,67 @@ class NamedTeamYears(unittest.TestCase):
         self.assertEqual(m.wiki_coach_since(box), 2014)
         fr = (ROOT / "src" / "final_read.py").read_text(encoding="utf-8")
         self.assertIn("The same for a named team (D101)", fr)
+
+
+class PictureReasonsKept(unittest.TestCase):
+    """146. D102: each line's candidates and why each was (not) shown are kept; nothing else changes."""
+
+    def run_stage(self, pick):
+        import media
+        thumbs = Path(tempfile.mkdtemp())
+        for n in ("a", "b"):
+            (thumbs / f"{n}.jpg").write_bytes(b"x")
+        names = ("plan", "spoken", "shortlist_photos", "candidates", "contact_sheet", "prewarm_searches",
+                 "ask_claude", "team_fits", "lock_allows", "line_lock", "people", "beat_seconds")
+        saved = {n: getattr(media, n) for n in names}
+        try:
+            media.plan = lambda short: [{"person": "Dillon Brooks", "queries": []}]
+            media.spoken = lambda short: [{"say": "Brooks got ejected.", "on_screen": "Dillon Brooks"}]
+            media.shortlist_photos = lambda *a, **k: None
+            media.prewarm_searches = lambda short: None
+            media.candidates = lambda *a, **k: [
+                {"kind": "photo", "page": "pa", "title": "A.jpg", "thumb": str(thumbs / "a.jpg"), "tag": {"who": "Dillon Brooks"}},
+                {"kind": "photo", "page": "pb", "title": "B.jpg", "thumb": str(thumbs / "b.jpg"), "tag": {"who": "Kevin Durant"}}]
+            media.contact_sheet = lambda *a, **k: None
+            media.ask_claude = lambda *a, **k: pick
+            media.team_fits = lambda c, line, person=None, who=None: c["page"] != "pa"
+            media.lock_allows = lambda *a, **k: True
+            media.line_lock = lambda *a, **k: ("free", [])
+            media.people = lambda short: ["Dillon Brooks", "Kevin Durant"]
+            media.beat_seconds = lambda short, i: 2.0
+            media.REFUSED.clear()
+            media.WHY_BEATS.clear()
+            out = media.collect_for({"headline": "h", "beats": [], "_name": "short_9"},
+                                    Path(tempfile.mkdtemp(dir=ROOT / "data")), set())
+            return out, (media.WHY_BEATS.get("short_9", {}) if isinstance(media.WHY_BEATS, dict) else {})
+        finally:
+            for n, f in saved.items():
+                setattr(media, n, f)
+
+    def test_reasons_kept(self):
+        out, why = self.run_stage({"beats": [{"beat": 0, "ranking": [1, 2], "score": 9, "scores": {"1": 9, "2": 8}}]})
+        self.assertEqual(out[0]["page"], "pb")                         # the stage chose as before
+        rows = {r["title"]: r["reason"] for r in why[0]["candidates"]}
+        self.assertEqual(rows["B.jpg"], "chosen")
+        self.assertEqual(rows["A.jpg"], "team/time rule (team_fits)")  # the Brooks photo: why it was left out
+        self.assertEqual(why[0]["line"], "Brooks got ejected.")
+
+    def test_never_breaks_the_stage(self):
+        import media
+
+        class Broken(dict):
+            def setdefault(self, *a, **k):
+                raise RuntimeError("diagnostic broken")
+        saved = media.WHY_BEATS
+        media.WHY_BEATS = Broken()
+        try:
+            out, _ = self.run_stage({"beats": [{"beat": 0, "ranking": [1, 2], "score": 9, "scores": {"1": 9, "2": 8}}]})
+        finally:
+            media.WHY_BEATS = saved
+        self.assertEqual(out[0]["page"], "pb")                         # the stage still chose as before
+
+    def test_written_to_the_archive(self):
+        src = (ROOT / "src" / "media.py").read_text(encoding="utf-8")
+        self.assertIn('(MEDIA / f"{name}_why.json").write_text', src)
+        st = (ROOT / "src" / "state.py").read_text(encoding="utf-8")
+        self.assertIn('"media/short_*.json"', st)                     # short_N_why.json is in the archive

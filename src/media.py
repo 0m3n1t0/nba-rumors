@@ -265,6 +265,8 @@ never a third team or a later era (Shaq in a Suns jersey for "traded to Miami in
 A POLITICAL event (the White House, a president or a politician, a government ceremony) is OFF
 COURT too (owner, 2026-11-12: Biden in 5 shots of an injury Short): score it 3 at most, unless
 the line is about that very event or that politician; then it fits like any other photo.
+A NON-SPORTS person (marked "non-sports" in the story's people): the OFF COURT and POLITICAL limits
+do not apply to his own photos on his own line (owner, 2026-12-01, D108); he must be ALONE in it.
 Score honestly and never inflate a clip: the pipeline already prefers clips when they are
 about as relevant. Between equal clips: REAL CLIP > STOCK CLIP. A wrong person always scores 0.
 Nothing may repeat: never pick a candidate already picked for an earlier beat.
@@ -466,7 +468,54 @@ def people(short: dict) -> list[str]:
     # Run 43513168042: the fake "Question Joel" ("Fans Question Joel Embiid") had dropped the real
     # Joel Embiid, and the Short had nobody (11 of 35 kept Shorts lost a real person this way).
     surnames = {name_parts(n)[-1] for n in pool}
-    return [n for n in pool if fold(n).split()[0] not in surnames][:4]
+    out = [n for n in pool if fold(n).split()[0] not in surnames][:4]
+    # D108 (his answers 2026-12-01): a non-sports man a line tells the words or deed of (PART E,
+    # role "other": a person by MEANING) is searched too, when his Wikipedia page exists (only to
+    # find his Commons category); he always gets a place among the 4 (the least-named one goes);
+    # Wikipedia unreachable or no page: as before (D106's team or generic picture)
+    for man in line_men(short):
+        if man in out or any(names_him(man, n) or names_him(n, man) for n in out):
+            continue
+        if page_person(man):
+            out = (out + [man]) if len(out) < 4 else out[:3] + [man]
+            NON_SPORTS.add(man)
+    return out
+
+
+NON_SPORTS: set[str] = set()     # D108: the line men searched though no sports person (rule 4 off for them)
+
+
+def line_men(short: dict) -> list[str]:
+    """D108: the non-sports men PART E named as a line's own man (role "other"), in line order."""
+    return list(dict.fromkeys(str(p.get("who") or "").strip() for p in (short.get("line_people") or {}).values()
+                              if isinstance(p, dict) and p.get("role") == "other" and str(p.get("who") or "").strip()))
+
+
+def page_person(name: str) -> bool:
+    """D108: his English Wikipedia page (no disambiguation) and its Wikidata item, recorded as for a
+    sports person (_wiki_title, _wikidata: his Commons category comes from them). He is a person by
+    PART E's meaning, so no sports words are asked of the page. False when there is no page or
+    Wikipedia cannot be reached (as before)."""
+    if not PEOPLE_CHECK:
+        return False
+    if name in _wiki_title:
+        return True
+    q = urllib.parse.urlencode({"action": "query", "format": "json", "redirects": 1, "prop": "pageprops",
+                                "ppprop": "disambiguation|wikibase_item", "titles": name})
+    try:
+        data = json.loads(get(f"https://en.wikipedia.org/w/api.php?{q}", 30)).get("query", {})
+    except Exception as exc:
+        print(f"[!] Wikipedia page check failed for {name} ({exc}): not searched")
+        return False
+    for pg in (data.get("pages") or {}).values():
+        props = pg.get("pageprops") or {}
+        if "missing" in pg or "disambiguation" in props or not props.get("wikibase_item"):
+            return False
+        _wiki_title[name] = pg["title"]
+        _wikidata[name] = props["wikibase_item"]
+        _person_cache[name] = True
+        return True
+    return False
 
 
 PEOPLE_CHECK = os.environ.get("MEDIA_PEOPLE_CHECK", "1") != "0"
@@ -1113,6 +1162,9 @@ def people_line(who: list[str]) -> str:
     Celtics)": the editor judging the pictures knows which uniform is today's."""
     out = []
     for p in who:
+        if p in NON_SPORTS:
+            out.append(f"{p} (non-sports)")      # D108: the pick's OFF COURT limits are off for him
+            continue
         current = teams_of(p)[0]
         out.append(f"{p} (now with the {current.title().replace('76Ers', '76ers')})" if current else p)
     return ", ".join(out)
@@ -3127,10 +3179,14 @@ def lock_allows(c: dict, mode: str, men: list[str], who: list[str], screen: str)
     if mode == "note":
         return shows_only(c, men, who, screen)
     owner = photo_owner(c, who)
+    if mode == "other" and owner:
+        # D106: only the line's own man; D108 (his answer 2026-12-01): and only ALONE in it (the tagger
+        # decides, D96). A picture with nobody known stays allowed (a team or generic picture).
+        title = fold(re.sub(r"\.[a-z0-9]{3,4}$", "", c.get("title", ""), flags=re.I)).replace("_", " ")
+        return any(same_man(owner, m, who) or names_him(m, owner) or names_him(owner, m) for m in men) \
+            and not group_of(c, title)
     if not owner or any(same_man(owner, p, who) for p in men):
         return True
-    if mode == "other":
-        return any(names_him(m, owner) or names_him(owner, m) for m in men)
     return mode == "outside" and names_him(screen, owner) and not any(same_man(owner, p, who) for p in who)
 
 

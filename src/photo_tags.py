@@ -105,7 +105,8 @@ THE RULES
    or of the team he left in that line; never a third team or a later era.
 4. A "political", "stage", "community", "red_carpet" or "pre_nba" photo ONLY when the line is
    about that very event or time (the White House visit, the talk, the camp, his college days);
-   otherwise never.
+   otherwise never. A NON-SPORTS person (marked "non-sports" in the story's people): this limit
+   does not apply to his own photos on his own line (owner, 2026-12-01, D108); he must be alone.
 5. Variety: different moments for different beats (a photo in at most 2 beats' lists), and across
    the whole Short at most 3 photos with the same sc. Prefer a new sc over a third photo of one.
 6. Fewer is fine: never add a photo that does not fit the line just to fill the list.

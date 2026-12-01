@@ -216,6 +216,10 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 151. D108 (real run 46621996815: Vanessa Bryant was never searched though Commons has her photos;
+     his answers 2026-12-01): a line's own non-sports man (PART E "other") is searched when his
+     Wikipedia page exists (a person by meaning; the page only for his Commons category), always
+     among the 4; his photo only alone (the tagger); the event-photo limits are off for him.
  150. D106 (real run 46621996815, class P1; his answers 2026-12-01): the line's own man by MEANING
      (PART E of the D95 call: who and his role); a non-player's line (executive, family member)
      with no photo of him: a team or generic picture the search found for that line, never
@@ -8786,3 +8790,81 @@ class TheLinesOwnManByMeaning(unittest.TestCase):
         import inspect
         self.assertIn("spoken_lines(short))", inspect.getsource(script.build_short))
         self.assertIn('short["line_people"] = judged_people(', inspect.getsource(script.build_short))
+
+
+class NonSportsLineManSearched(unittest.TestCase):
+    """151. D108 (real run 46621996815: Vanessa Bryant was never searched, Commons has her photos;
+    his answers 2026-12-01): a non-sports man a line tells the words or deed of (PART E, role
+    "other") is searched when his Wikipedia page exists; he always gets a place among the 4; his
+    photo only when he is ALONE; the event-photo limits are off for him (marked "non-sports");
+    Wikipedia unreachable or no page: as before."""
+
+    SHORT = {"headline": "LeBron James and Adam Friedland: Vanessa Bryant denies claim",
+             "hook": {"text": "Vanessa Bryant just called Adam Friedland's claim about LeBron false, on Instagram."},
+             "beats": [{"say": "LeBron James and Anthony Davis and Austin Reaves and Luka Doncic were there."}],
+             "line_people": {"Vanessa Bryant just called Adam Friedland's claim about LeBron false, on Instagram.":
+                             {"who": "Vanessa Bryant", "role": "other"}}}
+
+    def setUp(self):
+        import media
+        self.m = media
+        media.NON_SPORTS.clear()
+
+    def run_people(self, page_ok=True):
+        m = self.m
+        four = ["LeBron James", "Anthony Davis", "Austin Reaves", "Luka Doncic"]
+        with patch.object(m, "real_people", lambda names: [n for n in four if n in names]), \
+                patch.object(m, "page_person", lambda n: page_ok), patch.object(m, "suffix_from_sources", lambda n, k: n):
+            return m.people(self.SHORT)
+
+    def test_he_takes_the_last_place(self):
+        got = self.run_people()
+        self.assertEqual(len(got), 4)
+        self.assertEqual(got[-1], "Vanessa Bryant")
+        self.assertIn("Vanessa Bryant", self.m.NON_SPORTS)
+
+    def test_no_page_or_no_wikipedia_as_before(self):
+        got = self.run_people(page_ok=False)
+        self.assertNotIn("Vanessa Bryant", got)
+        self.assertNotIn("Vanessa Bryant", self.m.NON_SPORTS)
+        no_judgement = dict(self.SHORT, line_people={})
+        four = ["LeBron James", "Anthony Davis", "Austin Reaves", "Luka Doncic"]
+        with patch.object(self.m, "real_people", lambda names: [n for n in four if n in names]), \
+                patch.object(self.m, "page_person", lambda n: True), \
+                patch.object(self.m, "suffix_from_sources", lambda n, k: n):
+            self.assertNotIn("Vanessa Bryant", self.m.people(no_judgement))     # only a line's own man
+            media_man = dict(self.SHORT, line_people={k: {"who": "Vanessa Bryant", "role": "media"}
+                                                      for k in self.SHORT["line_people"]})
+            self.assertNotIn("Vanessa Bryant", self.m.people(media_man))         # only role "other"
+
+    def test_page_person_reads_the_page(self):
+        m = self.m
+        ok = {"query": {"pages": {"1": {"title": "Vanessa Bryant", "pageprops": {"wikibase_item": "Q83758350"}}}}}
+        dis = {"query": {"pages": {"2": {"title": "X Y", "pageprops": {"disambiguation": "", "wikibase_item": "Q1"}}}}}
+        miss = {"query": {"pages": {"-1": {"title": "No Body", "missing": ""}}}}
+        for name, ans, want in (("Vanessa Bryant", ok, True), ("X Y", dis, False), ("No Body", miss, False)):
+            m._wiki_title.pop(name, None)
+            with patch.object(m, "get", lambda url, t=30, a=ans: json.dumps(a).encode()), patch.object(m, "PEOPLE_CHECK", True):
+                self.assertEqual(m.page_person(name), want, name)
+        self.assertEqual(m._wikidata.get("Vanessa Bryant"), "Q83758350")
+        m._wiki_title.pop("Z Z", None)
+        with patch.object(m, "get", lambda *a, **k: (_ for _ in ()).throw(OSError("down"))), patch.object(m, "PEOPLE_CHECK", True):
+            self.assertFalse(m.page_person("Z Z"))                                  # unreachable: as before
+
+    def test_only_alone(self):
+        m = self.m
+        alone = {"kind": "photo", "title": "Vanessa Bryant in 2010.jpeg", "tag": {"who": "Vanessa Bryant", "g": False}}
+        group = {"kind": "photo", "title": "Vanessa Bryant in 2010.jpeg", "tag": {"who": "Vanessa Bryant", "g": True}}
+        with patch.object(m.photo_tags, "group_photo", lambda c: (c.get("tag") or {}).get("g")):
+            self.assertTrue(m.lock_allows(alone, "other", ["Vanessa Bryant"], ["LeBron James"], ""))
+            self.assertFalse(m.lock_allows(group, "other", ["Vanessa Bryant"], ["LeBron James"], ""))
+
+    def test_marked_and_the_limits_off_for_him(self):
+        m = self.m
+        m.NON_SPORTS.add("Vanessa Bryant")
+        with patch.object(m, "teams_of", lambda p: ["los angeles lakers"]):
+            self.assertIn("Vanessa Bryant (non-sports)", m.people_line(["LeBron James", "Vanessa Bryant"]))
+        import photo_tags
+        self.assertIn("A NON-SPORTS person", m.PICK_PROMPT)
+        self.assertIn("A NON-SPORTS person", photo_tags.PICK_PROMPT)
+        m.NON_SPORTS.clear()

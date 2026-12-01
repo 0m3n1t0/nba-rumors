@@ -116,7 +116,8 @@ def run_titles(cases: list[dict]) -> dict:
             for k, t in enumerate(titles, 1):
                 got[t["_case"]] = {"verdict": "overstated" if t.get("overstated") else "ok",
                                    "why": t.get("overstated", ""), "parts": (read.get(k) or {}).get("parts"),
-                                   "whole": (read.get(k) or {}).get("whole")}
+                                   "whole": (read.get(k) or {}).get("whole"),
+                                   "certainty": (read.get(k) or {}).get("certainty")}       # D109
     finally:
         script.ask_claude = ask
     return got
@@ -198,7 +199,8 @@ def run_hooks(cases: list[dict]) -> dict:
             got[c["case"]] = {"verdict": verdict, "why": hook.get("overstated", "") or hook.get("truth_fixed", ""),
                               "parts": (seen["answer"] or {}).get("parts") if isinstance(seen["answer"], dict) else None,
                               # D104 b (his answer 2026-12-01): the whole-line reading too, for the library
-                              "whole": (seen["answer"] or {}).get("whole") if isinstance(seen["answer"], dict) else None}
+                              "whole": (seen["answer"] or {}).get("whole") if isinstance(seen["answer"], dict) else None,
+                              "certainty": (seen["answer"] or {}).get("certainty") if isinstance(seen["answer"], dict) else None}
     finally:
         script.ask_claude = ask
     return got

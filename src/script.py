@@ -1680,7 +1680,8 @@ Parts (list every one the line has; a line has at least a "who" and an "action" 
   "content" part). source_kind = what the SOURCE shows he did, by the meaning of his words.
   Something done that is not speech (scored, got ejected, took a clipboard) is "content".
 - "addressee": only "told X", "to X", "at X". hook_kind "to"; source_kind "to" when his words are
-  meant for X (said to X, "you" to X, or the source says he urged, told or challenged X), even
+  meant for X (said to X, "you" to X, an answer to X's own words or report, or the source says
+  he urged, told or challenged X), even
   when he said them to reporters; "about" when he only spoke about X to others.
   "X vs Y" is not an addressee: it is a conflict, a "content" part.
 - "content": what was said or done, a fact, event or outcome. same_meaning = true only when the

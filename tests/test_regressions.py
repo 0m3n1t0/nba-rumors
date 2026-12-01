@@ -8505,6 +8505,7 @@ class HookTruthByParts(unittest.TestCase):
         self.assertIn('"X vs Y" is not an addressee', p)
         self.assertIn('"stronger_words"', p)
         self.assertIn("meant for X", p)                                             # "told X"
+        self.assertIn("an answer to X's own words or report", p)   # D105: cbbbc03's clause, lost in e7275ff
         self.assertIn("answer something said or written about him or to him before", p)   # a reply
         self.assertIn("stronger_words", script.HOOK_TRUTH_SCHEMA["properties"]["parts"]["items"]["properties"])
 

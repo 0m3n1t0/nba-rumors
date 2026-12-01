@@ -216,6 +216,10 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 148. D105 (his answers 2026-12-01): beside the parts, the WHOLE line is read by its meaning
+     against the sources (joined true facts telling a false story, a wrong order, a cause not
+     given); "overstated" counts only with proof (the line's words, the source's words, the source
+     sentence, all really there; the code checks); no whole reading = a fault (like "no parts").
  147. D103 (his answers 2026-12-01, class Q1: nothing random, the same hook gets the same
      verdict): five readings of the 35 calib hooks gave different verdicts on the same hook (broken
      JSON read as "overstated"; questions no rule decided). Now the model only splits the hook
@@ -890,7 +894,8 @@ class Script(unittest.TestCase):
         def fake(prompt, model=""):
             if "split the line into its parts" in prompt:     # D103: the hook truth check's parts
                 return {"parts": [{"part": "who", "hook_words": "Luka Doncic", "source": 1,
-                                   "quote": "Luka Doncic told Hawks fans courtside", "same_meaning": True}], "text": ""}
+                                   "quote": "Luka Doncic told Hawks fans courtside", "same_meaning": True}],
+                        "whole": {"same_meaning": True}, "text": ""}                # D105: the whole line
             if "THE PROBLEMS TO FIX" in prompt:
                 calls.append("repair")
                 if limit:
@@ -2831,11 +2836,12 @@ class BoldButTrue(unittest.TestCase):
     WHO = {"part": "who", "hook_words": "Draymond Green", "source": 1, "same_meaning": True,
            "quote": "Green said Lendeborg should keep talking to Doncic."}
     TRUE = {"parts": [WHO, {"part": "content", "hook_words": "nobody owes Luka Doncic respect", "source": 1,
-                            "quote": "'You earn respect,' Green said.", "same_meaning": True}], "text": ""}
+                            "quote": "'You earn respect,' Green said.", "same_meaning": True}],
+            "whole": {"same_meaning": True}, "text": ""}                               # D105: the whole line
     FALSE = {"parts": [WHO, {"part": "content", "hook_words": "nobody owes Luka Doncic respect", "source": 1,
                              "quote": "'You earn respect,' Green said.", "same_meaning": False,
                              "stronger_words": "nobody owes Luka Doncic respect", "source_words": "You earn respect"}],
-             "text": ""}
+             "whole": {"same_meaning": True}, "text": ""}
 
     def run_check(self, answer):
         import script
@@ -8536,7 +8542,8 @@ class HookTruthByParts(unittest.TestCase):
 
         def run(cmd, **k):
             seen.append(cmd)
-            body = {"result": "", "structured_output": {"parts": [self.WHO], "text": ""}} if "--json-schema" in cmd \
+            body = {"result": "", "structured_output": {"parts": [self.WHO], "whole": {"same_meaning": True},
+                                                        "text": ""}} if "--json-schema" in cmd \
                 else {"result": '{"a": 1}'}
             return type("R", (), {"stdout": json.dumps(body), "stderr": "", "returncode": 0})()
         with patch.object(script.subprocess, "run", run), patch.object(script, "log_claude_usage", lambda *a: None), \
@@ -8577,7 +8584,7 @@ class CalibKeepsTheParts(unittest.TestCase):
     def test_parts_are_kept_and_the_call_restored(self):
         import calib
         import script
-        answer = {"parts": [HookTruthByParts.WHO], "text": ""}
+        answer = {"parts": [HookTruthByParts.WHO], "whole": {"same_meaning": True}, "text": ""}
         saved = script.ask_claude
         fake = lambda prompt, model="", where="script": answer     # noqa: E731
         script.ask_claude = fake
@@ -8588,3 +8595,59 @@ class CalibKeepsTheParts(unittest.TestCase):
             self.assertIs(script.ask_claude, fake)                     # the pipeline's own call is back
         finally:
             script.ask_claude = saved
+
+
+class HookWholeLine(unittest.TestCase):
+    """148. D105 (his answers 2026-12-01: "can the parts and the truth verdict not work together?"):
+    beside the parts, the model reads the WHOLE line by its meaning against the sources (two true
+    facts joined into a false story, a wrong order, a cause the sources do not give). "Overstated"
+    counts only with proof: the line's stronger words in the line, the source's words in the
+    quoted sentence, that sentence really in a source; the code checks. No reading = a fault."""
+
+    SRC = BoldButTrue.SRC
+    HOOK = "Draymond Green says nobody owes Luka Doncic respect."
+
+    def faults(self, whole):
+        import script
+        return script.whole_line_faults(self.HOOK, whole, self.SRC)
+
+    def test_true_whole_passes(self):
+        self.assertEqual(self.faults({"same_meaning": True}), [])
+
+    def test_overstated_with_proof_is_a_fault(self):
+        got = self.faults({"same_meaning": False, "stronger_words": "nobody owes Luka Doncic respect",
+                           "source_words": "You earn respect", "quote": "'You earn respect,' Green said."})
+        self.assertIn('whole line: "nobody owes Luka Doncic respec" where the source says "You earn respect"', got[0])
+
+    def test_without_proof_no_fault(self):
+        for w in [{"same_meaning": False},
+                  {"same_meaning": False, "stronger_words": "Draymond Green", "source_words": "You earn respect",
+                   "quote": "You earn respect, Green yelled at practice."},             # not a source sentence
+                  {"same_meaning": False, "stronger_words": "invented words", "source_words": "You earn respect",
+                   "quote": "'You earn respect,' Green said."},                          # not in the line
+                  {"same_meaning": False, "stronger_words": "Draymond Green", "source_words": "owes nobody",
+                   "quote": "'You earn respect,' Green said."}]:                         # not in the sentence
+            self.assertEqual(self.faults(w), [], w)
+
+    def test_no_reading_is_a_fault(self):
+        for w in [None, {}, {"same_meaning": "no"}]:
+            self.assertEqual(self.faults(w), ["no whole reading"])
+
+    def test_both_are_asked_and_wired(self):
+        import inspect
+        import script
+        self.assertIn("whole", script.HOOK_TRUTH_SCHEMA["required"])
+        self.assertIn("read the WHOLE line as one, by its meaning", " ".join(script.HOOK_TRUTH.split()))
+        src = inspect.getsource(script.check_hook_truth)
+        self.assertIn("hook_part_faults(", src)
+        self.assertIn("whole_line_faults(", src)
+
+    def test_a_whole_fault_alone_flags_the_hook(self):
+        import script
+        ans = {"parts": [HookTruthByParts.WHO], "text": "",
+               "whole": {"same_meaning": False, "stronger_words": "nobody owes Luka Doncic respect",
+                         "source_words": "You earn respect", "quote": "'You earn respect,' Green said."}}
+        with patch.object(script, "ask_claude", lambda *a, **k: ans):
+            hook = {"text": self.HOOK, "score": 40}
+            self.assertEqual(script.check_hook_truth(hook, self.SRC), "overstated")
+            self.assertIn("whole line", hook["overstated"])

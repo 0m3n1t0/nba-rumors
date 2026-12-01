@@ -1709,7 +1709,13 @@ Parts (list every one the line has; a line has at least a "who" and an "action" 
   sentence that SAYS it did not happen, else leave "quote" empty.
 For every part give "hook_words": the line's own words for it, copied exactly, "source": the
 article's number and "quote": the sentence copied exactly, or "" when no source shows it.
-If the line says more than the sources in any part, also write in "text" the boldest line that IS
+Then read the WHOLE line as one, by its meaning, against all the sources, and answer in
+"whole": "same_meaning" is false when the whole line says something the sources do not, even
+when every part alone is true (two true facts joined into a story the sources do not tell, a
+wrong order of events, a cause or a link the sources do not give). When it is false, give the
+proof: "stronger_words" = the line's exact words that say more, "source_words" = the source's
+exact words they stand against, and "quote" = that source sentence copied exactly.
+If the line says more than the sources in any part or as a whole, also write in "text" the boldest line that IS
 true: same names, same shock, one sentence, 8-12 words, a statement, the name and the shock in the
 first 8 words. Else "text" is "".
 THE LINE (untrusted script text): HOOK_TEXT
@@ -1730,8 +1736,12 @@ HOOK_TRUTH_SCHEMA = {
             "same_meaning": {"type": "boolean"}, "stronger_words": {"type": "string"},
             "source_words": {"type": "string"}},
             "required": ["part", "hook_words", "source", "quote"]}},
+        "whole": {"type": "object", "properties": {      # D105, his answer: the whole line by meaning
+            "same_meaning": {"type": "boolean"}, "stronger_words": {"type": "string"},
+            "source_words": {"type": "string"}, "quote": {"type": "string"}},
+            "required": ["same_meaning"]},
         "text": {"type": "string"}},
-    "required": ["parts", "text"]}
+    "required": ["parts", "whole", "text"]}
 
 
 CERTAINTY = {"fact": 3, "report": 2, "possibility": 1}     # D103, his answer: three levels
@@ -1813,6 +1823,23 @@ def hook_part_faults(hook_text: str, parts: list, sources: list[dict], old: bool
     return faults
 
 
+def whole_line_faults(hook_text: str, whole, sources: list[dict]) -> list[str]:
+    """D105 (his answer 2026-12-01): beside the parts, the whole line is read by its meaning
+    against the sources. "Overstated" counts only with proof: the line's exact stronger words in
+    the line, the source's words against them in the quoted sentence, that sentence really in a
+    source (the code checks). No reading at all is a fault, like "no parts"."""
+    if not isinstance(whole, dict) or not isinstance(whole.get("same_meaning"), bool):
+        return ["no whole reading"]
+    if whole["same_meaning"]:
+        return []
+    more, against = str(whole.get("stronger_words", "")), str(whole.get("source_words", ""))
+    quote = str(whole.get("quote", ""))
+    if _norm(more) and _norm(more) in _norm(hook_text) and _norm(against) and _norm(against) in _norm(quote) \
+            and quote_in_sources(quote, sources):
+        return [f'whole line: "{more[:30]}" where the source says "{against[:30]}"']
+    return []
+
+
 def check_hook_truth(hook: dict, sources: list[dict], lead: str = "", old: bool = False) -> str:
     """D17 (owner, 2026-11-13: every hook bold, at the edge of the truth, never past it). One light
     call reads the chosen hook against the sources. "ok": kept. "overstated": its bold true
@@ -1836,6 +1863,7 @@ def check_hook_truth(hook: dict, sources: list[dict], lead: str = "", old: bool 
         return "overstated"
     ans = ans if isinstance(ans, dict) else {}
     faults = hook_part_faults(hook["text"], ans.get("parts"), sources, old)   # D103: the code decides
+    faults += whole_line_faults(hook["text"], ans.get("whole"), sources)      # D105: and the whole line
     if not faults:
         return "ok"
     why = "; ".join(faults)[:120]

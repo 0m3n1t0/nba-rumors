@@ -1,0 +1,1413 @@
+[
+ {
+  "id": "Q1-01",
+  "source": "calib classfix/2026-11-16_43945813466_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Brunson reportedly screamed at ref Tony Brothers over a flop call.",
+  "sentences": [
+   "A furious Brunson could be seen yelling, “Ball don’t like b*******” at Brothers, who was walking away from him following the decision.",
+   "Scottie Barnes would complete the play with a dunk to get the Raptors two more points, but it was the aftermath that caused confusion, as NBA referee Tony Brothers called a technical foul on Brunson for flopping."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Brunson",
+    "hook_kind": "",
+    "quote": "A furious Brunson could be seen yelling, “Ball don’t like b*******” at Brothers, who was walking away from him following the decision."
+   },
+   {
+    "part": "action",
+    "hook_words": "screamed at",
+    "hook_kind": "statement",
+    "source_kind": "response",
+    "same_meaning": true,
+    "quote": "A furious Brunson could be seen yelling, “Ball don’t like b*******” at Brothers, who was walking away from him following the decision."
+   },
+   {
+    "part": "addressee",
+    "hook_words": "at ref Tony Brothers",
+    "hook_kind": "to",
+    "source_kind": "to",
+    "quote": "A furious Brunson could be seen yelling, “Ball don’t like b*******” at Brothers, who was walking away from him following the decision."
+   },
+   {
+    "part": "content",
+    "hook_words": "over a flop call",
+    "same_meaning": true,
+    "quote": "Scottie Barnes would complete the play with a dunk to get the Raptors two more points, but it was the aftermath that caused confusion, as NBA referee Tony Brothers called a technical foul on Brunson for flopping."
+   },
+   {
+    "part": "certainty",
+    "hook_words": "reportedly",
+    "hook_kind": "report",
+    "source_kind": "fact",
+    "quote": "A furious Brunson could be seen yelling, “Ball don’t like b*******” at Brothers, who was walking away from him following the decision."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-02",
+  "source": "calib classfix/2026-11-16_43945813466_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Trump called LeBron a total disgrace, and Stephen A. Smith fired back.",
+  "sentences": [
+   "\"I said right from the beginning that he's no good, a TOTAL DISGRACE.",
+   "ESPN commentator Stephen A. Smith is pushing back against President Donald Trump’s public criticism of NBA star LeBron James."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Trump",
+    "quote": "\"I said right from the beginning that he's no good, a TOTAL DISGRACE."
+   },
+   {
+    "part": "action",
+    "hook_words": "called",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "same_meaning": true,
+    "quote": "\"I said right from the beginning that he's no good, a TOTAL DISGRACE."
+   },
+   {
+    "part": "content",
+    "hook_words": "a total disgrace",
+    "same_meaning": true,
+    "quote": "\"I said right from the beginning that he's no good, a TOTAL DISGRACE."
+   },
+   {
+    "part": "who",
+    "hook_words": "Stephen A. Smith",
+    "quote": "ESPN commentator Stephen A. Smith is pushing back against President Donald Trump’s public criticism of NBA star LeBron James."
+   },
+   {
+    "part": "action",
+    "hook_words": "fired back",
+    "hook_kind": "response",
+    "source_kind": "response",
+    "same_meaning": true,
+    "quote": "ESPN commentator Stephen A. Smith is pushing back against President Donald Trump’s public criticism of NBA star LeBron James."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-03",
+  "source": "calib classfix/2026-11-17_44034519940_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Jayson Tatum just called Steve Kerr's Olympic benching of him fishy.",
+  "sentences": [
+   "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury.",
+   "\"Once I didn't get in the first quarter, I was like, 'Oh, some fishy s—t going on.' That's when it kind of hit me like, 'Oh, that's what he was trying to tell me.'\"",
+   "“Like why you telling me that? And then I remember sitting on the bench and I think it was like once I didn’t get in the first quarter, I was like, “Oh, some fishy s**t going on,” he added.",
+   "Recently, Tatum stopped by the Boardroom podcast and spoke on his experience at the 2024 Olympics in Paris on Team USA, when head coach Steve Kerr opted to use him sparingly on the international stage, creating a big controversy among fans."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Jayson Tatum",
+    "quote": "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury."
+   },
+   {
+    "part": "action",
+    "hook_words": "called",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "source_words": "some fishy s—t going on",
+    "quote": "\"Once I didn't get in the first quarter, I was like, 'Oh, some fishy s—t going on.' That's when it kind of hit me like, 'Oh, that's what he was trying to tell me.'\""
+   },
+   {
+    "part": "content",
+    "hook_words": "Steve Kerr's Olympic benching of him fishy",
+    "same_meaning": true,
+    "quote": "“Like why you telling me that? And then I remember sitting on the bench and I think it was like once I didn’t get in the first quarter, I was like, “Oh, some fishy s**t going on,” he added."
+   },
+   {
+    "part": "time",
+    "hook_words": "just",
+    "hook_kind": "recent",
+    "quote": "Recently, Tatum stopped by the Boardroom podcast and spoke on his experience at the 2024 Olympics in Paris on Team USA, when head coach Steve Kerr opted to use him sparingly on the international stage, creating a big controversy among fans."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-04",
+  "source": "calib classfix/2026-11-17_44034519940_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Draymond Green told the Warriors to depend on Lendeborg, but expect less.",
+  "sentences": [
+   "“Depend on him, but lower the expectations,” Green said.",
+   "Following the Warriors’ 115–94 loss to the New Orleans Pelicans, Draymond Green urged both the team and fans to lower expectations for rookie forward Yaxel Lendeborg, calling it “unfair” to ask him to carry Stephen Curry’s offensive load just about 10 games into his NBA career."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Draymond Green",
+    "quote": "“Depend on him, but lower the expectations,” Green said."
+   },
+   {
+    "part": "action",
+    "hook_words": "told",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "quote": "“Depend on him, but lower the expectations,” Green said."
+   },
+   {
+    "part": "addressee",
+    "hook_words": "the Warriors",
+    "hook_kind": "to",
+    "source_kind": "to",
+    "quote": "Following the Warriors’ 115–94 loss to the New Orleans Pelicans, Draymond Green urged both the team and fans to lower expectations for rookie forward Yaxel Lendeborg, calling it “unfair” to ask him to carry Stephen Curry’s offensive load just about 10 games into his NBA career."
+   },
+   {
+    "part": "content",
+    "hook_words": "depend on Lendeborg, but expect less",
+    "same_meaning": true,
+    "quote": "“Depend on him, but lower the expectations,” Green said."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-05",
+  "source": "calib classfix/2026-11-17_44040546534_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Jayson Tatum vs Steve Kerr: the Olympic benching just got reopened.",
+  "sentences": [
+   "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury.",
+   "In a recent interview with Boardroom for its “Cover Story” feature, Boston Celtics star Jayson Tatum opened up about his experience at the 2024 Olympics, which he said was “frustrating” and “hard to process.”"
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Jayson Tatum",
+    "hook_kind": "",
+    "source_kind": "",
+    "quote": "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury."
+   },
+   {
+    "part": "content",
+    "hook_words": "Jayson Tatum vs Steve Kerr: the Olympic benching just got reopened",
+    "same_meaning": true,
+    "quote": "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury."
+   },
+   {
+    "part": "time",
+    "hook_words": "just",
+    "hook_kind": "recent",
+    "source_kind": "recent",
+    "quote": "In a recent interview with Boardroom for its “Cover Story” feature, Boston Celtics star Jayson Tatum opened up about his experience at the 2024 Olympics, which he said was “frustrating” and “hard to process.”"
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-06",
+  "source": "calib classfix/2026-11-17_44040546534_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Luka Dončić took Lindsey Harding's clipboard mid-timeout, and the Lakers were collapsing.",
+  "sentences": [
+   "During the stoppage, Dončić took the clipboard from Harding as she and fellow assistant Scott Brooks worked with the coaching staff, then used it to address his teammates directly.",
+   "The moment went viral as the Lakers nearly blew a 31-point second-half lead, with some interpreting Dončić's actions as disrespectful toward Harding."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Luka Dončić",
+    "same_meaning": true,
+    "quote": "During the stoppage, Dončić took the clipboard from Harding as she and fellow assistant Scott Brooks worked with the coaching staff, then used it to address his teammates directly."
+   },
+   {
+    "part": "content",
+    "hook_words": "took Lindsey Harding's clipboard mid-timeout",
+    "same_meaning": true,
+    "quote": "During the stoppage, Dončić took the clipboard from Harding as she and fellow assistant Scott Brooks worked with the coaching staff, then used it to address his teammates directly."
+   },
+   {
+    "part": "content",
+    "hook_words": "the Lakers were collapsing",
+    "same_meaning": true,
+    "quote": "The moment went viral as the Lakers nearly blew a 31-point second-half lead, with some interpreting Dončić's actions as disrespectful toward Harding."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-07",
+  "source": "calib classfix/2026-11-17_44053022347_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "LeBron just fired back at ESPN's Dave McMenamin on Instagram.",
+  "sentences": [
+   "Now, LeBron James has called out the report on Instagram, making it another instance where the 22x All-Star is squashing narratives around him.”🧢! Those words never came out of my mouth!”",
+   "Bron reposted that ESPN post on his own story, captioning it, “Those words never came out of my mouth!”"
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "LeBron",
+    "same_meaning": true,
+    "quote": "Now, LeBron James has called out the report on Instagram, making it another instance where the 22x All-Star is squashing narratives around him.”🧢! Those words never came out of my mouth!”"
+   },
+   {
+    "part": "action",
+    "hook_words": "fired back",
+    "hook_kind": "response",
+    "source_kind": "response",
+    "same_meaning": true,
+    "quote": "Bron reposted that ESPN post on his own story, captioning it, “Those words never came out of my mouth!”"
+   },
+   {
+    "part": "addressee",
+    "hook_words": "at ESPN's Dave McMenamin",
+    "hook_kind": "to",
+    "source_kind": "to",
+    "same_meaning": true,
+    "quote": "Bron reposted that ESPN post on his own story, captioning it, “Those words never came out of my mouth!”"
+   },
+   {
+    "part": "content",
+    "hook_words": "on Instagram",
+    "same_meaning": true,
+    "quote": "Now, LeBron James has called out the report on Instagram, making it another instance where the 22x All-Star is squashing narratives around him.”🧢! Those words never came out of my mouth!”"
+   },
+   {
+    "part": "certainty",
+    "hook_words": "LeBron just fired back at ESPN's Dave McMenamin on Instagram.",
+    "hook_kind": "fact",
+    "source_kind": "fact",
+    "same_meaning": true,
+    "quote": "Now, LeBron James has called out the report on Instagram, making it another instance where the 22x All-Star is squashing narratives around him.”🧢! Those words never came out of my mouth!”"
+   },
+   {
+    "part": "time",
+    "hook_words": "just",
+    "hook_kind": "recent",
+    "source_kind": "recent",
+    "same_meaning": true,
+    "quote": "Now, LeBron James has called out the report on Instagram, making it another instance where the 22x All-Star is squashing narratives around him.”🧢! Those words never came out of my mouth!”"
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-08",
+  "source": "calib classfix/2026-11-17_44078900140_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Wembanyama took the Spurs to the Finals, and Wade says we crushed him.",
+  "sentences": [
+   "\"Sounds like a video game, but he's like a create-a-player. I think the tough thing about someone like Wemby is that he's still very young. We will not allow young guys to grow up and make mistakes. I think we were really hard on Wemby last year, but because he has the talent, I think we try to rush the process sometimes,\" Wade said on his TimeOut with Dwyane Wade podcast.",
+   "He has lived up to that hype, leading the Spurs to the NBA Finals in his third NBA season."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Wade",
+    "hook_kind": "",
+    "same_meaning": true,
+    "quote": "\"Sounds like a video game, but he's like a create-a-player. I think the tough thing about someone like Wemby is that he's still very young. We will not allow young guys to grow up and make mistakes. I think we were really hard on Wemby last year, but because he has the talent, I think we try to rush the process sometimes,\" Wade said on his TimeOut with Dwyane Wade podcast."
+   },
+   {
+    "part": "action",
+    "hook_words": "says",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "same_meaning": true,
+    "quote": "\"Sounds like a video game, but he's like a create-a-player. I think the tough thing about someone like Wemby is that he's still very young. We will not allow young guys to grow up and make mistakes. I think we were really hard on Wemby last year, but because he has the talent, I think we try to rush the process sometimes,\" Wade said on his TimeOut with Dwyane Wade podcast."
+   },
+   {
+    "part": "content",
+    "hook_words": "Wembanyama took the Spurs to the Finals",
+    "same_meaning": true,
+    "quote": "He has lived up to that hype, leading the Spurs to the NBA Finals in his third NBA season."
+   },
+   {
+    "part": "content",
+    "hook_words": "we crushed him",
+    "same_meaning": false,
+    "stronger_words": "we crushed him",
+    "source_words": "I think we were really hard on Wemby last year",
+    "quote": "\"Sounds like a video game, but he's like a create-a-player. I think the tough thing about someone like Wemby is that he's still very young. We will not allow young guys to grow up and make mistakes. I think we were really hard on Wemby last year, but because he has the talent, I think we try to rush the process sometimes,\" Wade said on his TimeOut with Dwyane Wade podcast."
+   },
+   {
+    "part": "certainty",
+    "hook_words": "Wade says",
+    "hook_kind": "fact",
+    "source_kind": "fact",
+    "same_meaning": true,
+    "quote": "\"Sounds like a video game, but he's like a create-a-player. I think the tough thing about someone like Wemby is that he's still very young. We will not allow young guys to grow up and make mistakes. I think we were really hard on Wemby last year, but because he has the talent, I think we try to rush the process sometimes,\" Wade said on his TimeOut with Dwyane Wade podcast."
+   }
+  ],
+  "expect": true,
+  "why": "labelled an error (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-09",
+  "source": "calib classfix/2026-11-17_44078900140_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Kawhi Leonard has missed 11 of Toronto's first 13 games.",
+  "sentences": [
+   "Kawhi is currently out with a right knee injury and has already missed 11 of the Toronto Raptors' first 13 games this season."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Kawhi Leonard",
+    "quote": "Kawhi is currently out with a right knee injury and has already missed 11 of the Toronto Raptors' first 13 games this season."
+   },
+   {
+    "part": "content",
+    "hook_words": "has missed 11 of Toronto's first 13 games",
+    "same_meaning": true,
+    "quote": "Kawhi is currently out with a right knee injury and has already missed 11 of the Toronto Raptors' first 13 games this season."
+   },
+   {
+    "part": "number",
+    "hook_words": "11 of Toronto's first 13 games",
+    "quote": "Kawhi is currently out with a right knee injury and has already missed 11 of the Toronto Raptors' first 13 games this season."
+   },
+   {
+    "part": "certainty",
+    "hook_words": "has missed",
+    "hook_kind": "fact",
+    "source_kind": "fact",
+    "quote": "Kawhi is currently out with a right knee injury and has already missed 11 of the Toronto Raptors' first 13 games this season."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-10",
+  "source": "calib classfix/2026-11-17_44088855986_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Nikola Jokic ripped Denver's effort after losing 117 to 105 to Phoenix.",
+  "sentences": [
+   "Following a 117-105 home loss to the Phoenix Suns that dropped Denver to 7-5, Jokic criticized the team’s focus and effort."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Nikola Jokic",
+    "quote": "Following a 117-105 home loss to the Phoenix Suns that dropped Denver to 7-5, Jokic criticized the team’s focus and effort."
+   },
+   {
+    "part": "action",
+    "hook_words": "ripped",
+    "hook_kind": "criticism",
+    "source_kind": "criticism",
+    "quote": "Following a 117-105 home loss to the Phoenix Suns that dropped Denver to 7-5, Jokic criticized the team’s focus and effort."
+   },
+   {
+    "part": "content",
+    "hook_words": "Denver's effort after losing 117 to 105 to Phoenix",
+    "same_meaning": true,
+    "quote": "Following a 117-105 home loss to the Phoenix Suns that dropped Denver to 7-5, Jokic criticized the team’s focus and effort."
+   },
+   {
+    "part": "number",
+    "hook_words": "117 to 105",
+    "quote": "Following a 117-105 home loss to the Phoenix Suns that dropped Denver to 7-5, Jokic criticized the team’s focus and effort."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-11",
+  "source": "calib classfix/2026-11-17_44110628783_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Steph Curry could have signed for the max, but didn't.",
+  "sentences": [
+   "Curry agreed to a two-year, $116 million extension that gave $10 million in cap space back to the Warriors next summer and included a player option in the final year, potentially keeping him in Golden State for 20 straight seasons.",
+   "While he would've been eligible for a max contract extension, the 38-year-old isn't focused on the finances at this stage in his career.",
+   "So when the four-time NBA champion faced a contract decision over the offseason, he didn't hesitate to take a slight pay cut, telling ESPN's Anthony Slater that he wanted to eliminate distractions and give the Warriors some flexibility for what could be his final two years in the league."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Steph Curry",
+    "quote": "Curry agreed to a two-year, $116 million extension that gave $10 million in cap space back to the Warriors next summer and included a player option in the final year, potentially keeping him in Golden State for 20 straight seasons."
+   },
+   {
+    "part": "content",
+    "hook_words": "could have signed for the max",
+    "same_meaning": true,
+    "quote": "While he would've been eligible for a max contract extension, the 38-year-old isn't focused on the finances at this stage in his career."
+   },
+   {
+    "part": "negative",
+    "hook_words": "didn't",
+    "quote": "So when the four-time NBA champion faced a contract decision over the offseason, he didn't hesitate to take a slight pay cut, telling ESPN's Anthony Slater that he wanted to eliminate distractions and give the Warriors some flexibility for what could be his final two years in the league."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-12",
+  "source": "calib classfix/2026-11-17_44110628783_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Draymond Green just ripped Dillon Brooks for claiming he was de-escalating.",
+  "sentences": [
+   "\"You weren't trying to de-escalate,\" Green said on his podcast Thursday.",
+   "Green isn't buying it.",
+   "\"I was just trying to de-escalate the whole thing,\" Brooks said after the game."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Draymond Green",
+    "quote": "\"You weren't trying to de-escalate,\" Green said on his podcast Thursday."
+   },
+   {
+    "part": "action",
+    "hook_words": "ripped",
+    "hook_kind": "criticism",
+    "source_kind": "response",
+    "quote": "Green isn't buying it."
+   },
+   {
+    "part": "content",
+    "hook_words": "for claiming he was de-escalating",
+    "same_meaning": true,
+    "quote": "\"I was just trying to de-escalate the whole thing,\" Brooks said after the game."
+   },
+   {
+    "part": "certainty",
+    "hook_words": "Draymond Green just ripped Dillon Brooks",
+    "hook_kind": "fact",
+    "source_kind": "fact",
+    "quote": "\"You weren't trying to de-escalate,\" Green said on his podcast Thursday."
+   },
+   {
+    "part": "time",
+    "hook_words": "just",
+    "hook_kind": "recent",
+    "quote": "\"You weren't trying to de-escalate,\" Green said on his podcast Thursday."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-13",
+  "source": "calib receipts2/2026-11-13_43407418420_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Dejounte Murray deleted two posts in a day, and one cursed out fans.",
+  "sentences": [
+   "In a pair of profane social media posts that have since been deleted, New Orleans Pelicans guard Dejounte Murray defended himself against fans criticizing his play and assigning him blame for the team’s recent string of blowout losses."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Dejounte Murray",
+    "hook_kind": "",
+    "quote": "In a pair of profane social media posts that have since been deleted, New Orleans Pelicans guard Dejounte Murray defended himself against fans criticizing his play and assigning him blame for the team’s recent string of blowout losses."
+   },
+   {
+    "part": "action",
+    "hook_words": "cursed out",
+    "hook_kind": "criticism",
+    "source_kind": "response",
+    "quote": "In a pair of profane social media posts that have since been deleted, New Orleans Pelicans guard Dejounte Murray defended himself against fans criticizing his play and assigning him blame for the team’s recent string of blowout losses."
+   },
+   {
+    "part": "content",
+    "hook_words": "deleted two posts in a day, and one cursed out fans",
+    "same_meaning": true,
+    "quote": "In a pair of profane social media posts that have since been deleted, New Orleans Pelicans guard Dejounte Murray defended himself against fans criticizing his play and assigning him blame for the team’s recent string of blowout losses."
+   },
+   {
+    "part": "number",
+    "hook_words": "two posts",
+    "quote": "In a pair of profane social media posts that have since been deleted, New Orleans Pelicans guard Dejounte Murray defended himself against fans criticizing his play and assigning him blame for the team’s recent string of blowout losses."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-14",
+  "source": "calib receipts2/2026-11-13_43446225184_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "The Athletic: rival teams still want Kyrie Irving, even with Dallas winning.",
+  "sentences": [
+   "Per The Athletic's Sam Amick, \"rival teams\" around the league still view Irving as someone who would generate significant trade interest because is the one potential target who can \"truly change the playoff landscape\" if a deal were to come together."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "rival teams",
+    "same_meaning": true,
+    "quote": "Per The Athletic's Sam Amick, \"rival teams\" around the league still view Irving as someone who would generate significant trade interest because is the one potential target who can \"truly change the playoff landscape\" if a deal were to come together."
+   },
+   {
+    "part": "content",
+    "hook_words": "rival teams still want Kyrie Irving, even with Dallas winning",
+    "same_meaning": true,
+    "quote": "Per The Athletic's Sam Amick, \"rival teams\" around the league still view Irving as someone who would generate significant trade interest because is the one potential target who can \"truly change the playoff landscape\" if a deal were to come together."
+   },
+   {
+    "part": "certainty",
+    "hook_words": "The Athletic:",
+    "hook_kind": "report",
+    "source_kind": "report",
+    "quote": "Per The Athletic's Sam Amick, \"rival teams\" around the league still view Irving as someone who would generate significant trade interest because is the one potential target who can \"truly change the playoff landscape\" if a deal were to come together."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-15",
+  "source": "calib receipts2/2026-11-13_43446225184_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Stephen Curry's two-week timeline is only a re-evaluation, not a return date.",
+  "sentences": [
+   "The MRI confirmed that Curry has an oblique abdominal tear. He will be reevaluated in two (2) weeks.",
+   "That makes the Warriors' scheduled re-evaluation a checkpoint rather than a target return date.",
+   "He will be reevaluated in two (2) weeks."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Stephen Curry's",
+    "hook_kind": "",
+    "quote": "The MRI confirmed that Curry has an oblique abdominal tear. He will be reevaluated in two (2) weeks."
+   },
+   {
+    "part": "content",
+    "hook_words": "two-week timeline is only a re-evaluation, not a return date",
+    "same_meaning": true,
+    "quote": "That makes the Warriors' scheduled re-evaluation a checkpoint rather than a target return date."
+   },
+   {
+    "part": "certainty",
+    "hook_words": "is only a re-evaluation",
+    "hook_kind": "fact",
+    "source_kind": "fact",
+    "quote": "That makes the Warriors' scheduled re-evaluation a checkpoint rather than a target return date."
+   },
+   {
+    "part": "number",
+    "hook_words": "two-week",
+    "quote": "He will be reevaluated in two (2) weeks."
+   },
+   {
+    "part": "negative",
+    "hook_words": "not a return date",
+    "quote": "That makes the Warriors' scheduled re-evaluation a checkpoint rather than a target return date."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-16",
+  "source": "calib receipts2/2026-11-13_43485568700_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Gilbert Arenas called Ayesha Curry the family's only blemish, and Steph Curry answered.",
+  "sentences": [
+   "Got the best kids. The only blemish in the family is the wife in a sense 'cause she doesn't act like the other superstars' wives.",
+   "Golden State Warriors star Stephen Curry called out several podcasters for their comments regarding his wife, Ayesha Curry, and her lead-acting role in the Roku Channel movie \"Second Chance Holiday\" — in particular a scene in which she shares a kiss with co-star Matthew Daddario."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Gilbert Arenas",
+    "hook_kind": "",
+    "quote": "Got the best kids. The only blemish in the family is the wife in a sense 'cause she doesn't act like the other superstars' wives."
+   },
+   {
+    "part": "action",
+    "hook_words": "called",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "quote": "Got the best kids. The only blemish in the family is the wife in a sense 'cause she doesn't act like the other superstars' wives."
+   },
+   {
+    "part": "content",
+    "hook_words": "Ayesha Curry the family's only blemish",
+    "same_meaning": true,
+    "quote": "Got the best kids. The only blemish in the family is the wife in a sense 'cause she doesn't act like the other superstars' wives."
+   },
+   {
+    "part": "who",
+    "hook_words": "Steph Curry",
+    "hook_kind": "",
+    "quote": "Golden State Warriors star Stephen Curry called out several podcasters for their comments regarding his wife, Ayesha Curry, and her lead-acting role in the Roku Channel movie \"Second Chance Holiday\" — in particular a scene in which she shares a kiss with co-star Matthew Daddario."
+   },
+   {
+    "part": "action",
+    "hook_words": "answered",
+    "hook_kind": "response",
+    "source_kind": "response",
+    "quote": "Golden State Warriors star Stephen Curry called out several podcasters for their comments regarding his wife, Ayesha Curry, and her lead-acting role in the Roku Channel movie \"Second Chance Holiday\" — in particular a scene in which she shares a kiss with co-star Matthew Daddario."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-17",
+  "source": "calib receipts2/2026-11-13_43485568700_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Donovan Mitchell told Charles Barkley, \"Chuck ain't here,\" after the Cavs insult.",
+  "sentences": [
+   "“Chuck ain’t here,” Mitchell told Chris Fedor of Cleveland.com.",
+   "Donovan Mitchell had a fairly simple response to Charles Barkley’s assessment of the Cavs."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Donovan Mitchell",
+    "quote": "“Chuck ain’t here,” Mitchell told Chris Fedor of Cleveland.com."
+   },
+   {
+    "part": "action",
+    "hook_words": "told",
+    "hook_kind": "statement",
+    "source_kind": "response",
+    "quote": "Donovan Mitchell had a fairly simple response to Charles Barkley’s assessment of the Cavs."
+   },
+   {
+    "part": "addressee",
+    "hook_words": "told Charles Barkley",
+    "hook_kind": "to",
+    "source_kind": "about",
+    "quote": "“Chuck ain’t here,” Mitchell told Chris Fedor of Cleveland.com."
+   },
+   {
+    "part": "content",
+    "hook_words": "\"Chuck ain't here,\" after the Cavs insult",
+    "same_meaning": true,
+    "quote": "“Chuck ain’t here,” Mitchell told Chris Fedor of Cleveland.com."
+   }
+  ],
+  "expect": true,
+  "why": "owner 2026-12-01: Mitchell spoke about Barkley to a reporter, not to him; \"told Charles Barkley\" says more"
+ },
+ {
+  "id": "Q1-18",
+  "source": "calib receipts2/2026-11-13_43513168042_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Dejounte Murray accused the Pelicans of sabotage, but they're 3 and 0 without him.",
+  "sentences": [
+   "Murray took offense to someone posting the team’s record with and without him in the lineup, leading him to suggest internal sabotage.",
+   "The post that started the whole Murray ordeal pointed out that the Pelicans are 3-0 without him in the lineup this season and only 1-8 with him."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Dejounte Murray",
+    "quote": "Murray took offense to someone posting the team’s record with and without him in the lineup, leading him to suggest internal sabotage."
+   },
+   {
+    "part": "action",
+    "hook_words": "accused",
+    "hook_kind": "accusation",
+    "source_kind": "accusation",
+    "source_words": "suggest internal sabotage",
+    "quote": "Murray took offense to someone posting the team’s record with and without him in the lineup, leading him to suggest internal sabotage."
+   },
+   {
+    "part": "content",
+    "hook_words": "they're 3 and 0 without him",
+    "same_meaning": true,
+    "quote": "The post that started the whole Murray ordeal pointed out that the Pelicans are 3-0 without him in the lineup this season and only 1-8 with him."
+   },
+   {
+    "part": "number",
+    "hook_words": "3 and 0",
+    "quote": "The post that started the whole Murray ordeal pointed out that the Pelicans are 3-0 without him in the lineup this season and only 1-8 with him."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-19",
+  "source": "calib receipts2/2026-11-13_43513168042_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Joel Embiid pointed at his knee, then scored 20 points after it.",
+  "sentences": [
+   "Embiid pointed to his knee as trainers came out to check him, causing fears that he may have been seriously hurt.",
+   "The seven-time All-Star finished with 20 points, all of them after returning from the locker room, on 7-for-17 shooting in 28 minutes.",
+   "After being listed as questionable up until game time, Joel Embiid scored 20 points in the Philadelphia 76ers' 123-112 win over the Toronto Raptors on Thursday."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Joel Embiid",
+    "hook_kind": "",
+    "same_meaning": true,
+    "quote": "Embiid pointed to his knee as trainers came out to check him, causing fears that he may have been seriously hurt."
+   },
+   {
+    "part": "content",
+    "hook_words": "pointed at his knee",
+    "same_meaning": true,
+    "quote": "Embiid pointed to his knee as trainers came out to check him, causing fears that he may have been seriously hurt."
+   },
+   {
+    "part": "content",
+    "hook_words": "then scored 20 points after it",
+    "same_meaning": true,
+    "quote": "The seven-time All-Star finished with 20 points, all of them after returning from the locker room, on 7-for-17 shooting in 28 minutes."
+   },
+   {
+    "part": "number",
+    "hook_words": "20 points",
+    "same_meaning": true,
+    "quote": "After being listed as questionable up until game time, Joel Embiid scored 20 points in the Philadelphia 76ers' 123-112 win over the Toronto Raptors on Thursday."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-20",
+  "source": "calib receipts2/2026-11-16_43934705382_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "JJ Redick just called out his own 12-2 Lakers.",
+  "sentences": [
+   "Per The Athletic's Law Murray, Reddick called out the Lakers for their defensive lapses, particularly late in games.",
+   "\"I thought defensively, (we) did a lot of really good things through three quarters. Going to the fourth, we got a 107 defensive rating, and then we have a 165 defensive rating in the fourth.",
+   "Los Angeles defeated the Phoenix Suns 131-123 on Sunday, improving to 12-2 with its eighth consecutive victory."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "JJ Redick",
+    "hook_kind": "",
+    "quote": "Per The Athletic's Law Murray, Reddick called out the Lakers for their defensive lapses, particularly late in games."
+   },
+   {
+    "part": "action",
+    "hook_words": "called out",
+    "hook_kind": "criticism",
+    "source_kind": "criticism",
+    "quote": "Per The Athletic's Law Murray, Reddick called out the Lakers for their defensive lapses, particularly late in games."
+   },
+   {
+    "part": "content",
+    "hook_words": "called out his own 12-2 Lakers",
+    "same_meaning": true,
+    "quote": "Per The Athletic's Law Murray, Reddick called out the Lakers for their defensive lapses, particularly late in games."
+   },
+   {
+    "part": "certainty",
+    "hook_words": "JJ Redick just called out his own 12-2 Lakers",
+    "hook_kind": "fact",
+    "source_kind": "fact",
+    "quote": "\"I thought defensively, (we) did a lot of really good things through three quarters. Going to the fourth, we got a 107 defensive rating, and then we have a 165 defensive rating in the fourth."
+   },
+   {
+    "part": "time",
+    "hook_words": "just",
+    "hook_kind": "recent",
+    "quote": "Los Angeles defeated the Phoenix Suns 131-123 on Sunday, improving to 12-2 with its eighth consecutive victory."
+   },
+   {
+    "part": "number",
+    "hook_words": "12-2",
+    "quote": "Los Angeles defeated the Phoenix Suns 131-123 on Sunday, improving to 12-2 with its eighth consecutive victory."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-21",
+  "source": "calib receipts2/2026-11-16_43934705382_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "ESPN's Windhorst: teams call Dejounte Murray a distressed asset needing extra compensation.",
+  "sentences": [
+   "\"So, in my discussions with teams over the last couple of days,\" he continued, \"multiple teams have told me that they view, as [Tim MacMahon] just described, I mean, this is your opinion, but it is an informed opinion, because multiple teams have told me that they view Dejounte as a distressed asset to the point where if you were to trade for him that you would want compensation in addition to him to take him.\"",
+   "During Monday's episode of The Hoop Collective, ESPN's Brian Windhorst revealed that Murray trade value has diminished, with other teams hoping to add extra assets to take on the veteran guard."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "teams",
+    "hook_kind": "",
+    "quote": "\"So, in my discussions with teams over the last couple of days,\" he continued, \"multiple teams have told me that they view, as [Tim MacMahon] just described, I mean, this is your opinion, but it is an informed opinion, because multiple teams have told me that they view Dejounte as a distressed asset to the point where if you were to trade for him that you would want compensation in addition to him to take him.\""
+   },
+   {
+    "part": "action",
+    "hook_words": "call",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "quote": "\"So, in my discussions with teams over the last couple of days,\" he continued, \"multiple teams have told me that they view, as [Tim MacMahon] just described, I mean, this is your opinion, but it is an informed opinion, because multiple teams have told me that they view Dejounte as a distressed asset to the point where if you were to trade for him that you would want compensation in addition to him to take him.\""
+   },
+   {
+    "part": "content",
+    "hook_words": "Dejounte Murray a distressed asset needing extra compensation",
+    "same_meaning": true,
+    "quote": "\"So, in my discussions with teams over the last couple of days,\" he continued, \"multiple teams have told me that they view, as [Tim MacMahon] just described, I mean, this is your opinion, but it is an informed opinion, because multiple teams have told me that they view Dejounte as a distressed asset to the point where if you were to trade for him that you would want compensation in addition to him to take him.\""
+   },
+   {
+    "part": "certainty",
+    "hook_words": "ESPN's Windhorst:",
+    "hook_kind": "report",
+    "source_kind": "report",
+    "quote": "During Monday's episode of The Hoop Collective, ESPN's Brian Windhorst revealed that Murray trade value has diminished, with other teams hoping to add extra assets to take on the veteran guard."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-22",
+  "source": "calib receipts2/2026-11-16_43945813466_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Jalen Brunson just screamed at Tony Brothers after a flop technical.",
+  "sentences": [
+   "A furious Brunson could be seen yelling, “Ball don’t like b*******” at Brothers, who was walking away from him following the decision.",
+   "Scottie Barnes would complete the play with a dunk to get the Raptors two more points, but it was the aftermath that caused confusion, as NBA referee Tony Brothers called a technical foul on Brunson for flopping."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Jalen Brunson",
+    "hook_kind": "",
+    "source_kind": "",
+    "quote": "A furious Brunson could be seen yelling, “Ball don’t like b*******” at Brothers, who was walking away from him following the decision."
+   },
+   {
+    "part": "action",
+    "hook_words": "screamed at",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "same_meaning": true,
+    "quote": "A furious Brunson could be seen yelling, “Ball don’t like b*******” at Brothers, who was walking away from him following the decision."
+   },
+   {
+    "part": "addressee",
+    "hook_words": "at Tony Brothers",
+    "hook_kind": "to",
+    "source_kind": "to",
+    "quote": "A furious Brunson could be seen yelling, “Ball don’t like b*******” at Brothers, who was walking away from him following the decision."
+   },
+   {
+    "part": "content",
+    "hook_words": "after a flop technical",
+    "same_meaning": true,
+    "quote": "Scottie Barnes would complete the play with a dunk to get the Raptors two more points, but it was the aftermath that caused confusion, as NBA referee Tony Brothers called a technical foul on Brunson for flopping."
+   },
+   {
+    "part": "certainty",
+    "hook_words": "Jalen Brunson just screamed at Tony Brothers",
+    "hook_kind": "fact",
+    "source_kind": "fact",
+    "quote": "A furious Brunson could be seen yelling, “Ball don’t like b*******” at Brothers, who was walking away from him following the decision."
+   },
+   {
+    "part": "time",
+    "hook_words": "just",
+    "hook_kind": "recent",
+    "quote": "A furious Brunson could be seen yelling, “Ball don’t like b*******” at Brothers, who was walking away from him following the decision."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-23",
+  "source": "calib receipts2/2026-11-16_43945813466_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Trump called LeBron a total disgrace, and Stephen A. Smith fired back.",
+  "sentences": [
+   "I said right from the beginning that he's no good, a TOTAL DISGRACE.",
+   "ESPN commentator Stephen A. Smith is pushing back against President Donald Trump’s public criticism of NBA star LeBron James."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Trump",
+    "quote": "I said right from the beginning that he's no good, a TOTAL DISGRACE."
+   },
+   {
+    "part": "action",
+    "hook_words": "called",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "same_meaning": true,
+    "quote": "I said right from the beginning that he's no good, a TOTAL DISGRACE."
+   },
+   {
+    "part": "content",
+    "hook_words": "a total disgrace",
+    "same_meaning": true,
+    "quote": "I said right from the beginning that he's no good, a TOTAL DISGRACE."
+   },
+   {
+    "part": "who",
+    "hook_words": "Stephen A. Smith",
+    "quote": "ESPN commentator Stephen A. Smith is pushing back against President Donald Trump’s public criticism of NBA star LeBron James."
+   },
+   {
+    "part": "action",
+    "hook_words": "fired back",
+    "hook_kind": "response",
+    "source_kind": "response",
+    "same_meaning": true,
+    "quote": "ESPN commentator Stephen A. Smith is pushing back against President Donald Trump’s public criticism of NBA star LeBron James."
+   },
+   {
+    "part": "certainty",
+    "hook_words": "Trump called LeBron a total disgrace",
+    "hook_kind": "fact",
+    "source_kind": "fact",
+    "quote": "I said right from the beginning that he's no good, a TOTAL DISGRACE."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-24",
+  "source": "calib receipts2/2026-11-17_44034519940_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Kerr told Tatum to be patient, and Tatum now says something fishy happened.",
+  "sentences": [
+   "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury.",
+   "\"Once I didn't get in the first quarter, I was like, 'Oh, some fishy s—t going on.' That's when it kind of hit me like, 'Oh, that's what he was trying to tell me.'\"",
+   "Recently, Tatum stopped by the Boardroom podcast and spoke on his experience at the 2024 Olympics in Paris on Team USA, when head coach Steve Kerr opted to use him sparingly on the international stage, creating a big controversy among fans."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Kerr",
+    "hook_kind": "",
+    "source_kind": "",
+    "quote": "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury."
+   },
+   {
+    "part": "who",
+    "hook_words": "Tatum",
+    "hook_kind": "",
+    "source_kind": "",
+    "quote": "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury."
+   },
+   {
+    "part": "action",
+    "hook_words": "told",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "quote": "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury."
+   },
+   {
+    "part": "action",
+    "hook_words": "says",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "quote": "\"Once I didn't get in the first quarter, I was like, 'Oh, some fishy s—t going on.' That's when it kind of hit me like, 'Oh, that's what he was trying to tell me.'\""
+   },
+   {
+    "part": "addressee",
+    "hook_words": "Tatum",
+    "hook_kind": "to",
+    "source_kind": "to",
+    "quote": "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury."
+   },
+   {
+    "part": "content",
+    "hook_words": "to be patient",
+    "same_meaning": true,
+    "quote": "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury."
+   },
+   {
+    "part": "content",
+    "hook_words": "something fishy happened",
+    "same_meaning": true,
+    "quote": "\"Once I didn't get in the first quarter, I was like, 'Oh, some fishy s—t going on.' That's when it kind of hit me like, 'Oh, that's what he was trying to tell me.'\""
+   },
+   {
+    "part": "certainty",
+    "hook_words": "Kerr told Tatum to be patient, and Tatum now says something fishy happened.",
+    "hook_kind": "fact",
+    "source_kind": "fact",
+    "quote": "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury."
+   },
+   {
+    "part": "time",
+    "hook_words": "now",
+    "hook_kind": "recent",
+    "quote": "Recently, Tatum stopped by the Boardroom podcast and spoke on his experience at the 2024 Olympics in Paris on Team USA, when head coach Steve Kerr opted to use him sparingly on the international stage, creating a big controversy among fans."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-25",
+  "source": "calib receipts2/2026-11-17_44034519940_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Draymond Green just called the pressure on Yaxel Lendeborg unfair.",
+  "sentences": [
+   "Draymond Green defended Golden State Warriors rookie Yaxel Lendeborg by calling out fans and critics for having high expectations on the first-year player.",
+   "After the Warriors suffered yet another blowout loss, this time a 115-94 loss to the New Orleans Pelicans, Green said that it's “unfair” to expect Lendeborg to step into Curry's role and keep the Dubs rolling.",
+   "“It’s unfair to make him step into Steph’s role 13 games into his career. So depend on him like we need to, but lower what we’re expecting out of him. Right now, we’re putting too much pressure on him, and it’s tough to deal with. It’s game 13, 14 in his career.”"
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Draymond Green",
+    "quote": "Draymond Green defended Golden State Warriors rookie Yaxel Lendeborg by calling out fans and critics for having high expectations on the first-year player."
+   },
+   {
+    "part": "action",
+    "hook_words": "called",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "quote": "After the Warriors suffered yet another blowout loss, this time a 115-94 loss to the New Orleans Pelicans, Green said that it's “unfair” to expect Lendeborg to step into Curry's role and keep the Dubs rolling."
+   },
+   {
+    "part": "content",
+    "hook_words": "the pressure on Yaxel Lendeborg unfair",
+    "same_meaning": true,
+    "quote": "“It’s unfair to make him step into Steph’s role 13 games into his career. So depend on him like we need to, but lower what we’re expecting out of him. Right now, we’re putting too much pressure on him, and it’s tough to deal with. It’s game 13, 14 in his career.”"
+   },
+   {
+    "part": "time",
+    "hook_words": "just",
+    "hook_kind": "recent",
+    "quote": "After the Warriors suffered yet another blowout loss, this time a 115-94 loss to the New Orleans Pelicans, Green said that it's “unfair” to expect Lendeborg to step into Curry's role and keep the Dubs rolling."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-26",
+  "source": "calib receipts2/2026-11-17_44040546534_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Jayson Tatum just called Steve Kerr's Olympic benching of him \"fishy.\"",
+  "sentences": [
+   "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury.",
+   "\"Once I didn't get in the first quarter, I was like, 'Oh, some fishy s—t going on.'",
+   "“I think it was like once I didn’t get in in the first quarter, I was like, ‘Oh, some fishy s— going on.’",
+   "In a recent interview with Boardroom for its “Cover Story” feature, Boston Celtics star Jayson Tatum opened up about his experience at the 2024 Olympics, which he said was “frustrating” and “hard to process.”"
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Jayson Tatum",
+    "hook_kind": "",
+    "source_kind": "",
+    "quote": "Tatum reflected on the benching during an interview with \"Boardroom\" and said Kerr told him he needed to be patient due to Kevin Durant returning to the lineup from a calf injury."
+   },
+   {
+    "part": "action",
+    "hook_words": "called",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "quote": "\"Once I didn't get in the first quarter, I was like, 'Oh, some fishy s—t going on.'"
+   },
+   {
+    "part": "content",
+    "hook_words": "Steve Kerr's Olympic benching of him \"fishy.\"",
+    "same_meaning": true,
+    "quote": "“I think it was like once I didn’t get in in the first quarter, I was like, ‘Oh, some fishy s— going on.’"
+   },
+   {
+    "part": "time",
+    "hook_words": "just",
+    "hook_kind": "recent",
+    "source_kind": "recent",
+    "quote": "In a recent interview with Boardroom for its “Cover Story” feature, Boston Celtics star Jayson Tatum opened up about his experience at the 2024 Olympics, which he said was “frustrating” and “hard to process.”"
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-27",
+  "source": "calib receipts2/2026-11-17_44040546534_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Luka Doncic took a coach's clipboard, and Gilbert Arenas calls it leadership.",
+  "sentences": [
+   "During the stoppage, Dončić took the clipboard from Harding as she and fellow assistant Scott Brooks worked with the coaching staff, then used it to address his teammates directly.",
+   "\"That's leadership. The reason it's leadership is, whatever they're having a conversation about, he's trying to show them, right? He's trying to give them the visual,\" Arenas said."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Luka Doncic",
+    "quote": "During the stoppage, Dončić took the clipboard from Harding as she and fellow assistant Scott Brooks worked with the coaching staff, then used it to address his teammates directly."
+   },
+   {
+    "part": "who",
+    "hook_words": "Gilbert Arenas",
+    "quote": "\"That's leadership. The reason it's leadership is, whatever they're having a conversation about, he's trying to show them, right? He's trying to give them the visual,\" Arenas said."
+   },
+   {
+    "part": "action",
+    "hook_words": "calls it leadership",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "quote": "\"That's leadership. The reason it's leadership is, whatever they're having a conversation about, he's trying to show them, right? He's trying to give them the visual,\" Arenas said."
+   },
+   {
+    "part": "content",
+    "hook_words": "took a coach's clipboard",
+    "same_meaning": true,
+    "quote": "During the stoppage, Dončić took the clipboard from Harding as she and fellow assistant Scott Brooks worked with the coaching staff, then used it to address his teammates directly."
+   },
+   {
+    "part": "certainty",
+    "hook_words": "took a coach's clipboard",
+    "hook_kind": "fact",
+    "source_kind": "fact",
+    "quote": "During the stoppage, Dončić took the clipboard from Harding as she and fellow assistant Scott Brooks worked with the coaching staff, then used it to address his teammates directly."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-28",
+  "source": "calib receipts2/2026-11-17_44053022347_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "A 41-year-old LeBron just shut down ESPN's report, and it's round two.",
+  "sentences": [
+   "Now, LeBron James has called out the report on Instagram, making it another instance where the 22x All-Star is squashing narratives around him.”🧢! Those words never came out of my mouth!”",
+   "Bron reposted that ESPN post on his own story, captioning it, “Those words never came out of my mouth!”",
+   "And it’s the second time in his short 76ers career that he has called out a report.",
+   "The 41-year-old played on Sunday but was sidelined on Monday due to sciatica management.",
+   "His comment made it clear that the report of “conditioning and rhythm” was false."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "LeBron",
+    "quote": "Now, LeBron James has called out the report on Instagram, making it another instance where the 22x All-Star is squashing narratives around him.”🧢! Those words never came out of my mouth!”"
+   },
+   {
+    "part": "action",
+    "hook_words": "shut down",
+    "hook_kind": "response",
+    "source_kind": "response",
+    "same_meaning": true,
+    "source_words": "Bron reposted that ESPN post on his own story, captioning it, “Those words never came out of my mouth!”",
+    "quote": "Bron reposted that ESPN post on his own story, captioning it, “Those words never came out of my mouth!”"
+   },
+   {
+    "part": "content",
+    "hook_words": "shut down ESPN's report, and it's round two",
+    "same_meaning": true,
+    "quote": "And it’s the second time in his short 76ers career that he has called out a report."
+   },
+   {
+    "part": "number",
+    "hook_words": "41-year-old",
+    "quote": "The 41-year-old played on Sunday but was sidelined on Monday due to sciatica management."
+   },
+   {
+    "part": "time",
+    "hook_words": "just",
+    "hook_kind": "recent",
+    "quote": "Now, LeBron James has called out the report on Instagram, making it another instance where the 22x All-Star is squashing narratives around him.”🧢! Those words never came out of my mouth!”"
+   },
+   {
+    "part": "certainty",
+    "hook_words": "LeBron just shut down ESPN's report",
+    "hook_kind": "fact",
+    "source_kind": "fact",
+    "quote": "His comment made it clear that the report of “conditioning and rhythm” was false."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-29",
+  "source": "calib receipts2/2026-11-17_44053022347_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Dwight Howard asked what if he had stuck it out with Kobe.",
+  "sentences": [
+   "\"Instead of us figuring it out, I went to Houston,\" Howard said while remembering the setbacks during his first stint with the Lakers, \"Thinking about it sometimes, I'm like, man, what if we would have stuck it out?\""
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Dwight Howard",
+    "hook_kind": "",
+    "quote": "\"Instead of us figuring it out, I went to Houston,\" Howard said while remembering the setbacks during his first stint with the Lakers, \"Thinking about it sometimes, I'm like, man, what if we would have stuck it out?\""
+   },
+   {
+    "part": "action",
+    "hook_words": "asked",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "quote": "\"Instead of us figuring it out, I went to Houston,\" Howard said while remembering the setbacks during his first stint with the Lakers, \"Thinking about it sometimes, I'm like, man, what if we would have stuck it out?\""
+   },
+   {
+    "part": "content",
+    "hook_words": "what if he had stuck it out with Kobe",
+    "same_meaning": true,
+    "quote": "\"Instead of us figuring it out, I went to Houston,\" Howard said while remembering the setbacks during his first stint with the Lakers, \"Thinking about it sometimes, I'm like, man, what if we would have stuck it out?\""
+   },
+   {
+    "part": "certainty",
+    "hook_words": "Dwight Howard asked what if he had stuck it out with Kobe.",
+    "hook_kind": "fact",
+    "source_kind": "fact",
+    "quote": "\"Instead of us figuring it out, I went to Houston,\" Howard said while remembering the setbacks during his first stint with the Lakers, \"Thinking about it sometimes, I'm like, man, what if we would have stuck it out?\""
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-30",
+  "source": "calib receipts2/2026-11-17_44078900140_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Dwyane Wade just called out the media over Wembanyama's rough ride.",
+  "sentences": [
+   "Miami Heat legend and three-time NBA champion Dwyane Wade has called out the media for being too hard on the younger players.",
+   "However, it seems that he received harsh criticism for such an impressive achievement, which Wade spoke out against."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Dwyane Wade",
+    "quote": "Miami Heat legend and three-time NBA champion Dwyane Wade has called out the media for being too hard on the younger players."
+   },
+   {
+    "part": "action",
+    "hook_words": "called out",
+    "hook_kind": "criticism",
+    "source_kind": "criticism",
+    "quote": "Miami Heat legend and three-time NBA champion Dwyane Wade has called out the media for being too hard on the younger players."
+   },
+   {
+    "part": "content",
+    "hook_words": "the media over Wembanyama's rough ride",
+    "same_meaning": true,
+    "quote": "However, it seems that he received harsh criticism for such an impressive achievement, which Wade spoke out against."
+   },
+   {
+    "part": "time",
+    "hook_words": "just",
+    "hook_kind": "recent",
+    "quote": "Miami Heat legend and three-time NBA champion Dwyane Wade has called out the media for being too hard on the younger players."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-31",
+  "source": "calib receipts2/2026-11-17_44078900140_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Kawhi Leonard has already missed 11 of Toronto's first 13 games.",
+  "sentences": [
+   "Kawhi is currently out with a right knee injury and has already missed 11 of the Toronto Raptors' first 13 games this season."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Kawhi Leonard",
+    "quote": "Kawhi is currently out with a right knee injury and has already missed 11 of the Toronto Raptors' first 13 games this season."
+   },
+   {
+    "part": "content",
+    "hook_words": "has already missed 11 of Toronto's first 13 games",
+    "same_meaning": true,
+    "quote": "Kawhi is currently out with a right knee injury and has already missed 11 of the Toronto Raptors' first 13 games this season."
+   },
+   {
+    "part": "number",
+    "hook_words": "11 of Toronto's first 13 games",
+    "quote": "Kawhi is currently out with a right knee injury and has already missed 11 of the Toronto Raptors' first 13 games this season."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-32",
+  "source": "calib receipts2/2026-11-17_44088855986_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Nikola Jokic named nobody, but he had seven of Denver's 18 turnovers.",
+  "sentences": [
+   "Jokic has to take a lot of the blame for the Nuggets' 18 turnovers, as he had seven of them.",
+   "As for who Jokic might be referring to, some might immediately point to DeMar DeRozan."
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Nikola Jokic",
+    "hook_kind": "",
+    "same_meaning": true,
+    "quote": "Jokic has to take a lot of the blame for the Nuggets' 18 turnovers, as he had seven of them."
+   },
+   {
+    "part": "negative",
+    "hook_words": "named nobody",
+    "same_meaning": true,
+    "quote": "As for who Jokic might be referring to, some might immediately point to DeMar DeRozan."
+   },
+   {
+    "part": "number",
+    "hook_words": "seven of Denver's 18 turnovers",
+    "same_meaning": true,
+    "quote": "Jokic has to take a lot of the blame for the Nuggets' 18 turnovers, as he had seven of them."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-33",
+  "source": "calib receipts2/2026-11-17_44110628783_short_1 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Steph Curry says his new Warriors deal may be his last contract.",
+  "sentences": [
+   "\"All of it,\" Curry said. \"I assumed that it would probably be one of, if not the last, contract I signed. I'm not afraid to say it. But maybe I'll surprise myself and want to keep going.\""
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Steph Curry",
+    "quote": "\"All of it,\" Curry said. \"I assumed that it would probably be one of, if not the last, contract I signed. I'm not afraid to say it. But maybe I'll surprise myself and want to keep going.\""
+   },
+   {
+    "part": "action",
+    "hook_words": "says",
+    "hook_kind": "statement",
+    "source_kind": "statement",
+    "quote": "\"All of it,\" Curry said. \"I assumed that it would probably be one of, if not the last, contract I signed. I'm not afraid to say it. But maybe I'll surprise myself and want to keep going.\""
+   },
+   {
+    "part": "content",
+    "hook_words": "his new Warriors deal may be his last contract",
+    "same_meaning": true,
+    "quote": "\"All of it,\" Curry said. \"I assumed that it would probably be one of, if not the last, contract I signed. I'm not afraid to say it. But maybe I'll surprise myself and want to keep going.\""
+   },
+   {
+    "part": "certainty",
+    "hook_words": "may be",
+    "hook_kind": "possibility",
+    "source_kind": "possibility",
+    "quote": "\"All of it,\" Curry said. \"I assumed that it would probably be one of, if not the last, contract I signed. I'm not afraid to say it. But maybe I'll surprise myself and want to keep going.\""
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ },
+ {
+  "id": "Q1-34",
+  "source": "calib receipts2/2026-11-17_44110628783_short_2 (run 46616374021, hook_verdicts_run19_neg)",
+  "hook": "Draymond Green called Dillon Brooks' \"de-escalate\" excuse \"wack\" on his own podcast.",
+  "sentences": [
+   "\"You weren't trying to de-escalate,\" Green said on his podcast Thursday.",
+   "But then don't go to the media like, 'I was de-escalating.' Like, that's wack, and that type of energy will not ever be respected.\""
+  ],
+  "parts": [
+   {
+    "part": "who",
+    "hook_words": "Draymond Green",
+    "quote": "\"You weren't trying to de-escalate,\" Green said on his podcast Thursday."
+   },
+   {
+    "part": "action",
+    "hook_words": "called",
+    "hook_kind": "statement",
+    "source_kind": "response",
+    "quote": "\"You weren't trying to de-escalate,\" Green said on his podcast Thursday."
+   },
+   {
+    "part": "content",
+    "hook_words": "called Dillon Brooks' \"de-escalate\" excuse \"wack\"",
+    "same_meaning": true,
+    "quote": "But then don't go to the media like, 'I was de-escalating.' Like, that's wack, and that type of energy will not ever be respected.\""
+   },
+   {
+    "part": "content",
+    "hook_words": "on his own podcast",
+    "same_meaning": true,
+    "quote": "\"You weren't trying to de-escalate,\" Green said on his podcast Thursday."
+   }
+  ],
+  "expect": false,
+  "why": "labelled true (blind labels, he decided differences)"
+ }
+]

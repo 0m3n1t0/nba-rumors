@@ -14,6 +14,9 @@ case = the pre-push hook refuses the push (his answer "a failing case blocks mai
   F1 fact fidelity           tests/cases/f1_facts.json    (module 6 parts 1-2: articles, Short, titles)
   P1 / P2 words              tests/cases/d96_p_words.json (module 2 speech verbs, module 3 now/today)
   S1 story build (style)     tests/cases/s1_style.json    (module 6 part 3: hook clash / fog, payoff "so")
+  Q1 hook truth by parts     tests/cases/q1_hook_parts.json (D103/D105: the model's real parts from the
+                             calib run 46616374021, the source sentences they quote; the code decides;
+                             "expect" = his labels: True = the hook says more than the sources)
 
 Adding a case: a real one, clear under a rule he agreed, with "source" and "why". A case that today's
 code gets wrong is NOT added as an expected failure: it is fixed first (his answer "first fix, then
@@ -35,7 +38,8 @@ sys.path.insert(0, str(ROOT / "src"))
 CASES = ROOT / "tests" / "cases"
 
 
-LIBRARIES = ("p1_who.json", "p2_uniform.json", "e1_choice.json", "f1_facts.json", "d96_p_words.json", "s1_style.json")
+LIBRARIES = ("p1_who.json", "p2_uniform.json", "e1_choice.json", "f1_facts.json", "d96_p_words.json", "s1_style.json",
+             "q1_hook_parts.json")
 
 
 def load(name):
@@ -295,3 +299,16 @@ class D96MeaningLibrary(unittest.TestCase):
         finally:
             script._style_seen.clear()
             script._style_seen.update(saved)
+
+
+class Q1HookPartsLibrary(unittest.TestCase):
+    """D104 b (his choice 2026-12-01; stored in the public repo, his answer): the real hooks of the
+    calib set with the parts the model gave in run 46616374021 (the same verdict in both runs); the
+    code (script.hook_part_faults) must decide each as he labelled it."""
+
+    def test_cases(self):
+        import script
+        for c in load("q1_hook_parts.json"):
+            with self.subTest(c["id"], hook=c["hook"][:60]):
+                got = bool(script.hook_part_faults(c["hook"], c["parts"], [{"text": " ".join(c["sentences"])}]))
+                self.assertEqual(got, c["expect"], c["why"])

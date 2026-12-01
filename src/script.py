@@ -1707,7 +1707,8 @@ Parts (list every one the line has; a line has at least a "who" and an "action" 
   "this week"), else "date" (a year, a game, a season); for "date" copy the sentence with it.
 - "number": a number, score or record in the line; copy the sentence with it.
 - "negative": a claim that something did NOT happen ("named nobody", "never said"); copy the
-  sentence that SAYS it did not happen, else leave "quote" empty.
+  sentence that says it did not happen OR shows it by its meaning (people guessing whom he meant
+  shows that he named nobody), else leave "quote" empty.
 For every part give "hook_words": the line's own words for it, copied exactly, "source": the
 article's number and "quote": the sentence copied exactly, or "" when no source shows it.
 Then read the WHOLE line as one, by its meaning, against all the sources, and answer in

@@ -222,7 +222,9 @@ the "Safety tests" step before anything is installed or made.
      sentence, all really there; the code checks); no whole reading = a fault (like "no parts").
      It judges ONLY how the parts combine: proof whose words all belong to parts decided by their
      own rules (time, verb, certainty, addressee, number, quotes) does not count ("just called").
-     The addressee clause "an answer to X's own words" (cbbbc03), lost in e7275ff, is restored.
+     The addressee clause "an answer to X's own words" (cbbbc03), lost in e7275ff, is restored. A
+     negative ("named nobody") may be shown by a source sentence's meaning (others guessing whom
+     he meant), his answer: ambiguous words by meaning.
  147. D103 (his answers 2026-12-01, class Q1: nothing random, the same hook gets the same
      verdict): five readings of the 35 calib hooks gave different verdicts on the same hook (broken
      JSON read as "overstated"; questions no rule decided). Now the model only splits the hook
@@ -8509,6 +8511,7 @@ class HookTruthByParts(unittest.TestCase):
         self.assertIn('"stronger_words"', p)
         self.assertIn("meant for X", p)                                             # "told X"
         self.assertIn("an answer to X's own words or report", p)   # D105: cbbbc03's clause, lost in e7275ff
+        self.assertIn("OR shows it by its meaning (people guessing whom he meant", p)   # D105: Murray, by meaning
         self.assertIn("answer something said or written about him or to him before", p)   # a reply
         self.assertIn("stronger_words", script.HOOK_TRUTH_SCHEMA["properties"]["parts"]["items"]["properties"])
 

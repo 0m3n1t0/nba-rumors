@@ -216,6 +216,11 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 150. D106 (real run 46621996815, class P1; his answers 2026-12-01): the line's own man by MEANING
+     (PART E of the D95 call: who and his role); a non-player's line (executive, family member)
+     with no photo of him: a team or generic picture the search found for that line, never
+     another man (Winger's line showed Davis, Vanessa Bryant's hook showed LeBron); reporters,
+     hosts, commentators keep D50; executives lose it (a changed rule); a failed call: as before.
  149. D104 b (his answers 2026-12-01): calib keeps each hook's whole-line reading too, so its real
      cases can enter the Q1 case library (tests/cases/q1_hook_parts.json, 34 real hooks).
  148. D105 (his answers 2026-12-01): beside the parts, the WHOLE line is read by its meaning
@@ -6115,7 +6120,8 @@ class ScreenNamesOnlyHim(unittest.TestCase):
         src = (ROOT / "src" / "media.py").read_text(encoding="utf-8")
         self.assertIn('screen = beats[i].get("on_screen", "") if i < len(beats) else ""', src)
         # D94 (his answers 2026-11-25): the pick asks line_lock, whose "note" mode is D71's shows_only
-        self.assertIn('mode, onscreen = line_lock(line, screen, who_all, short.get("speech_lines") or ())', src)   # D96
+        self.assertIn('mode, onscreen = line_lock(line, screen, who_all, short.get("speech_lines") or (),   # D96\n'
+                      '                                       short.get("line_people"))', src)      # D106: + the judged man
         self.assertIn("team_ok = (lambda j, ok=team_ok: ok(j) and lock_allows(cands[j], mode, onscreen, who_all, screen))", src)
         self.assertIn('    note = screen_players(screen, who)', src)          # D91 P1: the note first, then the line
         self.assertIn('    if mode == "note":\n        return shows_only(c, men, who, screen)', src)
@@ -7501,7 +7507,7 @@ class AmbiguousSpeechVerbsInContext(unittest.TestCase):
 
     def test_the_picker_reads_it(self):
         src = (ROOT / "src" / "media.py").read_text(encoding="utf-8")
-        self.assertIn('(short or {}).get("speech_lines") or ())', src)
+        self.assertIn('(short or {}).get("speech_lines") or (), (short or {}).get("line_people"))', src)   # D106: + the judged man
         self.assertIn("    if is_speech_line(say, speech) and outside_speaker(screen, who):", src)
 
 
@@ -8695,3 +8701,88 @@ class HookWholeLine(unittest.TestCase):
             hook = {"text": self.HOOK, "score": 40}
             self.assertEqual(script.check_hook_truth(hook, self.SRC), "overstated")
             self.assertIn("whole line", hook["overstated"])
+
+
+class TheLinesOwnManByMeaning(unittest.TestCase):
+    """150. D106 (real run 46621996815, class P1; his answers 2026-12-01): the line's own man by
+    MEANING (the script stage's D95 call, PART E: who and his role); a non-player's line (an
+    executive, a family member) with no photo of him: a team or generic picture already found for
+    the line, never another man; a reporter / host / commentator keeps D50; executives lose it (a
+    changed rule); a failed call: as before (the verb list). Real lines: Winger (short_1 line 3,
+    Davis shown) and Vanessa Bryant (short_2 hook, LeBron shown)."""
+
+    WHO = ["Anthony Davis", "Michael Winger", "LeBron James", "Adam Friedland", "Dwyane Wade", "Shams Charania"]
+    WINGER = "But sources told Charania president Michael Winger called the team soft and critiqued Davis."
+    VANESSA = "Vanessa Bryant just called Adam Friedland's claim about LeBron false, on Instagram."
+
+    def setUp(self):
+        import media
+        self.m = media
+        lock = {"Anthony Davis", "LeBron James", "Dwyane Wade"}
+        self.p = patch.object(media, "locks_line", lambda p: p in lock)
+        self.p.start()
+
+    def tearDown(self):
+        self.p.stop()
+
+    @staticmethod
+    def ph(who, title="x.jpg"):
+        return {"kind": "photo", "title": title, "page": title, "tag": {"who": who} if who else {}}
+
+    def test_a_non_player_line_locks_to_him(self):
+        m = self.m
+        people = {self.WINGER: {"who": "Michael Winger", "role": "other"},
+                  self.VANESSA: {"who": "Vanessa Bryant", "role": "other"}}
+        self.assertEqual(m.line_lock(self.WINGER, "Michael Winger speaking to reporters", self.WHO, (), people),
+                         ("other", ["Michael Winger"]))
+        self.assertEqual(m.line_lock(self.VANESSA, "HOOK", self.WHO, (), people), ("other", ["Vanessa Bryant"]))
+        # before D106 (no judgement: a failed call): the verb list, as the run did (Davis / LeBron)
+        self.assertEqual(m.line_lock(self.WINGER, "Michael Winger speaking to reporters", self.WHO), ("line", ["Anthony Davis"]))
+        self.assertEqual(m.line_lock(self.VANESSA, "HOOK", self.WHO), ("line", ["LeBron James"]))
+
+    def test_other_roles(self):
+        m = self.m
+        line = "Wade says he has to get stronger."
+        self.assertEqual(m.line_lock(line, "", self.WHO, (), {line: {"who": "Dwyane Wade", "role": "player"}}),
+                         ("speaker", ["Dwyane Wade"]))
+        media_line = "Shams says Davis wants out."
+        self.assertEqual(m.line_lock(media_line, "", self.WHO, (), {media_line: {"who": "Shams Charania", "role": "media"}}),
+                         m.line_lock(media_line, "", self.WHO))                   # a reporter: as before (D50)
+        nobody = "The Wizards are 3-15."
+        self.assertEqual(m.line_lock(nobody, "", self.WHO, (), {nobody: {"who": "", "role": ""}}), m.line_lock(nobody, "", self.WHO))
+
+    def test_what_other_allows(self):
+        m, W = self.m, self.WHO
+        self.assertFalse(m.lock_allows(self.ph("Anthony Davis"), "other", ["Michael Winger"], W, ""))
+        self.assertFalse(m.lock_allows(self.ph("LeBron James"), "other", ["Vanessa Bryant"], W, ""))
+        self.assertTrue(m.lock_allows(self.ph(""), "other", ["Vanessa Bryant"], W, ""))          # team / generic
+        self.assertTrue(m.lock_allows(self.ph("Michael Winger"), "other", ["Michael Winger"], W, ""))
+
+    def test_the_pick_falls_back_to_a_found_generic_picture_and_the_filler_adds_no_man(self):
+        src = (ROOT / "src" / "media.py").read_text(encoding="utf-8")
+        self.assertIn('if mode == "other":\n                # D106', src)
+        self.assertIn("if j not in order and team_ok(j) and not photo_owner(cands[j], who_all)]", src)
+        self.assertIn('skip(i, "the line\'s man is no story player")', src)
+
+    def test_part_e_is_asked_and_read(self):
+        import script
+        ctx = self.WINGER + " " + self.VANESSA
+        script._people_seen.clear()
+        ans = {"words": [], "speech": [], "now": [], "short": {},
+               "people": [{"n": 1, "who": "Michael Winger", "role": "other"},
+                          {"n": 2, "who": "Vanessa Bryant", "role": "boss"}]}        # an unknown role: no answer
+        seen = []
+        with patch.object(script, "ask_claude", lambda prompt, *a, **k: seen.append(prompt) or ans):
+            script.judge_ambiguous([], [], ctx, (), (), [self.WINGER, self.VANESSA])
+        self.assertIn("PART E", seen[0])
+        self.assertIn("1. " + self.WINGER, seen[0])
+        self.assertEqual(script.judged_people([self.WINGER, self.VANESSA], ctx),
+                         {self.WINGER: {"who": "Michael Winger", "role": "other"}})
+        script._people_seen.clear()
+        with patch.object(script, "ask_claude", lambda *a, **k: (_ for _ in ()).throw(ValueError("x"))):
+            script.judge_ambiguous([], [], ctx, (), (), [self.WINGER])
+        self.assertEqual(script.judged_people([self.WINGER], ctx), {})               # failed: nothing, as before
+        script._people_seen.clear()
+        import inspect
+        self.assertIn("spoken_lines(short))", inspect.getsource(script.build_short))
+        self.assertIn('short["line_people"] = judged_people(', inspect.getsource(script.build_short))

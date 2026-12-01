@@ -2002,6 +2002,14 @@ PART D. Questions about THE SHORT as a whole (answer only the ones listed below 
   response: does the Short tell the accused or criticized person's own response, denial or
       comment (not "the 76ers needed a response after the loss")?
 
+PART E. For each numbered line (D106): whose words or deed does the line tell, by its meaning?
+"who" = that person's full name as the line or the Short names him ("" when the line tells no one
+person's words or deed: the team, the story, a number), "role" = ONE of "player", "coach", "media"
+(a reporter, a TV host, an analyst or commentator speaking as one), "other" (an executive, an owner,
+a family member, a celebrity, anyone else). "Sources told Charania Winger called the team soft" =
+Winger (other); "Shams says Davis wants out" = Shams (media); "Vanessa Bryant called the claim
+false" = Vanessa Bryant (other); "Wade says he has to get stronger" = Wade (player).
+
 THE SHORT (context):
 SHORT_TEXT
 
@@ -2017,19 +2025,26 @@ TIMES_TEXT
 PART D QUESTIONS:
 QUESTIONS_TEXT
 
+PART E LINES:
+PEOPLE_TEXT
+
 Return ONLY JSON: {"words": [PART A numbers that tell their claim as someone's words, a report or
 something uncertain], "speech": [PART B numbers that report a person's own words], "now": [PART C
-numbers that place it at the present time], "short": {PART D question: true or false}}"""
+numbers that place it at the present time], "short": {PART D question: true or false},
+"people": [{"n": PART E number, "who": "...", "role": "..."}]}"""
 
 _attribution_seen: dict[str, bool] = {}
 _speech_seen: dict[str, bool] = {}
 _time_seen: dict[str, bool] = {}       # D96 module 3: PART C, "now" / "today" lines
 _short_seen: dict[tuple[str, str], bool] = {}    # D96 module 6 part 2: PART D, (question, Short text)
+_people_seen: dict[tuple[str, str], dict] = {}   # D106: PART E, (line, Short text) -> {"who", "role"}
+PEOPLE_ROLES = ("player", "coach", "media", "other")
 SHORT_QUESTIONS = ("silence", "turn", "response")
 
 
 def judge_ambiguous(sentences: list[str], lines: list[str], context: str,
-                    times: list[str] | tuple = (), questions: list[str] | tuple = ()) -> tuple[list[str], list[str]]:
+                    times: list[str] | tuple = (), questions: list[str] | tuple = (),
+                    people: list[str] | tuple = ()) -> tuple[list[str], list[str]]:
     """D95 + D96 module 2 (his rule 2026-11-25: an ambiguous word is judged by its meaning in
     context, never by a word list; his answer: ONE call for both questions): PART A, the sentences
     that ARE a report, a hedge or someone's words; PART B, the lines whose "added / responded /
@@ -2042,18 +2057,23 @@ def judge_ambiguous(sentences: list[str], lines: list[str], context: str,
     time, as before D96 (the stricter picture check).
     D96 module 6 part 2 (his answers 2026-11-25: in the same call): PART D, questions about the
     whole Short (silence / turn / response), read by judged_short; no answer: none recorded (each
-    check then takes its stricter side)."""
+    check then takes its stricter side).
+    D106 (his answers 2026-12-01, in the same call): PART E, for each spoken line whose words or
+    deed it tells and his role, read by judged_people; a failed call or an unclear answer records
+    nothing (the picker then works as before D106: the verb list)."""
     todo_a = [x for x in dict.fromkeys(sentences) if x and x not in _attribution_seen]
     todo_b = [x for x in dict.fromkeys(lines) if x and x not in _speech_seen]
     todo_c = [x for x in dict.fromkeys(times) if x and x not in _time_seen]
     todo_d = [q for q in dict.fromkeys(questions) if q in SHORT_QUESTIONS and (q, context) not in _short_seen]
-    if todo_a or todo_b or todo_c or todo_d:
+    todo_e = [x for x in dict.fromkeys(people) if x and (x, context) not in _people_seen]
+    if todo_a or todo_b or todo_c or todo_d or todo_e:
         try:
             ans = ask_claude(ATTRIBUTION_ASK.replace("SHORT_TEXT", context)
                              .replace("SENTENCES_TEXT", "\n".join(f"{k}. {x}" for k, x in enumerate(todo_a, 1)) or "(none)")
                              .replace("LINES_TEXT", "\n".join(f"{k}. {x}" for k, x in enumerate(todo_b, 1)) or "(none)")
                              .replace("TIMES_TEXT", "\n".join(f"{k}. {x}" for k, x in enumerate(todo_c, 1)) or "(none)")
-                             .replace("QUESTIONS_TEXT", "\n".join(todo_d) or "(none)"),
+                             .replace("QUESTIONS_TEXT", "\n".join(todo_d) or "(none)")
+                             .replace("PEOPLE_TEXT", "\n".join(f"{k}. {x}" for k, x in enumerate(todo_e, 1)) or "(none)"),
                              CLAUDE_MODEL, where="attribution")
             yes_a = {int(k) for k in (ans or {}).get("words", []) if str(k).isdigit()}
             yes_b = {int(k) for k in (ans or {}).get("speech", []) if str(k).isdigit()}
@@ -2061,13 +2081,18 @@ def judge_ambiguous(sentences: list[str], lines: list[str], context: str,
             if todo_c and not isinstance((ans or {}).get("now"), list):   # no PART C answer: a time, as on failure
                 yes_c = set(range(1, len(todo_c) + 1))
             got_d = (ans or {}).get("short") if isinstance((ans or {}).get("short"), dict) else {}
+            got_e = {}
+            for e in (ans or {}).get("people") or []:
+                if isinstance(e, dict) and str(e.get("n", "")).isdigit() and isinstance(e.get("who"), str) \
+                        and (e.get("role") in PEOPLE_ROLES or not e.get("who", "").strip()):
+                    got_e[int(e["n"])] = {"who": e["who"].strip(), "role": e.get("role") or ""}
         except UsageLimit:
             raise
         except Exception as exc:
             print(f"[!] ambiguous-word judgement failed ({str(exc)[:80]}): not counted as attribution or speech; "
                   "a now/today line counts as a time")
             yes_a, yes_b, yes_c = set(), set(), set(range(1, len(todo_c) + 1))
-            got_d = {}
+            got_d, got_e = {}, {}
         for k, x in enumerate(todo_a, 1):
             _attribution_seen[x] = k in yes_a
         for k, x in enumerate(todo_b, 1):
@@ -2077,7 +2102,21 @@ def judge_ambiguous(sentences: list[str], lines: list[str], context: str,
         for q in todo_d:
             if isinstance(got_d.get(q), bool):
                 _short_seen[(q, context)] = got_d[q]
+        for k, x in enumerate(todo_e, 1):          # D106: an unclear or missing answer records nothing
+            if k in got_e:
+                _people_seen[(x, context)] = got_e[k]
     return [x for x in sentences if _attribution_seen.get(x)], [x for x in lines if _speech_seen.get(x)]
+
+
+def spoken_lines(short: dict) -> list[str]:
+    """D106: every spoken line, hook first (PART E reads them all)."""
+    lines = [(short.get("hook") or {}).get("text", "")] + [b.get("say", "") for b in short.get("beats") or []]
+    return [x for x in lines if x]
+
+
+def judged_people(lines: list[str], context: str) -> dict:
+    """D106: PART E's answers, line -> {"who", "role"}; a line with no answer is left out."""
+    return {x: _people_seen[(x, context)] for x in lines if (x, context) in _people_seen}
 
 
 def short_questions(short: dict) -> list[str]:
@@ -3025,9 +3064,11 @@ def build_short(n: int, topic_id: int, editor: dict, voice: str, formulas: dict)
     short["attributed"], short["speech_lines"] = judge_ambiguous(
         compliance.ambiguous_deciders(compliance.gate_statuses(short.get("claims") or [], sources), short.get("spoken", ""))
         + ambiguous_titles(short.get("titles"), short.get("thumbnail_text", "")),      # D96 module 6 part 2
-        ambiguous_speech_lines(short), short.get("spoken", ""), ambiguous_time_lines(short), short_questions(short))
+        ambiguous_speech_lines(short), short.get("spoken", ""), ambiguous_time_lines(short), short_questions(short),
+        spoken_lines(short))                                                          # D106: PART E
     short["time_lines"] = judged_time_lines(ambiguous_time_lines(short))      # D96 module 3: same call
     short["short_judged"] = judged_short(short_questions(short), short.get("spoken", ""))   # D96 m6 p2: same call
+    short["line_people"] = judged_people(spoken_lines(short), short.get("spoken", ""))    # D106: same call
     if ambiguous_titles(short.get("titles")):        # the title order again, with the titles judged (D96)
         short["titles"] = compliance.pick_safe_title(short["titles"], short.get("claims") or [], sources, known,
                                                      short["attributed"])

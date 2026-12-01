@@ -2392,9 +2392,16 @@ def collect_for(short: dict, folder: Path, used: set) -> list[dict | None]:
             screen = beats[i].get("on_screen", "") if i < len(beats) else ""
             # D94 (his answers 2026-11-25): a line reporting a player's or coach's words shows only
             # him; a speech line whose note names a real person outside sport shows no story man
-            mode, onscreen = line_lock(line, screen, who_all, short.get("speech_lines") or ())   # D96
+            mode, onscreen = line_lock(line, screen, who_all, short.get("speech_lines") or (),   # D96
+                                       short.get("line_people"))                               # D106
             team_ok = (lambda j, ok=team_ok: ok(j) and lock_allows(cands[j], mode, onscreen, who_all, screen))
             order = [j for j in order if team_ok(j)]
+            if mode == "other":
+                # D106 (his answer 2026-12-01): no picture of the line's own man: a team or generic
+                # picture the search already found for this line (nobody known on it), the pick's
+                # ranking first, then the rest; never another man
+                order += [j for j in sorted(range(len(cands)), key=lambda j: -scores.get(j, 0))
+                          if j not in order and team_ok(j) and not photo_owner(cands[j], who_all)]
             k = ranked[0] + 1 if ranked else None
             chosen = None
             for idx in order:
@@ -3064,8 +3071,26 @@ def outside_speaker(screen: str, who: list[str]) -> list[str]:
             if name_words_ok(n) and not any(names_him(n, p) for p in who) and outside_person(n)]
 
 
-def line_lock(say: str, screen: str, who: list[str], speech: tuple | list | set = ()) -> tuple[str, list[str]]:
-    """D94 then D71: who may be on this line.
+def judged_man(say: str, people: dict | None) -> dict | None:
+    """D106: PART E's answer for this line (the script stage judged whose words or deed it tells)."""
+    if not people:
+        return None
+    key = _line_key(say)
+    for line, p in people.items():
+        if _line_key(line) == key and isinstance(p, dict) and str(p.get("who") or "").strip():
+            return p
+    return None
+
+
+def line_lock(say: str, screen: str, who: list[str], speech: tuple | list | set = (),
+              people: dict | None = None) -> tuple[str, list[str]]:
+    """D106 (his answers 2026-12-01: the line's man by MEANING, from the script stage's PART E):
+    a player's or coach's line: "speaker", only he (a story man who locks a line); a reporter's,
+    TV host's or commentator's ("media"): as before (D50: the player he talks about may show); an
+    executive's, a family member's, anyone else's ("other"): "other", only he or nobody known (a
+    team or generic picture, never another man; executives lose D50's exception, his answer). No
+    judgement (a failed call, old scripts): as before D106, below.
+    D94 then D71: who may be on this line.
     "speaker": the line reports the words of story men who lock a line (a player or coach, D92
       included): only they, whatever the note says (Wade, not Wembanyama, on "Wade says he...");
       a reporter or executive speaking keeps D50 (his answer): the note decides, as before;
@@ -3075,6 +3100,12 @@ def line_lock(say: str, screen: str, who: list[str], speech: tuple | list | set 
     "line": D91 P1 (his answer 2026-11-25: one rule for the pick and the top-ups): the note locks
       nobody and the line names men who lock a line (D50, D92): only they (a generic or team
       picture still may stand), as the top-ups already did; none: no limit."""
+    man = judged_man(say, people)
+    if man and man.get("role") != "media":
+        story = [p for p in who if names_him(man["who"], p) or names_him(p, man["who"])]
+        if man.get("role") in ("player", "coach") and story and all(locks_line(p) for p in story):
+            return "speaker", story
+        return "other", [man["who"]]
     sp = [p for p in speakers(say, who, speech) if locks_line(p)]
     if sp:
         return "speaker", sp
@@ -3091,12 +3122,15 @@ def lock_allows(c: dict, mode: str, men: list[str], who: list[str], screen: str)
     """D94: may this picture stand on a line locked by line_lock? "note" mode is D71's shows_only,
     unchanged; "speaker" and "line" (D91 P1): only those men or nobody known (another story man
     never);
-    "outside": nobody known, or the outside man himself."""
+    "outside": nobody known, or the outside man himself;
+    "other" (D106): nobody known, or the line's own man himself."""
     if mode == "note":
         return shows_only(c, men, who, screen)
     owner = photo_owner(c, who)
     if not owner or any(same_man(owner, p, who) for p in men):
         return True
+    if mode == "other":
+        return any(names_him(m, owner) or names_him(owner, m) for m in men)
     return mode == "outside" and names_him(screen, owner) and not any(same_man(owner, p, who) for p in who)
 
 
@@ -3221,9 +3255,12 @@ def fill_empty(items: list, n_beats: int, folder: Path, used: set, who: list[str
         # him, before the note ("Wade says he has to get stronger": Wade, no longer Wembanyama);
         # a speech line whose note names a real person outside sport gets no story man
         mode, men = line_lock(lines[i] if i < len(lines) else "", screens[i] if i < len(screens) else "", who or [],
-                              (short or {}).get("speech_lines") or ())                       # D96
+                              (short or {}).get("speech_lines") or (), (short or {}).get("line_people"))   # D96, D106
         if mode == "outside":
             skip(i, "the speaker is outside sport")
+            return None
+        if mode == "other":
+            skip(i, "the line's man is no story player")          # D106: no other man as a top-up
             return None
         said = men if mode == "speaker" else screen_players(screens[i] if i < len(screens) else "", who or []) \
             or [p for p in (who or []) if names_him(lines[i] if i < len(lines) else "", p)]

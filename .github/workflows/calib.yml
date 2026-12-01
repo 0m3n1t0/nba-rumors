@@ -11,6 +11,11 @@ on:
         default: hooks
         type: choice
         options: [hooks, titles]
+      model:
+        description: "the model for the check (D109: measure whether the variation comes from the model)"
+        default: claude-sonnet-5-5
+        type: choice
+        options: [claude-sonnet-5-5, claude-opus-5-5]
 
 permissions:
   contents: read
@@ -61,6 +66,7 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           CHECK: ${{ inputs.check || 'hooks' }}
+          CLAUDE_MODEL: ${{ inputs.model || 'claude-sonnet-5-5' }}
         run: python src/calib.py "$CHECK" > /dev/null   # verdicts go to the private repo only
 
       - name: Save the verdicts (private repo)

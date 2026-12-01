@@ -9011,6 +9011,8 @@ class CalibTitleCases(unittest.TestCase):
         wf = (ROOT / ".github" / "workflows" / "calib.yml").read_text(encoding="utf-8")
         self.assertIn("options: [hooks, titles]", wf)
         self.assertIn('python src/calib.py "$CHECK"', wf)
+        self.assertIn("options: [claude-sonnet-5-5, claude-opus-5-5]", wf)          # D109: the model to measure
+        self.assertIn("CLAUDE_MODEL: ${{ inputs.model || 'claude-sonnet-5-5' }}", wf)
 
 
 class TruthCheckFourRules(unittest.TestCase):

@@ -216,6 +216,10 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 152. D109 (real run 46671702431: the title check's broken JSON held a true Short; his answers
+     2026-12-01): the title truth check is rebuilt like the hook's: all titles in one call, each split
+     into the SAME parts (PARTS_RULES cut from HOOK_TRUTH) and read whole, in a fixed form; the code
+     decides each title by the hook's rules; an overstated title steps behind, no rewrite.
  151. D108 (real run 46621996815: Vanessa Bryant was never searched though Commons has her photos;
      his answers 2026-12-01): a line's own non-sports man (PART E "other") is searched when his
      Wikipedia page exists (a person by meaning; the page only for his Commons category), always
@@ -908,6 +912,12 @@ class Script(unittest.TestCase):
                  "tags": ["Luka Doncic"]}
 
         def fake(prompt, model=""):
+            if "You check the YouTube TITLES" in prompt:      # D109: the title truth check's parts
+                nums = re.findall(r"^(\d+)\. (\S+)", prompt, re.M)
+                return {"titles": [{"n": int(k), "whole": {"same_meaning": True},
+                                    "parts": [{"part": "who", "hook_words": w, "source": 1,
+                                               "quote": "Luka Doncic told Hawks fans courtside", "same_meaning": True}]}
+                                   for k, w in nums]}
             if "split the line into its parts" in prompt:     # D103: the hook truth check's parts
                 return {"parts": [{"part": "who", "hook_words": "Luka Doncic", "source": 1,
                                    "quote": "Luka Doncic told Hawks fans courtside", "same_meaning": True}],
@@ -3843,6 +3853,21 @@ class TitleBoldButTrue(unittest.TestCase):
               {"title": "Warriors face a BIG Curry problem 😳", "score": 100}]
     SOURCES = [{"publisher": "Yahoo Sports", "title": "Warriors brace", "text": "re-evaluated in two weeks", "tier": 1}]
 
+    # D109 (a changed rule, his answers 2026-12-01): the answer is each title's parts and whole
+    # reading; the code decides, as for the hook
+    WORDS = {1: "two weeks", 2: "Curry is out", 3: "Curry problem"}
+
+    def ans(self, false=()):
+        out = []
+        for n, w in self.WORDS.items():
+            part = {"part": "content", "hook_words": w, "source": 1, "quote": "re-evaluated in two weeks",
+                    "same_meaning": n not in false}
+            if n in false:
+                part.update(stronger_words={1: "LIE", 2: "WAY longer", 3: "BIG Curry problem"}[n],
+                            source_words="re-evaluated in two weeks")
+            out.append({"n": n, "parts": [part], "whole": {"same_meaning": True}})
+        return {"titles": out}
+
     def run_with(self, answer):
         import script
         saved = script.ask_claude
@@ -3860,15 +3885,15 @@ class TitleBoldButTrue(unittest.TestCase):
             script.ask_claude = saved
 
     def test_the_lie_steps_behind(self):
-        got, seen = self.run_with({"overstated": [1], "why": "nobody lied"})
-        self.assertEqual(len(seen), 1)
+        got, seen = self.run_with(self.ans(false=(1,)))
+        self.assertEqual(len(seen), 1)                                     # one call for all titles
         self.assertIn("1. Curry's two weeks is a LIE?", seen[0])
         self.assertEqual(got[0]["title"], "Stephen Curry is out WAY longer 😬")
-        self.assertEqual(got[-1]["overstated"], "nobody lied")
+        self.assertIn('"LIE" where the source says "re-evaluated in two weeks"', got[-1]["overstated"])
         self.assertFalse(got[0].get("all_overstated"))
 
     def test_all_overstated_or_failed(self):
-        got, _ = self.run_with({"overstated": [1, 2, 3], "why": "x"})
+        got, _ = self.run_with(self.ans(false=(1, 2, 3)))
         self.assertTrue(got[0].get("all_overstated"))
         # D91 (a changed rule, his answer 2026-11-25: one rule with the hook's D83): a call that
         # still fails counts every title read as overstated, so the Short is held
@@ -3876,13 +3901,16 @@ class TitleBoldButTrue(unittest.TestCase):
         self.assertEqual(sorted(t["title"] for t in got), sorted(t["title"] for t in self.TITLES))
         self.assertTrue(all(t.get("overstated") for t in got))
         self.assertTrue(got[0].get("all_overstated"))
-        got, _ = self.run_with({"overstated": [], "why": ""})
+        got, _ = self.run_with(self.ans())
         self.assertEqual(got[0]["title"], self.TITLES[0]["title"])
+        self.assertFalse(any(t.get("overstated") for t in got))
+        got, _ = self.run_with({"titles": self.ans()["titles"][1:]})                # title 1 not answered
+        self.assertIn("no parts", got[-1]["overstated"])
 
     def test_wired_in(self):
         import script
         src = (ROOT / "src" / "script.py").read_text(encoding="utf-8")
-        self.assertIn("titles = check_title_truth(titles, sources)", src)
+        self.assertIn('titles = check_title_truth(titles, sources, bool(topic.get("evergreen")))', src)   # D109: + old
         self.assertIn('if titles and titles[0].get("all_overstated"):', src)
         self.assertEqual(script.TITLES_CHECKED, 10)   # his answer: every title is read
         p = " ".join(script.TITLE_TRUTH.split())
@@ -8868,3 +8896,68 @@ class NonSportsLineManSearched(unittest.TestCase):
         self.assertIn("A NON-SPORTS person", m.PICK_PROMPT)
         self.assertIn("A NON-SPORTS person", photo_tags.PICK_PROMPT)
         m.NON_SPORTS.clear()
+
+
+class TitleTruthByParts(unittest.TestCase):
+    """152. D109 (real run 46671702431: the title check's broken JSON held a true Short; his answers
+    2026-12-01: the full rework as on the hook): every title in ONE call, split into the SAME parts
+    and read whole by the SAME rules (PARTS_RULES cut from HOOK_TRUTH), in a fixed form; the code
+    decides each title (hook_part_faults, whole_line_faults); an overstated title steps behind (no
+    rewrite); a failed call: every title overstated (D91)."""
+
+    SRC = [{"publisher": "ESPN", "title": "Redick", "tier": 1,
+            "text": "Redick said the officiating was like football rules. Doncic shot 9 for 26."}]
+
+    def run_with(self, answer, titles, old=False):
+        import script
+        seen = []
+
+        def ask(prompt, *a, **k):
+            seen.append((prompt, script._SCHEMA[0]))
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+        with patch.object(script, "ask_claude", ask):
+            got = script.check_title_truth([{"title": t, "score": 90} for t in titles], self.SRC, old)
+        return got, seen
+
+    def test_one_definition_of_the_parts(self):
+        import script
+        self.assertIn(script.PARTS_RULES, script.TITLE_TRUTH)
+        self.assertIn(script.PARTS_RULES, script.HOOK_TRUTH)
+        self.assertIn("Then read the WHOLE line as one", script.PARTS_RULES)
+        p = " ".join(script.TITLE_TRUTH.split())
+        for w in ('"LIE"', '"betrayal"', '"quits"', '"demands a trade"', '"feud"'):     # D24's examples kept
+            self.assertIn(w, p)
+
+    def test_the_fixed_form_around_the_call_only(self):
+        import script
+        ans = {"titles": [{"n": 1, "whole": {"same_meaning": True},
+                           "parts": [{"part": "who", "hook_words": "Redick", "source": 1, "same_meaning": True,
+                                      "quote": "Redick said the officiating was like football rules."}]}]}
+        got, seen = self.run_with(ans, ["Redick ROASTS the Refs 😤"])
+        self.assertIs(seen[0][1], script.TITLE_TRUTH_SCHEMA)
+        self.assertIsNone(script._SCHEMA[0])
+        self.assertFalse(got[0].get("overstated"))
+        got, seen = self.run_with(OSError("down"), ["Redick ROASTS the Refs 😤"])
+        self.assertIsNone(script._SCHEMA[0])
+        self.assertEqual(got[0]["overstated"], "the truth check could not read it")      # D91
+        self.assertTrue(got[0].get("all_overstated"))
+
+    def test_the_same_rules_as_the_hook(self):
+        who = {"part": "who", "hook_words": "Redick", "source": 1, "same_meaning": True,
+               "quote": "Redick said the officiating was like football rules."}
+        just = {"part": "time", "hook_words": "just", "hook_kind": "recent", "source": 1, "quote": ""}
+        title = "Redick just ROASTED the Refs 😤"
+        ans = {"titles": [{"n": 1, "parts": [who, just], "whole": {"same_meaning": True}}]}
+        got, _ = self.run_with(ans, [title])
+        self.assertFalse(got[0].get("overstated"))                                  # news: allowed
+        got, _ = self.run_with(ans, [title], old=True)
+        self.assertIn("not new", got[0]["overstated"])                               # evergreen: refused
+        whole = {"same_meaning": False, "stronger_words": "ROASTED the Refs", "source_words": "like football rules",
+                 "quote": "Redick said the officiating was like football rules."}
+        got, _ = self.run_with({"titles": [{"n": 1, "parts": [who], "whole": whole}]}, [title])
+        self.assertIn("whole line", got[0]["overstated"])
+        quoted = 'Redick: "the refs are a JOKE" 😤'
+        got, _ = self.run_with({"titles": [{"n": 1, "parts": [who], "whole": {"same_meaning": True}}]}, [quoted])
+        self.assertIn("not word for word", got[0]["overstated"])                    # quotes verbatim

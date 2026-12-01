@@ -141,7 +141,9 @@ def run_hooks(cases: list[dict]) -> dict:
             hook, seen["answer"] = {"text": c["hook"]}, None
             verdict = script.check_hook_truth(hook, load(EVAL / c["sources"], []))
             got[c["case"]] = {"verdict": verdict, "why": hook.get("overstated", "") or hook.get("truth_fixed", ""),
-                              "parts": (seen["answer"] or {}).get("parts") if isinstance(seen["answer"], dict) else None}
+                              "parts": (seen["answer"] or {}).get("parts") if isinstance(seen["answer"], dict) else None,
+                              # D104 b (his answer 2026-12-01): the whole-line reading too, for the library
+                              "whole": (seen["answer"] or {}).get("whole") if isinstance(seen["answer"], dict) else None}
     finally:
         script.ask_claude = ask
     return got

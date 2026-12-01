@@ -216,6 +216,8 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 149. D104 b (his answers 2026-12-01): calib keeps each hook's whole-line reading too, so its real
+     cases can enter the Q1 case library (tests/cases/q1_hook_parts.json, 34 real hooks).
  148. D105 (his answers 2026-12-01): beside the parts, the WHOLE line is read by its meaning
      against the sources (joined true facts telling a false story, a wrong order, a cause not
      given); "overstated" counts only with proof (the line's words, the source's words, the source
@@ -8598,7 +8600,8 @@ class CalibKeepsTheParts(unittest.TestCase):
         try:
             with patch.object(calib, "load", lambda path, default: BoldButTrue.SRC):
                 got = calib.run_hooks([{"case": "c1", "hook": "Draymond Green says you earn respect.", "sources": "x"}])
-            self.assertEqual(got["c1"], {"verdict": "ok", "why": "", "parts": answer["parts"]})
+            self.assertEqual(got["c1"], {"verdict": "ok", "why": "", "parts": answer["parts"],
+                                         "whole": answer["whole"]})                  # D104 b: kept too
             self.assertIs(script.ask_claude, fake)                     # the pipeline's own call is back
         finally:
             script.ask_claude = saved

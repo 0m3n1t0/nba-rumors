@@ -220,6 +220,9 @@ the "Safety tests" step before anything is installed or made.
      against the sources (joined true facts telling a false story, a wrong order, a cause not
      given); "overstated" counts only with proof (the line's words, the source's words, the source
      sentence, all really there; the code checks); no whole reading = a fault (like "no parts").
+     It judges ONLY how the parts combine: proof whose words all belong to parts decided by their
+     own rules (time, verb, certainty, addressee, number, quotes) does not count ("just called").
+     The addressee clause "an answer to X's own words" (cbbbc03), lost in e7275ff, is restored.
  147. D103 (his answers 2026-12-01, class Q1: nothing random, the same hook gets the same
      verdict): five readings of the 35 calib hooks gave different verdicts on the same hook (broken
      JSON read as "overstated"; questions no rule decided). Now the model only splits the hook
@@ -8629,6 +8632,40 @@ class HookWholeLine(unittest.TestCase):
                   {"same_meaning": False, "stronger_words": "Draymond Green", "source_words": "owes nobody",
                    "quote": "'You earn respect,' Green said."}]:                         # not in the sentence
             self.assertEqual(self.faults(w), [], w)
+
+    def test_only_the_combination_counts(self):
+        # his answers 2026-12-01: real case "Draymond Green just called the pressure on Yaxel
+        # Lendeborg unfair": the whole reading flagged "just called" (time + verb words) in one run
+        import script
+        hook = "Draymond Green just called the pressure on Yaxel Lendeborg unfair."
+        src = [{"text": "After the Warriors lost, Green said the pressure on Lendeborg was unfair. Green said Lendeborg is fine."}]
+        parts = [{"part": "time", "hook_words": "just"}, {"part": "action", "hook_words": "called"},
+                 {"part": "content", "hook_words": "the pressure on Yaxel Lendeborg unfair"}]
+        whole = lambda more: {"same_meaning": False, "stronger_words": more, "source_words": "After the Warriors lost",
+                              "quote": "After the Warriors lost, Green said the pressure on Lendeborg was unfair."}
+        self.assertEqual(script.whole_line_faults(hook, whole("just called"), src, parts), [])
+        self.assertEqual(script.whole_line_faults(hook, whole("just"), src, parts), [])
+        self.assertTrue(script.whole_line_faults(hook, whole("pressure on Yaxel Lendeborg"), src, parts))
+        self.assertTrue(script.whole_line_faults(hook, whole("just called"), src, []))        # no decided parts
+        q = 'Green: "you earn respect" after the loss.'
+        qsrc = [{"text": "'you earn respect,' Green said after the win."}]
+        w = {"same_meaning": False, "stronger_words": "you earn respect", "source_words": "after the win",
+             "quote": "'you earn respect,' Green said after the win."}
+        self.assertEqual(script.whole_line_faults(q, w, qsrc, []), [])                       # a quote decides itself
+        self.assertTrue(script.whole_line_faults(q, dict(w, stronger_words="after the loss"), qsrc, []))
+        p = " ".join(script.HOOK_TRUTH.split())
+        self.assertIn("judges ONLY how the parts combine", p)
+        self.assertIn("does NOT judge time words", p)
+
+    def test_the_check_gives_the_parts_to_the_whole_reading(self):
+        import script
+        hook = "Draymond Green just called the pressure on Yaxel Lendeborg unfair."
+        src = [dict(BoldButTrue.SRC[0], text="After the Warriors lost, Green said the pressure on Lendeborg was unfair.")]
+        ans = {"parts": [{"part": "time", "hook_words": "just", "hook_kind": "recent", "source": 1, "quote": ""}],
+               "text": "", "whole": {"same_meaning": False, "stronger_words": "just", "source_words": "After the Warriors lost",
+                                     "quote": "After the Warriors lost, Green said the pressure on Lendeborg was unfair."}}
+        with patch.object(script, "ask_claude", lambda *a, **k: ans):
+            self.assertEqual(script.check_hook_truth({"text": hook, "score": 40}, src), "ok")
 
     def test_no_reading_is_a_fault(self):
         for w in [None, {}, {"same_meaning": "no"}]:

@@ -1711,9 +1711,11 @@ Parts (list every one the line has; a line has at least a "who" and an "action" 
 For every part give "hook_words": the line's own words for it, copied exactly, "source": the
 article's number and "quote": the sentence copied exactly, or "" when no source shows it.
 Then read the WHOLE line as one, by its meaning, against all the sources, and answer in
-"whole": "same_meaning" is false when the whole line says something the sources do not, even
-when every part alone is true (two true facts joined into a story the sources do not tell, a
-wrong order of events, a cause or a link the sources do not give). When it is false, give the
+"whole". The whole reading judges ONLY how the parts combine: "same_meaning" is false when the
+parts together tell something the sources do not, even when every part alone is true (two true
+facts joined into a story the sources do not tell, a wrong order of events, a cause or a link
+the sources do not give). It does NOT judge time words, a verb's strength, certainty, the
+addressee, numbers or quotes: their own part rules decide those. When it is false, give the
 proof: "stronger_words" = the line's exact words that say more, "source_words" = the source's
 exact words they stand against, and "quote" = that source sentence copied exactly.
 If the line says more than the sources in any part or as a whole, also write in "text" the boldest line that IS
@@ -1824,21 +1826,33 @@ def hook_part_faults(hook_text: str, parts: list, sources: list[dict], old: bool
     return faults
 
 
-def whole_line_faults(hook_text: str, whole, sources: list[dict]) -> list[str]:
+DECIDED_PARTS = ("time", "action", "certainty", "addressee", "number")   # D105: their own rules decide
+
+
+def whole_line_faults(hook_text: str, whole, sources: list[dict], parts=None) -> list[str]:
     """D105 (his answer 2026-12-01): beside the parts, the whole line is read by its meaning
     against the sources. "Overstated" counts only with proof: the line's exact stronger words in
     the line, the source's words against them in the quoted sentence, that sentence really in a
-    source (the code checks). No reading at all is a fault, like "no parts"."""
+    source (the code checks). No reading at all is a fault, like "no parts". His answer: the whole
+    reading judges only how the parts combine; proof whose words ALL belong to parts decided by
+    their own rules (time, verb, certainty, addressee, number, quotes) does not count."""
     if not isinstance(whole, dict) or not isinstance(whole.get("same_meaning"), bool):
         return ["no whole reading"]
     if whole["same_meaning"]:
         return []
     more, against = str(whole.get("stronger_words", "")), str(whole.get("source_words", ""))
     quote = str(whole.get("quote", ""))
-    if _norm(more) and _norm(more) in _norm(hook_text) and _norm(against) and _norm(against) in _norm(quote) \
-            and quote_in_sources(quote, sources):
-        return [f'whole line: "{more[:30]}" where the source says "{against[:30]}"']
-    return []
+    if not (_norm(more) and _norm(more) in _norm(hook_text) and _norm(against) and _norm(against) in _norm(quote)
+            and quote_in_sources(quote, sources)):
+        return []
+    decided = [str(p.get("hook_words", "")) for p in (parts if isinstance(parts, list) else [])
+               if isinstance(p, dict) and p.get("part") in DECIDED_PARTS]
+    decided += re.findall(r'["\u201c]([^"\u201d]{3,})["\u201d]', hook_text or "")
+    decided += [m.group(1) for m in DIRECT_WORDS.finditer(hook_text or "")]
+    words = lambda t: set(re.findall(r"[\w']+", _norm(t)))     # noqa: E731
+    if words(more) <= words(" ".join(decided)):
+        return []                                # D105: words their own part rules already decide
+    return [f'whole line: "{more[:30]}" where the source says "{against[:30]}"']
 
 
 def check_hook_truth(hook: dict, sources: list[dict], lead: str = "", old: bool = False) -> str:
@@ -1864,7 +1878,7 @@ def check_hook_truth(hook: dict, sources: list[dict], lead: str = "", old: bool 
         return "overstated"
     ans = ans if isinstance(ans, dict) else {}
     faults = hook_part_faults(hook["text"], ans.get("parts"), sources, old)   # D103: the code decides
-    faults += whole_line_faults(hook["text"], ans.get("whole"), sources)      # D105: and the whole line
+    faults += whole_line_faults(hook["text"], ans.get("whole"), sources, ans.get("parts"))   # D105: the whole line
     if not faults:
         return "ok"
     why = "; ".join(faults)[:120]

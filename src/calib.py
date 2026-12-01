@@ -19,6 +19,7 @@ hand after the limit resets, with the blind labelling of D85 item 4.
 
   python src/calib.py build      # the case lists (no Claude, no network)
   python src/calib.py hooks      # run the hook truth check on the hook cases (Claude; his yes)
+  python src/calib.py titles     # D109: run the title truth check on the title cases (Claude)
   python src/calib.py measure    # compare verdicts with labels
 """
 from __future__ import annotations
@@ -33,6 +34,7 @@ EVAL = STATE / "nba" / "eval"
 CALIB = EVAL / "calib"
 FINAL_READ_EVALS = ("receipts2", "factsheet")   # his answer: the stored final verdicts
 HOOK_BASES = ("receipts2", "classfix")          # his answer: every Short's chosen hook
+TITLES_PER_SHORT = 3                            # D109, his answer 2026-12-01: the first 3 titles of each Short
 
 
 def load(p: Path, default):
@@ -70,6 +72,59 @@ def hook_cases(evals: Path = EVAL) -> list[dict]:
                 out.append({"case": f"{base}/{d.name}", "base": base, "id": d.name, "hook": hook,
                             "sources": f"base/{base}/{d.name}/sources.json"})
     return out
+
+
+def title_cases(evals: Path = EVAL) -> list[dict]:
+    """D109: the first 3 titles (as kept) of every Short of the hook bases; one case per title."""
+    out = []
+    for base in HOOK_BASES:
+        folder = evals / "base" / base
+        for d in sorted(p for p in (folder.iterdir() if folder.is_dir() else []) if (p / "script.json").exists()):
+            s = load(d / "script.json", {})
+            for k, t in enumerate((s.get("titles") or [])[:TITLES_PER_SHORT], 1):
+                title = t.get("title", "") if isinstance(t, dict) else str(t)
+                if title:
+                    out.append({"case": f"{base}/{d.name}#{k}", "short": f"{base}/{d.name}", "n": k, "title": title,
+                                "sources": f"base/{base}/{d.name}/sources.json"})
+    return out
+
+
+def run_titles(cases: list[dict]) -> dict:
+    """D109: the title truth check as the pipeline runs it (one call for a Short's titles), with
+    each title's parts and whole reading kept to compare runs."""
+    sys.path.insert(0, str(ROOT / "src"))
+    import script
+    got, seen = {}, {}
+    ask = script.ask_claude
+
+    def keep(prompt, model="", where="script"):
+        answer = ask(prompt, model, where)
+        if prompt.startswith(script.TITLE_TRUTH[:60]):
+            seen["answer"] = answer
+        return answer
+    script.ask_claude = keep
+    try:
+        shorts: dict[str, list[dict]] = {}
+        for c in cases:
+            shorts.setdefault(c["short"], []).append(c)
+        for short, cs in shorts.items():
+            seen["answer"] = None
+            titles = [{"title": c["title"], "score": 100, "_case": c["case"]} for c in cs]
+            script.check_title_truth(titles, load(EVAL / cs[0]["sources"], []))
+            read = {e.get("n"): e for e in ((seen["answer"] or {}).get("titles") or [])
+                    if isinstance(e, dict)} if isinstance(seen["answer"], dict) else {}
+            for k, t in enumerate(titles, 1):
+                got[t["_case"]] = {"verdict": "overstated" if t.get("overstated") else "ok",
+                                   "why": t.get("overstated", ""), "parts": (read.get(k) or {}).get("parts"),
+                                   "whole": (read.get(k) or {}).get("whole")}
+    finally:
+        script.ask_claude = ask
+    return got
+
+
+def title_flags(verdicts: dict) -> dict:
+    """D109: as hook_flags; a title case is scored as line 0 of its own case."""
+    return hook_flags(verdicts)
 
 
 def score(cases: list[dict], verdicts: dict, labels: dict) -> dict:
@@ -155,20 +210,28 @@ def main() -> None:
     if step == "build":
         (CALIB / "final_read_cases.json").write_text(json.dumps(final_read_cases(), indent=1, ensure_ascii=False), encoding="utf-8")
         (CALIB / "hook_cases.json").write_text(json.dumps(hook_cases(), indent=1, ensure_ascii=False), encoding="utf-8")
-        print(f"[+] {len(final_read_cases())} final read cases, {len(hook_cases())} hook cases")
+        (CALIB / "title_cases.json").write_text(json.dumps(title_cases(), indent=1, ensure_ascii=False), encoding="utf-8")
+        print(f"[+] {len(final_read_cases())} final read cases, {len(hook_cases())} hook cases, {len(title_cases())} title cases")
     elif step == "hooks":
         cases = load(CALIB / "hook_cases.json", [])
         (CALIB / "hook_verdicts.json").write_text(json.dumps(run_hooks(cases), indent=1, ensure_ascii=False), encoding="utf-8")
+    elif step == "titles":
+        cases = load(CALIB / "title_cases.json", [])
+        (CALIB / "title_verdicts.json").write_text(json.dumps(run_titles(cases), indent=1, ensure_ascii=False), encoding="utf-8")
     elif step == "measure":
         fr = load(CALIB / "final_read_cases.json", [])
         text = report("final read", score(fr, {c["case"]: c["verdict"] for c in fr}, load(CALIB / "final_read_labels.json", {})))
         hk = load(CALIB / "hook_cases.json", [])
         hv = hook_flags(load(CALIB / "hook_verdicts.json", {}))
         text += report("hook truth", score([c for c in hk if c["case"] in hv], hv, load(CALIB / "hook_labels.json", {})))
+        tc = load(CALIB / "title_cases.json", [])
+        tv = title_flags(load(CALIB / "title_verdicts.json", {}))
+        if tc and tv:
+            text += report("title truth", score([c for c in tc if c["case"] in tv], tv, load(CALIB / "title_labels.json", {})))
         (CALIB / "report.md").write_text(text, encoding="utf-8")
         print(text)
     else:
-        sys.exit("usage: python src/calib.py build | hooks | measure")
+        sys.exit("usage: python src/calib.py build | hooks | titles | measure")
 
 
 if __name__ == "__main__":

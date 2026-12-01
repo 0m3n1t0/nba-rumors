@@ -8348,7 +8348,7 @@ class CalibrationSet(unittest.TestCase):
         self.assertIn("workflow_dispatch:", y)
         self.assertNotIn("schedule:", y)
         self.assertIn("group: claude-pipeline", y)
-        self.assertIn("python src/calib.py hooks > /dev/null", y)            # verdicts never in the public log
+        self.assertIn('python src/calib.py "$CHECK" > /dev/null', y)         # verdicts never in the public log; D109: hooks or titles
 
 
 class TestsSeeDefaults(unittest.TestCase):
@@ -8961,3 +8961,44 @@ class TitleTruthByParts(unittest.TestCase):
         quoted = 'Redick: "the refs are a JOKE" 😤'
         got, _ = self.run_with({"titles": [{"n": 1, "parts": [who], "whole": {"same_meaning": True}}]}, [quoted])
         self.assertIn("not word for word", got[0]["overstated"])                    # quotes verbatim
+
+
+class CalibTitleCases(unittest.TestCase):
+    """152 (D109; his answers 2026-12-01): the title calib set = the first 3 titles of every base
+    Short; the titles step runs the check as the pipeline does (one call per Short) and keeps each
+    title's parts and whole reading; the workflow can run hooks or titles."""
+
+    def test_cases_runs_and_the_workflow(self):
+        import calib
+        import script
+        root = ROOT / "data" / "test_calib_titles"
+        d = root / "base" / "receipts2" / "s1"
+        d.mkdir(parents=True, exist_ok=True)
+        try:
+            (d / "script.json").write_text(json.dumps({"titles": [{"title": f"T{k} Redick"} for k in range(1, 6)]}))
+            (d / "sources.json").write_text(json.dumps(TitleTruthByParts.SRC))
+            cases = calib.title_cases(root)
+            self.assertEqual([c["case"] for c in cases], ["receipts2/s1#1", "receipts2/s1#2", "receipts2/s1#3"])
+            who = {"part": "who", "hook_words": "Redick", "source": 1, "same_meaning": True,
+                   "quote": "Redick said the officiating was like football rules."}
+            ans = {"titles": [{"n": k, "parts": [who], "whole": {"same_meaning": True}} for k in (1, 2, 3)]}
+            calls = []
+            saved = script.ask_claude
+            fake = lambda prompt, model="", where="script": calls.append(prompt) or ans     # noqa: E731
+            script.ask_claude = fake
+            try:
+                with patch.object(calib, "EVAL", root):
+                    got = calib.run_titles(cases)
+                self.assertIs(script.ask_claude, fake)                          # restored
+            finally:
+                script.ask_claude = saved
+            self.assertEqual(len(calls), 1)                                     # one call for the Short
+            self.assertEqual(got["receipts2/s1#2"]["verdict"], "ok")
+            self.assertEqual(got["receipts2/s1#2"]["parts"], [who])
+            self.assertEqual(got["receipts2/s1#2"]["whole"], {"same_meaning": True})
+        finally:
+            import shutil
+            shutil.rmtree(root, ignore_errors=True)
+        wf = (ROOT / ".github" / "workflows" / "calib.yml").read_text(encoding="utf-8")
+        self.assertIn("options: [hooks, titles]", wf)
+        self.assertIn('python src/calib.py "$CHECK"', wf)

@@ -1673,12 +1673,15 @@ Parts (list every one the line has; a line has at least a "who" and an "action" 
 - "action": a speech act the line reports (said, called, ripped, fired back, accused, admitted,
   answered...). Kinds, ONE of: "statement" (said, told, admitted, called), "criticism" (criticized,
   called out, ripped, blasted), "accusation" (accused, blamed someone of wrongdoing), "response"
-  (answered, fired back, replied). hook_kind = the kind of the line's VERB by the verb's own
+  (answered, fired back, replied). source_kind is "response" when his words answer something said
+  or written about him or to him before (a report, a post, a comment), whatever their tone.
+  hook_kind = the kind of the line's VERB by the verb's own
   meaning, never by what was said ("called the benching fishy" = statement: what was said is the
   "content" part). source_kind = what the SOURCE shows he did, by the meaning of his words.
   Something done that is not speech (scored, got ejected, took a clipboard) is "content".
-- "addressee": only "told X", "to X", "at X". hook_kind "to"; source_kind "to" when the source
-  shows he spoke to X (or answered X's own words), "about" when he spoke about X to someone else.
+- "addressee": only "told X", "to X", "at X". hook_kind "to"; source_kind "to" when his words are
+  meant for X (said to X, "you" to X, or the source says he urged, told or challenged X), even
+  when he said them to reporters; "about" when he only spoke about X to others.
   "X vs Y" is not an addressee: it is a conflict, a "content" part.
 - "content": what was said or done, a fact, event or outcome. same_meaning = true only when the
   quoted source sentence says the same thing, no stronger. It is false when the line:
@@ -1704,8 +1707,8 @@ Parts (list every one the line has; a line has at least a "who" and an "action" 
 - "number": a number, score or record in the line; copy the sentence with it.
 - "negative": a claim that something did NOT happen ("named nobody", "never said"); copy the
   sentence that SAYS it did not happen, else leave "quote" empty.
-For every part give "source": the article's number and "quote": the sentence copied exactly,
-or "" when no source shows it.
+For every part give "hook_words": the line's own words for it, copied exactly, "source": the
+article's number and "quote": the sentence copied exactly, or "" when no source shows it.
 If the line says more than the sources in any part, also write in "text" the boldest line that IS
 true: same names, same shock, one sentence, 8-12 words, a statement, the name and the shock in the
 first 8 words. Else "text" is "".
@@ -1734,6 +1737,8 @@ HOOK_TRUTH_SCHEMA = {
 CERTAINTY = {"fact": 3, "report": 2, "possibility": 1}     # D103, his answer: three levels
 SPEECH = {"statement", "criticism", "accusation", "response"}
 VERB_LEVEL = {"statement": 1, "criticism": 2, "accusation": 3}   # D103, his answer: never a stronger verb
+DIRECT_WORDS = re.compile(r"\b(?:says|said)\s+(?:that\s+)?((?:i|i'm|i've|we|we're|we've|my|our|me|us)\b[^.,;!?\"\u201c\u201d]*)",
+                          re.IGNORECASE)
 
 
 def _norm(text: str) -> str:
@@ -1764,7 +1769,10 @@ def hook_part_faults(hook_text: str, parts: list, sources: list[dict], old: bool
     words against them, both really there."""
     faults = []
     texts = " ".join((s.get("text") or "") + " " + (s.get("summary") or "") for s in sources)
-    for q in re.findall(r'["\u201c]([^"\u201d]{3,})["\u201d]', hook_text or ""):
+    quotes = re.findall(r'["\u201c]([^"\u201d]{3,})["\u201d]', hook_text or "")
+    # D103, his answer: first-person words after says/said, with no quote marks, are his direct words
+    quotes += [m.group(1) for m in DIRECT_WORDS.finditer(re.sub(r'["\u201c][^"\u201d]*["\u201d]', "", hook_text or ""))]
+    for q in quotes:
         if _norm(q) not in _norm(texts):
             faults.append(f'quote "{q[:40]}" is not word for word in the sources')
     if not parts or not isinstance(parts, list):
@@ -1773,6 +1781,8 @@ def hook_part_faults(hook_text: str, parts: list, sources: list[dict], old: bool
         if not isinstance(p, dict):
             return ["a broken part"]
         kind, words = p.get("part", ""), str(p.get("hook_words", ""))[:40]
+        if not quote_in_sources(str(p.get("hook_words", "")), [{"text": hook_text}]):
+            continue                             # D103, his answer: not the line's own words: no part
         hk, sk = str(p.get("hook_kind", "")).lower(), str(p.get("source_kind", "")).lower()
         if kind == "time" and hk == "recent":
             if old:

@@ -227,7 +227,10 @@ the "Safety tests" step before anything is installed or made.
      colon = report), "told X" only when he spoke to X ("X vs Y" is content), a recency word only on
      a news story (evergreen = old), numbers in the sentence, quotes in the hook verbatim; content
      and negatives "say something else" only with proof: the hook's stronger words and the source's
-     words against them, both really there. calib keeps each hook's parts to compare runs.
+     words against them, both really there. A part whose words are not the line's own does not
+     count; "told X" = his words meant for X (even via reporters); a reply = his words answer
+     something said or written before; first-person words after says/said with no quote marks
+     ("Wade says we crushed him") are checked as a quote. calib keeps each hook's parts.
  146. D102 (his answer 2026-11-26, run 45773826552: no Brooks picture and the kept data could not
      say why): the picture stage keeps, per Short, each line's candidates and why each was or was not
      shown (media/short_N_why.json, private run archive), and the filler's reasons; a diagnostic
@@ -8427,11 +8430,11 @@ class HookTruthByParts(unittest.TestCase):
            "quote": "Green said Lendeborg should keep talking to Doncic."}
 
     def part(self, **k):
-        p = {"source": 1, "quote": "'You earn respect,' Green said.", "hook_words": "x"}
+        p = {"source": 1, "quote": "'You earn respect,' Green said.", "hook_words": "says you earn respect"}
         p.update(k)
         return p
 
-    def faults(self, parts, hook="Draymond Green says you earn respect.", old=False):
+    def faults(self, parts, hook="Draymond Green just says you earn respect: 41 points, 28 points.", old=False):
         import script
         return script.hook_part_faults(hook, parts, self.SRC, old)
 
@@ -8495,7 +8498,27 @@ class HookTruthByParts(unittest.TestCase):
         self.assertIn("a reporter's or outlet's name before a colon", p)            # = report
         self.assertIn('"X vs Y" is not an addressee', p)
         self.assertIn('"stronger_words"', p)
+        self.assertIn("meant for X", p)                                             # "told X"
+        self.assertIn("answer something said or written about him or to him before", p)   # a reply
         self.assertIn("stronger_words", script.HOOK_TRUTH_SCHEMA["properties"]["parts"]["items"]["properties"])
+
+    def test_a_part_that_is_not_the_lines_own_words_does_not_count(self):
+        # his answer 2026-12-01 (Brooks: an empty "addressee" part with no quote held a true hook)
+        empty = self.part(part="addressee", hook_words="", quote="", hook_kind="to", source_kind="about")
+        other = self.part(part="content", hook_words="nobody owes Luka", quote="")
+        self.assertEqual(self.faults([self.WHO, empty, other]), [])
+        self.assertTrue(self.faults([self.WHO, self.part(part="content", hook_words="says you earn", quote="")]))
+
+    def test_first_person_words_after_says_are_his_direct_words(self):
+        # his answer 2026-12-01 (Wade: "Wade says we crushed him", no quote marks; the source:
+        # "we were really hard on Wemby last year")
+        src = [{"text": "Wade said: we were really hard on Wemby last year. He is a create-a-player."}]
+        import script
+        bad = script.hook_part_faults("Wembanyama took the Spurs to the Finals, and Wade says we crushed him.",
+                                      [self.WHO], src)
+        self.assertIn('quote "we crushed him" is not word for word', bad[0])
+        self.assertEqual(script.hook_part_faults("Wade says we were really hard on Wemby.", [self.WHO], src), [])
+        self.assertEqual(script.hook_part_faults("Wade says Wemby is a create-a-player.", [self.WHO], src), [])
 
     def test_words_in_quotes_must_be_verbatim(self):
         self.assertEqual(self.faults([self.WHO], 'Draymond Green: "You earn respect."'), [])

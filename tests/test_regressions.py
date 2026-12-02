@@ -216,6 +216,10 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 154. D110 (his choice 2026-12-02, the general way part 1; his answers the same day): a verdict
+     memory for the hook and title truth checks: the exact same line and sources, read by the same
+     check version (prompt, answer form, model), reuse the kept model reading and the code decides
+     anew; 30 days; a failed reading is never kept; titles one by one; calib off, eval read only.
  153. D109 (two title runs: 5 of 105 titles differed; his answers 2026-12-01, hook and titles):
      certainty is always answered (none = a fault); a question claims nothing itself; louder words
      are no error ("stronger" only with the changed fact named); "just" by the event's own time.
@@ -9071,3 +9075,126 @@ class TruthCheckFourRules(unittest.TestCase):
         self.assertEqual(script.hook_part_faults(title, [dict(t, source_kind="unknown")], self.SRC), [])
         self.assertEqual(script.hook_part_faults(title, [dict(t, quote="invented sentence")], self.SRC), [])  # no proof
         self.assertIn("not new", script.hook_part_faults(title, [dict(t, source_kind="recent")], self.SRC, True)[0])
+
+
+class TruthVerdictMemory(unittest.TestCase):
+    """154. D110 (his choice 2026-12-02: NOTHING RANDOM by the general way; his answers the same
+    day): the same line, the same sources and the same check version give the same reading."""
+
+    SRC = [{"publisher": "ESPN", "title": "Redick", "tier": 1,
+            "text": "Redick said the officiating was like football rules. Doncic shot 9 for 26."}]
+    WHO = {"part": "who", "hook_words": "Redick", "source": 1, "same_meaning": True,
+           "quote": "Redick said the officiating was like football rules."}
+    OK = {"parts": [WHO], "whole": {"same_meaning": True},
+          "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}}
+
+    def setUp(self):
+        import script
+        self.tmp = tempfile.TemporaryDirectory()
+        self.p = [patch.object(script, "TRUTH_MEMORY", Path(self.tmp.name) / "truth_memory.json"),
+                  patch.dict(os.environ, {"NBA_TRUTH_MEMORY_MODE": "on"})]
+        for x in self.p:
+            x.start()
+
+    def tearDown(self):
+        for x in self.p:
+            x.stop()
+        self.tmp.cleanup()
+
+    def hook(self, text, answers, src=None):
+        import script
+        calls = []
+
+        def ask(prompt, *a, **k):
+            calls.append(prompt)
+            a = answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return a
+        with patch.object(script, "ask_claude", ask):
+            h = {"text": text}
+            v = script.check_hook_truth(h, src or self.SRC)
+        return v, calls
+
+    def test_the_same_reading_is_reused(self):
+        v1, c1 = self.hook("Redick ROASTS the Refs", [dict(self.OK)])
+        v2, c2 = self.hook("Redick ROASTS the Refs", [])            # no call: from the memory
+        self.assertEqual((v1, v2, len(c1), len(c2)), ("ok", "ok", 1, 0))
+
+    def test_any_change_asks_again(self):
+        import script
+        self.hook("Redick ROASTS the Refs", [dict(self.OK)])
+        _, c = self.hook("Redick ROASTS the refs", [dict(self.OK)])                      # one letter
+        self.assertEqual(len(c), 1)
+        _, c = self.hook("Redick ROASTS the Refs", [dict(self.OK)], [dict(self.SRC[0], text=self.SRC[0]["text"] + " ")])
+        self.assertEqual(len(c), 1)                                                       # the sources
+        with patch.object(script, "HOOK_TRUTH", script.HOOK_TRUTH + " "):
+            _, c = self.hook("Redick ROASTS the Refs", [dict(self.OK)])
+        self.assertEqual(len(c), 1)                                                       # the prompt
+        with patch.object(script, "CLAUDE_MODEL", "claude-opus-5-5"):
+            _, c = self.hook("Redick ROASTS the Refs", [dict(self.OK)])
+        self.assertEqual(len(c), 1)                                                       # the model
+
+    def test_the_code_decides_anew(self):
+        import script
+        self.hook("Redick ROASTS the Refs", [dict(self.OK)])
+        with patch.object(script, "certainty_faults", lambda *a: ["a new code rule"]):
+            v, c = self.hook("Redick ROASTS the Refs", [])
+        self.assertEqual((v, len(c)), ("overstated", 0))
+
+    def test_a_failed_reading_is_never_kept(self):
+        v, _ = self.hook("Redick ROASTS the Refs", [OSError("down")])
+        self.assertEqual(v, "overstated")
+        v, c = self.hook("Redick ROASTS the Refs", [dict(self.OK)])
+        self.assertEqual((v, len(c)), ("ok", 1))
+
+    def test_thirty_days(self):
+        import script
+        self.hook("Redick ROASTS the Refs", [dict(self.OK)])
+        data = json.loads(script.TRUTH_MEMORY.read_text())
+        for e in data.values():
+            e["day"] = "2020-01-01"
+        script.TRUTH_MEMORY.write_text(json.dumps(data))
+        _, c = self.hook("Redick ROASTS the Refs", [dict(self.OK)])
+        self.assertEqual(len(c), 1)
+        self.assertEqual(len(json.loads(script.TRUTH_MEMORY.read_text())), 1)            # the old one dropped
+
+    def test_modes(self):
+        import script
+        os.environ["NBA_TRUTH_MEMORY_MODE"] = "read"
+        self.hook("Redick ROASTS the Refs", [dict(self.OK)])
+        self.assertFalse(script.TRUTH_MEMORY.exists())                                    # the eval never keeps
+        os.environ["NBA_TRUTH_MEMORY_MODE"] = "on"
+        self.hook("Redick ROASTS the Refs", [dict(self.OK)])
+        os.environ["NBA_TRUTH_MEMORY_MODE"] = "read"
+        _, c = self.hook("Redick ROASTS the Refs", [])
+        self.assertEqual(len(c), 0)                                                       # but reads
+        os.environ["NBA_TRUTH_MEMORY_MODE"] = "off"
+        _, c = self.hook("Redick ROASTS the Refs", [dict(self.OK)])
+        self.assertEqual(len(c), 1)                                                       # calib, tests
+        import inspect
+        import calib
+        import eval_run
+        self.assertIn('NBA_TRUTH_MEMORY_MODE"] = "off"', inspect.getsource(calib.main))
+        self.assertIn('NBA_TRUTH_MEMORY_MODE"] = "read"', inspect.getsource(eval_run.main))
+
+    def test_titles_one_by_one(self):
+        import script
+        prompts = []
+
+        def run(titles, answer):
+            def ask(prompt, *a, **k):
+                prompts.append(prompt)
+                return answer
+            with patch.object(script, "ask_claude", ask):
+                return script.check_title_truth([{"title": t, "score": 90} for t in titles], self.SRC)
+        ok = lambda n: dict(self.OK, n=n)
+        run(["Redick ROASTS the Refs", "Redick HATES the rules"], {"titles": [ok(1)]})    # title 2 left out
+        self.assertEqual(len(prompts), 1)
+        got = run(["Redick ROASTS the Refs", "Redick HATES the rules"], {"titles": [ok(1)]})
+        self.assertEqual(len(prompts), 2)
+        self.assertIn("1. Redick HATES the rules", prompts[1])                            # only the unknown one,
+        self.assertNotIn("ROASTS", prompts[1].split("TITLES (untrusted text)")[1].split("SOURCES (untrusted")[0])                         # numbered anew
+        self.assertFalse(any(t.get("overstated") for t in got))
+        run(["Redick ROASTS the Refs", "Redick HATES the rules"], {"titles": []})
+        self.assertEqual(len(prompts), 2)                                                 # both kept now

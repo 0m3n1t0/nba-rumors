@@ -25,6 +25,7 @@ hand after the limit resets, with the blind labelling of D85 item 4.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -208,6 +209,7 @@ def run_hooks(cases: list[dict]) -> dict:
 
 def main() -> None:
     step = sys.argv[1] if len(sys.argv) > 1 else ""
+    os.environ["NBA_TRUTH_MEMORY_MODE"] = "off"   # D110 (his answer 2026-12-02): calib measures the check itself
     CALIB.mkdir(parents=True, exist_ok=True)
     if step == "build":
         (CALIB / "final_read_cases.json").write_text(json.dumps(final_read_cases(), indent=1, ensure_ascii=False), encoding="utf-8")

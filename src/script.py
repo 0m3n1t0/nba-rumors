@@ -1887,19 +1887,90 @@ def whole_line_faults(hook_text: str, whole, sources: list[dict], parts=None) ->
     return [f'whole line: "{more[:30]}" where the source says "{against[:30]}"']
 
 
+# D110 (his choice 2026-12-02, the general way part 1; his answers the same day): a VERDICT MEMORY
+# for the two truth checks. The same line with the very same sources, read by the same check
+# version, gets the same reading: the model's reading (parts, whole, certainty) is kept and reused,
+# and the code decides anew every time (so a fixed code rule reaches old readings too). The version
+# is automatic: a hash of the check's prompt, its answer form and the model, so any change to them
+# asks again. Exact text only (any letter of the line or of the sources changed = a new reading).
+# Kept TRUTH_MEMORY_DAYS days; a failed reading is never kept (the next run asks again). Titles are
+# kept one by one (only the titles not in the memory are asked). Modes (NBA_TRUTH_MEMORY_MODE):
+# "on" (a real run), "read" (the eval: reads, never keeps), "off" (calib measures the check itself;
+# the tests measure the code).
+TRUTH_MEMORY = Path(os.environ.get("NBA_TRUTH_MEMORY") or ROOT / "data" / "history" / "truth_memory.json")
+TRUTH_MEMORY_DAYS = 30
+
+
+def _memory_mode() -> str:
+    return os.environ.get("NBA_TRUTH_MEMORY_MODE", "on")
+
+
+def truth_version(prompt: str, schema: dict, model: str = "") -> str:
+    import hashlib
+    return hashlib.sha256(json.dumps([prompt, schema, model or CLAUDE_MODEL], sort_keys=True)
+                          .encode("utf-8")).hexdigest()[:16]
+
+
+def _memory_key(check: str, version: str, line: str, sources_text: str) -> str:
+    import hashlib
+    return hashlib.sha256(json.dumps([check, version, line, sources_text]).encode("utf-8")).hexdigest()
+
+
+def _memory_load() -> dict:
+    import datetime as _dt
+    try:
+        data = json.loads(TRUTH_MEMORY.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    today = _dt.date.today()
+    keep = {}
+    for k, v in (data.items() if isinstance(data, dict) else []):
+        try:
+            if isinstance(v, dict) and (today - _dt.date.fromisoformat(v.get("day", ""))).days < TRUTH_MEMORY_DAYS:
+                keep[k] = v
+        except ValueError:
+            pass
+    return keep
+
+
+def memory_get(check: str, version: str, line: str, sources_text: str):
+    if _memory_mode() == "off":
+        return None
+    e = _memory_load().get(_memory_key(check, version, line, sources_text))
+    return e.get("reading") if e and isinstance(e.get("reading"), dict) else None
+
+
+def memory_put(check: str, version: str, line: str, sources_text: str, reading) -> None:
+    import datetime as _dt
+    if _memory_mode() != "on" or not isinstance(reading, dict):
+        return
+    data = _memory_load()          # old entries drop out on every write
+    data[_memory_key(check, version, line, sources_text)] = {"day": _dt.date.today().isoformat(), "reading": reading}
+    try:
+        TRUTH_MEMORY.parent.mkdir(parents=True, exist_ok=True)
+        TRUTH_MEMORY.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    except OSError as exc:
+        print(f"[!] truth memory not kept: {exc}")
+
+
 def check_hook_truth(hook: dict, sources: list[dict], lead: str = "", old: bool = False) -> str:
     """D17 (owner, 2026-11-13: every hook bold, at the edge of the truth, never past it). One light
     call reads the chosen hook against the sources. "ok": kept. "overstated": its bold true
     rewrite replaces it if that passes every hook check again; else the hook steps behind the
     others ("overstated" is set). D83: a failed call (after one more ask) sets "overstated" too."""
+    raw = format_sources(sources)       # D110: the memory's key; the call reads the same untouched sources
+    version = truth_version(HOOK_TRUTH, HOOK_TRUTH_SCHEMA)                       # D110
     try:
-        # D103: the main model splits the hook into parts with source sentences, in a fixed form
-        _SCHEMA[0] = HOOK_TRUTH_SCHEMA
-        try:
-            ans = ask_claude(HOOK_TRUTH.replace("HOOK_TEXT", hook["text"])
-                             .replace("SOURCES_TEXT", format_sources(sources)))
-        finally:
-            _SCHEMA[0] = None
+        ans = memory_get("hook", version, hook["text"], raw)               # D110: the same reading
+        if ans is None:
+            # D103: the main model splits the hook into parts with source sentences, in a fixed form
+            _SCHEMA[0] = HOOK_TRUTH_SCHEMA
+            try:
+                ans = ask_claude(HOOK_TRUTH.replace("HOOK_TEXT", hook["text"])
+                                 .replace("SOURCES_TEXT", format_sources(sources)))
+            finally:
+                _SCHEMA[0] = None
+            memory_put("hook", version, hook["text"], raw, ans)            # D110: only a read answer
     except UsageLimit:
         raise
     except Exception as exc:
@@ -1976,20 +2047,31 @@ def check_title_truth(titles: list[dict], sources: list[dict], old: bool = False
     top = titles[:TITLES_CHECKED]
     if not top:
         return titles
-    _SCHEMA[0] = TITLE_TRUTH_SCHEMA
-    try:
-        ans = ask_claude(TITLE_TRUTH.replace("TITLES_TEXT", "\n".join(f"{n}. {t['title']}" for n, t in enumerate(top, 1)))
-                         .replace("SOURCES_TEXT", format_sources(sources)))
-    except UsageLimit:
-        raise
-    except Exception as exc:
-        print(f"[!] title truth check failed ({exc}): every title read counts as overstated (D91, as D83)")
-        ans = None
-    finally:
-        _SCHEMA[0] = None
-    read = {e.get("n"): e for e in ((ans or {}).get("titles") or []) if isinstance(e, dict)} if isinstance(ans, dict) else {}
+    raw = format_sources(sources)       # D110: the memory's key; the call reads the same untouched sources
+    version = truth_version(TITLE_TRUTH, TITLE_TRUTH_SCHEMA)                     # D110
+    kept = {n: memory_get("title", version, t["title"], raw) for n, t in enumerate(top, 1)}
+    ask = [n for n in kept if kept[n] is None]          # D110: only the titles not in the memory are asked
+    ans, read = {}, {}
+    if ask:
+        _SCHEMA[0] = TITLE_TRUTH_SCHEMA
+        try:
+            ans = ask_claude(TITLE_TRUTH.replace("TITLES_TEXT", "\n".join(f"{k}. {top[n - 1]['title']}" for k, n in enumerate(ask, 1)))
+                             .replace("SOURCES_TEXT", format_sources(sources)))
+        except UsageLimit:
+            raise
+        except Exception as exc:
+            print(f"[!] title truth check failed ({exc}): every title read counts as overstated (D91, as D83)")
+            ans = None
+        finally:
+            _SCHEMA[0] = None
+        got = {e.get("n"): e for e in ((ans or {}).get("titles") or []) if isinstance(e, dict)} if isinstance(ans, dict) else {}
+        for k, n in enumerate(ask, 1):
+            if got.get(k):
+                read[n] = got[k]
+                memory_put("title", version, top[n - 1]["title"], raw, got[k])   # D110: a title left out is never kept
+    read.update({n: r for n, r in kept.items() if r is not None})
     for n, t in enumerate(top, 1):
-        if ans is None:
+        if ans is None and n not in read:
             faults = ["the truth check could not read it"]
         else:
             e = read.get(n) or {}

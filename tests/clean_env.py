@@ -9,3 +9,7 @@ WORKFLOW_SETTINGS = ("CHANNEL", "SHORTS_PER_RUN", "CLAUDE_MODEL", "CLAUDE_MODEL_
                      "NBA_FORMATS")
 for _name in WORKFLOW_SETTINGS:
     os.environ.pop(_name, None)
+
+# D110: the tests measure the code, never a reading kept by an earlier test or run; the memory's
+# own tests switch it on with a temporary file
+os.environ["NBA_TRUTH_MEMORY_MODE"] = "off"

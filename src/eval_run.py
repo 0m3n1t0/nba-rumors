@@ -352,6 +352,7 @@ def save(label: str, message: str) -> None:
 
 
 def main() -> None:
+    os.environ["NBA_TRUTH_MEMORY_MODE"] = "read"  # D110 (his answer 2026-12-02): reads the memory, never keeps
     label = (os.environ.get("EVAL_LABEL") or "").strip() or \
         subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     stories = sorted(p for p in (EVAL / "set").iterdir() if (p / "story.json").exists()) if (EVAL / "set").exists() else []

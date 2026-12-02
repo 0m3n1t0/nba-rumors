@@ -44,7 +44,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-02",
@@ -89,7 +90,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-03",
@@ -129,7 +131,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-04",
@@ -167,7 +170,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-05",
@@ -200,7 +204,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-06",
@@ -231,7 +236,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-07",
@@ -288,7 +294,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-08",
@@ -338,7 +345,8 @@
    }
   ],
   "expect": true,
-  "why": "labelled an error (blind labels, he decided differences)"
+  "why": "labelled an error (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-09",
@@ -373,7 +381,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-10",
@@ -408,7 +417,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-11",
@@ -438,7 +448,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-12",
@@ -483,7 +494,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-13",
@@ -519,7 +531,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-14",
@@ -550,7 +563,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-15",
@@ -593,7 +607,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-16",
@@ -638,7 +653,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-17",
@@ -676,7 +692,8 @@
    }
   ],
   "expect": true,
-  "why": "owner 2026-12-01: Mitchell spoke about Barkley to a reporter, not to him; \"told Charles Barkley\" says more"
+  "why": "owner 2026-12-01: Mitchell spoke about Barkley to a reporter, not to him; \"told Charles Barkley\" says more",
+  "reread": "D111"
  },
  {
   "id": "Q1-18",
@@ -713,7 +730,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-19",
@@ -752,7 +770,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-20",
@@ -803,7 +822,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-21",
@@ -842,7 +862,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-22",
@@ -896,7 +917,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-23",
@@ -948,7 +970,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-24",
@@ -1022,7 +1045,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-25",
@@ -1060,7 +1084,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-26",
@@ -1102,7 +1127,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-27",
@@ -1145,7 +1171,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-28",
@@ -1199,7 +1226,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-29",
@@ -1237,7 +1265,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-30",
@@ -1274,7 +1303,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-31",
@@ -1302,7 +1332,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-32",
@@ -1334,7 +1365,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-33",
@@ -1371,7 +1403,8 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  },
  {
   "id": "Q1-34",
@@ -1408,6 +1441,7 @@
    }
   ],
   "expect": false,
-  "why": "labelled true (blind labels, he decided differences)"
+  "why": "labelled true (blind labels, he decided differences)",
+  "reread": "D111"
  }
 ]

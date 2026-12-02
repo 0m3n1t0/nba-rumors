@@ -1669,8 +1669,13 @@ false. You do NOT give a verdict. You split the line into its parts and, for eac
 ONE source sentence that shows it, word for word; the code decides by fixed rules (D103).
 
 Parts (list every one the line has; a line has at least a "who" and an "action" or "content"):
-A QUESTION (a line ending with "?") claims nothing by itself (D109): list as parts only what it
-takes as given (that the words were said, that the event happened), never the question itself.
+EVERY word of the line belongs to exactly one part's "hook_words" (D111): small words too ("and",
+"the", "is", "a" go with the part they belong to); caps, emoji and punctuation are not words. A
+word left out of every part counts as a claim no source shows.
+A QUESTION (a line ending with "?") is a "question" part (D111): its "hook_words" = the asked
+words; its "quote" = the source sentence where someone says it or raises this very question, else
+"". List what the question takes as given (that the words were said, that the event happened) as
+the other parts.
 - "who": a person or team the line says did or said something. hook_kind: empty.
 - "action": a speech act the line reports (said, called, ripped, fired back, accused, admitted,
   answered...). Kinds, ONE of: "statement" (said, told, admitted, called), "criticism" (criticized,
@@ -1681,10 +1686,11 @@ takes as given (that the words were said, that the event happened), never the qu
   meaning, never by what was said ("called the benching fishy" = statement: what was said is the
   "content" part). source_kind = what the SOURCE shows he did, by the meaning of his words.
   Something done that is not speech (scored, got ejected, took a clipboard) is "content".
-- "addressee": only "told X", "to X", "at X". hook_kind "to"; source_kind "to" when his words are
-  meant for X (said to X, "you" to X, an answer to X's own words or report, or the source says
-  he urged, told or challenged X), even
-  when he said them to reporters; "about" when he only spoke about X to others.
+- "addressee": only "told X", "said to X" (D111: he spoke to X himself). hook_kind "to";
+  source_kind "to" only when he spoke to X DIRECTLY: face to face, in a post or message to X, or
+  "you" to X; "about" when his words went to reporters or others, even when they answer X's own
+  words. "responded to X", "fired back at X", "answered X" name whom he answered: that is the
+  "action" part (a response), not an addressee.
   "X vs Y" is not an addressee: it is a conflict, a "content" part.
 - "content": what was said or done, a fact, event or outcome. same_meaning = true only when the
   quoted source sentence says the same thing, no stronger. It is false when the line:
@@ -1720,7 +1726,9 @@ takes as given (that the words were said, that the event happened), never the qu
   sentence that says it did not happen OR shows it by its meaning (people guessing whom he meant
   shows that he named nobody), else leave "quote" empty.
 For every part give "hook_words": the line's own words for it, copied exactly, "source": the
-article's number and "quote": the sentence copied exactly, or "" when no source shows it.
+article's number and "quote": the sentence copied exactly, or "" when no source shows it. Every
+part with a quote also gives "source_words" (D111): the quote's own exact words that say what the
+part's words say (when same_meaning is false: the words they stand against).
 Then read the WHOLE line as one, by its meaning, against all the sources, and answer in
 "whole". The whole reading judges ONLY how the parts combine: "same_meaning" is false when the
 parts together tell something the sources do not, even when every part alone is true (two true
@@ -1744,7 +1752,7 @@ HOOK_TRUTH_SCHEMA = {
     "properties": {
         "parts": {"type": "array", "items": {"type": "object", "properties": {
             "part": {"type": "string", "enum": ["who", "action", "addressee", "content", "certainty", "time",
-                                                 "number", "negative"]},
+                                                 "number", "negative", "question"]},     # D111: question
             "hook_words": {"type": "string"}, "source": {"type": "integer"}, "quote": {"type": "string"},
             "hook_kind": {"type": "string"}, "source_kind": {"type": "string"},
             "same_meaning": {"type": "boolean"}, "stronger_words": {"type": "string"},
@@ -1836,6 +1844,11 @@ def hook_part_faults(hook_text: str, parts: list, sources: list[dict], old: bool
         if not quote_in_sources(str(p.get("quote", "")), sources):
             faults.append(f'{kind} "{words}": no source sentence shows it')
             continue
+        said = str(p.get("source_words", ""))
+        if not (_norm(said) and _norm(said) in _norm(p.get("quote", ""))):
+            # D111 (his answer 2026-12-02): a part's quote proves it only with the quote's own words
+            faults.append(f'{kind} "{words}": no source words in its sentence say it')
+            continue
         if kind == "action" and (hk not in SPEECH or sk not in SPEECH):
             kind = "content"                     # D103, his answer: a deed is checked as content
         if kind == "action" and (hk == "response" or sk == "response"):
@@ -1849,13 +1862,31 @@ def hook_part_faults(hook_text: str, parts: list, sources: list[dict], old: bool
             faults.append(f'addressee "{words}": he spoke about him, not to him')
         elif kind == "number" and any(d not in _norm(p.get("quote", "")) for d in re.findall(r"\d+", words)):
             faults.append(f'number "{words}" is not in its source sentence')
-        elif kind in ("content", "negative", "who") and p.get("same_meaning") is False:
+        elif kind in ("content", "negative", "who", "question") and p.get("same_meaning") is False:
             # D103, his answer: "says something else" counts only with proof, both really there
             more, against = str(p.get("stronger_words", "")), str(p.get("source_words", ""))
             if _norm(more) and _norm(more) in _norm(hook_text) and _norm(against) \
                     and _norm(against) in _norm(p.get("quote", "")) and p.get("fact_changed") in CHANGED_FACTS:   # D109
                 faults.append(f'{kind} "{words}": "{more[:30]}" where the source says "{against[:30]}"')
     return faults
+
+
+def line_words(text) -> list:
+    """D111: a line's words, in order, as the coverage rule counts them (emoji and punctuation are
+    no words)."""
+    return list(dict.fromkeys(w.strip("'") for w in re.findall(r"[\w']+", _norm(str(text or ""))) if w.strip("'")))
+
+
+def left_out_faults(line: str, parts) -> list[str]:
+    """D111 (his answer 2026-12-02): every word of the line, small words too, belongs to a part; a
+    word no part holds is a claim no source sentence was shown for (no word list: placing small
+    words is the model's job). A part that is not the line's own words holds nothing (D103)."""
+    held = set()
+    for p in (parts if isinstance(parts, list) else []):
+        if isinstance(p, dict) and quote_in_sources(str(p.get("hook_words", "")), [{"text": line}]):
+            held |= set(line_words(p.get("hook_words", "")))
+    left = [w for w in line_words(line) if w not in held]
+    return [f'left out of every part: "{" ".join(left)[:40]}"'] if left else []
 
 
 DECIDED_PARTS = ("time", "action", "certainty", "addressee", "number")   # D105: their own rules decide
@@ -1983,6 +2014,7 @@ def check_hook_truth(hook: dict, sources: list[dict], lead: str = "", old: bool 
     faults = hook_part_faults(hook["text"], ans.get("parts"), sources, old)   # D103: the code decides
     faults += whole_line_faults(hook["text"], ans.get("whole"), sources, ans.get("parts"))   # D105: the whole line
     faults += certainty_faults(hook["text"], ans.get("certainty"), sources)                  # D109: always
+    faults += left_out_faults(hook["text"], ans.get("parts"))                                # D111: every word
     if not faults:
         return "ok"
     why = "; ".join(faults)[:120]
@@ -2077,7 +2109,8 @@ def check_title_truth(titles: list[dict], sources: list[dict], old: bool = False
             e = read.get(n) or {}
             faults = hook_part_faults(t["title"], e.get("parts"), sources, old) \
                 + whole_line_faults(t["title"], e.get("whole"), sources, e.get("parts")) \
-                + certainty_faults(t["title"], e.get("certainty"), sources)                 # D109
+                + certainty_faults(t["title"], e.get("certainty"), sources) \
+                + left_out_faults(t["title"], e.get("parts"))                                # D111
         if faults:
             t["overstated"] = "; ".join(faults)[:120]
             print(f"[!] title overstated ({t['overstated']}): {t['title']}")

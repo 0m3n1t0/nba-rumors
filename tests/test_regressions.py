@@ -216,6 +216,10 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 155. D111 (calib r4: 5 labelled overstated titles and the Mitchell hook passed in both runs; his
+     answers 2026-12-02): the proof-bound reading: every word of the line in a part (small words
+     too), every quoted part with the quote's own words that say it, a question is a part a source
+     must raise, "told X" only when he spoke to X directly; the old library cases wait for a re-read.
  154. D110 (his choice 2026-12-02, the general way part 1; his answers the same day): a verdict
      memory for the hook and title truth checks: the exact same line and sources, read by the same
      check version (prompt, answer form, model), reuse the kept model reading and the code decides
@@ -528,6 +532,19 @@ os.environ.setdefault("NBA_OV_CACHE", str(Path(tempfile.gettempdir()) / "nba_tes
 os.environ.setdefault("NBA_TAG_CACHE", str(Path(tempfile.gettempdir()) / "nba_test_photo_tags.json"))
 
 import numpy as np  # noqa: E402  (in requirements.txt)
+
+
+def covering(line: str, quote: str, said: str) -> dict:
+    """D111 (a changed rule, his answers 2026-12-02): a true reading of a line, as the truth checks
+    now ask it: every word of the line in a part, and the quote's own words that say it. For tests
+    whose subject is another rule: one content part holding the whole line."""
+    return {"part": "content", "hook_words": re.sub(r"[^\w'\" -]+$", "", line.strip()).strip(), "source": 1,
+            "quote": quote, "source_words": said, "same_meaning": True}
+
+
+def true_reading(line: str, quote: str, said: str) -> dict:
+    return {"parts": [covering(line, quote, said)], "whole": {"same_meaning": True},
+            "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}, "text": ""}
 
 # tts.py imports soundfile (installed later, with the voice engine): a stand-in is enough here,
 # the tests never write real audio
@@ -920,15 +937,12 @@ class Script(unittest.TestCase):
 
         def fake(prompt, model=""):
             if "You check the YouTube TITLES" in prompt:      # D109: the title truth check's parts
-                nums = re.findall(r"^(\d+)\. (\S+)", prompt, re.M)
-                return {"titles": [{"n": int(k), "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""},
-                                    "parts": [{"part": "who", "hook_words": w, "source": 1,
-                                               "quote": "Luka Doncic told Hawks fans courtside", "same_meaning": True}]}
-                                   for k, w in nums]}
+                nums = re.findall(r"^(\d+)\. (.+)$", prompt.split("SOURCES (untrusted")[0], re.M)
+                return {"titles": [dict(true_reading(w, "Luka Doncic told Hawks fans courtside", "Luka Doncic told Hawks fans"),
+                                        n=int(k)) for k, w in nums]}                  # D111: every word, with proof
             if "split the line into its parts" in prompt:     # D103: the hook truth check's parts
-                return {"parts": [{"part": "who", "hook_words": "Luka Doncic", "source": 1,
-                                   "quote": "Luka Doncic told Hawks fans courtside", "same_meaning": True}],
-                        "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}, "text": ""}                # D105: the whole line
+                line = prompt.split("THE LINE (untrusted script text): ")[1].split("\n")[0]
+                return true_reading(line, "Luka Doncic told Hawks fans courtside", "Luka Doncic told Hawks fans")   # D111
             if "THE PROBLEMS TO FIX" in prompt:
                 calls.append("repair")
                 if limit:
@@ -2867,14 +2881,18 @@ class BoldButTrue(unittest.TestCase):
     HOOK = "Draymond Green says nobody owes Luka Doncic respect until they've played him."
     # D103: the check answers with the line's parts and their source sentences; the code decides
     WHO = {"part": "who", "hook_words": "Draymond Green", "source": 1, "same_meaning": True,
-           "quote": "Green said Lendeborg should keep talking to Doncic."}
-    TRUE = {"parts": [WHO, {"part": "content", "hook_words": "nobody owes Luka Doncic respect", "source": 1,
-                            "quote": "'You earn respect,' Green said.", "same_meaning": True}],
+           "quote": "Green said Lendeborg should keep talking to Doncic.", "source_words": "Green"}   # D111: the proof words
+    SAYS = {"part": "action", "hook_words": "says", "source": 1, "hook_kind": "statement", "source_kind": "statement",
+            "quote": "'You earn respect,' Green said.", "source_words": "Green said"}               # D111: every word
+    TRUE = {"parts": [WHO, SAYS, {"part": "content", "hook_words": "nobody owes Luka Doncic respect until they've played him", "source": 1,
+                                  "quote": "'You earn respect,' Green said.", "source_words": "You earn respect", "same_meaning": True}],
             "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}, "text": ""}                               # D105: the whole line
-    FALSE = {"parts": [WHO, {"part": "content", "hook_words": "nobody owes Luka Doncic respect", "source": 1,
-                             "quote": "'You earn respect,' Green said.", "same_meaning": False,
-                             "stronger_words": "nobody owes Luka Doncic respect", "source_words": "You earn respect",
-                             "fact_changed": "words"}],
+    FALSE = {"parts": [WHO, SAYS, {"part": "content", "hook_words": "until they've played him", "source": 1,
+                                   "quote": "'You earn respect,' Green said.", "source_words": "You earn respect", "same_meaning": True},
+                       {"part": "content", "hook_words": "nobody owes Luka Doncic respect", "source": 1,
+                                   "quote": "'You earn respect,' Green said.", "same_meaning": False,
+                                   "stronger_words": "nobody owes Luka Doncic respect", "source_words": "You earn respect",
+                                   "fact_changed": "words"}],
              "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}, "text": ""}
 
     def run_check(self, answer):
@@ -2953,7 +2971,8 @@ class BoldButTrue(unittest.TestCase):
         def ask(prompt, model=""):
             line = prompt.split("THE LINE (untrusted script text): ")[1].split("\n")[0]
             read.append(line)
-            return dict(self.FALSE, text="") if line.startswith("A ") else self.TRUE
+            return dict(self.FALSE, text="") if line.startswith("A ") else \
+                true_reading(line, "'You earn respect,' Green said.", "You earn respect")    # D111: every word
         script.ask_claude = ask
         try:
             hooks = [{"text": "A Draymond Green says nobody owes Luka Doncic respect.", "unsupported_details": []},
@@ -3863,13 +3882,14 @@ class TitleBoldButTrue(unittest.TestCase):
 
     # D109 (a changed rule, his answers 2026-12-01): the answer is each title's parts and whole
     # reading; the code decides, as for the hook
-    WORDS = {1: "two weeks", 2: "Curry is out", 3: "Curry problem"}
+    # D111 (a changed rule, his answers 2026-12-02): every word of the title in a part, with proof words
+    WORDS = {1: "Curry's two weeks is a LIE", 2: "Stephen Curry is out WAY longer", 3: "Warriors face a BIG Curry problem"}
 
     def ans(self, false=()):
         out = []
         for n, w in self.WORDS.items():
             part = {"part": "content", "hook_words": w, "source": 1, "quote": "re-evaluated in two weeks",
-                    "same_meaning": n not in false}
+                    "source_words": "re-evaluated in two weeks", "same_meaning": n not in false}
             if n in false:
                 part.update(stronger_words={1: "LIE", 2: "WAY longer", 3: "BIG Curry problem"}[n],
                             source_words="re-evaluated in two weeks", fact_changed="what")       # D109
@@ -8486,10 +8506,11 @@ class HookTruthByParts(unittest.TestCase):
 
     SRC = BoldButTrue.SRC
     WHO = {"part": "who", "hook_words": "Draymond Green", "source": 1, "same_meaning": True,
-           "quote": "Green said Lendeborg should keep talking to Doncic."}
+           "quote": "Green said Lendeborg should keep talking to Doncic.", "source_words": "Green"}   # D111
 
     def part(self, **k):
-        p = {"source": 1, "quote": "'You earn respect,' Green said.", "hook_words": "says you earn respect"}
+        p = {"source": 1, "quote": "'You earn respect,' Green said.", "hook_words": "says you earn respect",
+             "source_words": "You earn respect"}                       # D111 (a changed rule): the proof words
         p.update(k)
         return p
 
@@ -8520,8 +8541,13 @@ class HookTruthByParts(unittest.TestCase):
              "where the source says"),
             ([self.WHO, self.part(part="certainty", hook_kind="fact", source_kind="report")], "above the source"),
             ([self.WHO, self.part(part="addressee", hook_kind="to", source_kind="about")], "not to him"),
-            ([self.WHO, self.part(part="number", hook_words="41 points",
+            ([self.WHO, self.part(part="number", hook_words="41 points", source_words="28 points",
                                   quote="Doncic finished with 28 points in the 127 to 105 Lakers win.")], "not in its source"),
+            # D111 (his answer 2026-12-02): a quote proves a part only with its own words
+            ([self.WHO, self.part(part="content", source_words="")], "no source words"),
+            ([self.WHO, self.part(part="content", source_words="nobody owes")], "no source words"),
+            ([self.WHO, self.part(part="question", source_words="")], "no source words"),
+            ([self.WHO, self.part(part="question", quote="")], "no source sentence"),
             ([self.WHO, self.part(part="content", same_meaning=False, stronger_words="Draymond",
                                   source_words="earn respect", fact_changed="who")], "where the source says"),
             ([self.WHO, self.part(part="negative", same_meaning=False, stronger_words="says you",
@@ -8545,12 +8571,12 @@ class HookTruthByParts(unittest.TestCase):
               # "says something else" with no proof, or proof that is not really there: no fault
               self.part(part="content", same_meaning=False),
               self.part(part="content", same_meaning=False, stronger_words="nobody owes", source_words="earn respect"),
-              self.part(part="content", same_meaning=False, stronger_words="Draymond", source_words="owes nobody",
-                        fact_changed="who"),
+              # (D111, a changed rule: proof words that are not in the quote are now a fault, test_each_rule)
               # D109 (his answer): louder words are no fact: proof without a changed fact is no fault
               self.part(part="content", same_meaning=False, stronger_words="Draymond", source_words="earn respect"),
-              self.part(part="number", hook_words="28 points",
-                        quote="Doncic finished with 28 points in the 127 to 105 Lakers win.")]
+              self.part(part="number", hook_words="28 points", source_words="28 points",
+                        quote="Doncic finished with 28 points in the 127 to 105 Lakers win."),
+              self.part(part="question", hook_words="says you earn respect")]           # D111: a question with proof
         for p in ok:
             self.assertEqual(self.faults([self.WHO, p]), [], p)
 
@@ -8561,8 +8587,11 @@ class HookTruthByParts(unittest.TestCase):
         self.assertIn("a reporter's or outlet's name before a colon", p)            # = report
         self.assertIn('"X vs Y" is not an addressee', p)
         self.assertIn('"stronger_words"', p)
-        self.assertIn("meant for X", p)                                             # "told X"
-        self.assertIn("an answer to X's own words or report", p)   # D105: cbbbc03's clause, lost in e7275ff
+        # D111 (a changed rule, his answer 2026-12-02): "told X" only when he spoke to X directly;
+        # D103/D105's "an answer to X's own words or report" counted as "to X" (Mitchell, his label)
+        self.assertIn("only when he spoke to X DIRECTLY", p)
+        self.assertIn('"fired back at X", "answered X" name whom he answered', p)
+        self.assertNotIn("an answer to X's own words or report", p)
         self.assertIn("OR shows it by its meaning (people guessing whom he meant", p)   # D105: Murray, by meaning
         self.assertIn("answer something said or written about him or to him before", p)   # a reply
         self.assertIn("stronger_words", script.HOOK_TRUTH_SCHEMA["properties"]["parts"]["items"]["properties"])
@@ -8601,7 +8630,9 @@ class HookTruthByParts(unittest.TestCase):
 
         def run(cmd, **k):
             seen.append(cmd)
-            body = {"result": "", "structured_output": {"parts": [self.WHO], "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""},
+            body = {"result": "", "structured_output": {"parts": [self.WHO, self.part(part="action", hook_kind="statement",
+                                                                                     source_kind="statement")],
+                                                        "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""},
                                                         "text": ""}} if "--json-schema" in cmd \
                 else {"result": '{"a": 1}'}
             return type("R", (), {"stdout": json.dumps(body), "stderr": "", "returncode": 0})()
@@ -8643,7 +8674,8 @@ class CalibKeepsTheParts(unittest.TestCase):
     def test_parts_are_kept_and_the_call_restored(self):
         import calib
         import script
-        answer = {"parts": [HookTruthByParts.WHO], "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}, "text": ""}
+        answer = {"parts": [HookTruthByParts.WHO, HookTruthByParts().part(part="action", hook_kind="statement", source_kind="statement")],
+                  "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}, "text": ""}   # D111
         saved = script.ask_claude
         fake = lambda prompt, model="", where="script": answer     # noqa: E731
         script.ask_claude = fake
@@ -8717,7 +8749,13 @@ class HookWholeLine(unittest.TestCase):
         import script
         hook = "Draymond Green just called the pressure on Yaxel Lendeborg unfair."
         src = [dict(BoldButTrue.SRC[0], text="After the Warriors lost, Green said the pressure on Lendeborg was unfair.")]
-        ans = {"parts": [{"part": "time", "hook_words": "just", "hook_kind": "recent", "source": 1, "quote": ""}],
+        q = "After the Warriors lost, Green said the pressure on Lendeborg was unfair."
+        ans = {"parts": [{"part": "time", "hook_words": "just", "hook_kind": "recent", "source": 1, "quote": ""},   # D111: every word
+                         {"part": "who", "hook_words": "Draymond Green", "source": 1, "quote": q, "source_words": "Green"},
+                         {"part": "action", "hook_words": "called", "hook_kind": "statement", "source_kind": "statement",
+                          "source": 1, "quote": q, "source_words": "said"},
+                         {"part": "content", "hook_words": "the pressure on Yaxel Lendeborg unfair", "source": 1, "quote": q,
+                          "source_words": "the pressure on Lendeborg was unfair", "same_meaning": True}],
                "text": "", "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}, "whole": {"same_meaning": False, "stronger_words": "just", "source_words": "After the Warriors lost",
                                      "quote": "After the Warriors lost, Green said the pressure on Lendeborg was unfair."}}
         with patch.object(script, "ask_claude", lambda *a, **k: ans):
@@ -8738,13 +8776,15 @@ class HookWholeLine(unittest.TestCase):
 
     def test_a_whole_fault_alone_flags_the_hook(self):
         import script
-        ans = {"parts": [HookTruthByParts.WHO], "text": "",
+        ans = {"parts": [HookTruthByParts.WHO, BoldButTrue.SAYS,                   # D111: every word, each part true
+                         covering("nobody owes Luka Doncic respect", "'You earn respect,' Green said.", "You earn respect")], "text": "",
                "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}, "whole": {"same_meaning": False, "stronger_words": "nobody owes Luka Doncic respect",
                          "source_words": "You earn respect", "quote": "'You earn respect,' Green said."}}
         with patch.object(script, "ask_claude", lambda *a, **k: ans):
             hook = {"text": self.HOOK, "score": 40}
             self.assertEqual(script.check_hook_truth(hook, self.SRC), "overstated")
             self.assertIn("whole line", hook["overstated"])
+            self.assertNotIn("left out", hook["overstated"])                       # the whole fault alone
 
 
 class TheLinesOwnManByMeaning(unittest.TestCase):
@@ -8946,7 +8986,9 @@ class TitleTruthByParts(unittest.TestCase):
         import script
         ans = {"titles": [{"n": 1, "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""},
                            "parts": [{"part": "who", "hook_words": "Redick", "source": 1, "same_meaning": True,
-                                      "quote": "Redick said the officiating was like football rules."}]}]}
+                                      "quote": "Redick said the officiating was like football rules.", "source_words": "Redick"},
+                                     covering("ROASTS the Refs", "Redick said the officiating was like football rules.",
+                                              "the officiating was like football rules")]}]}        # D111
         got, seen = self.run_with(ans, ["Redick ROASTS the Refs 😤"])
         self.assertIs(seen[0][1], script.TITLE_TRUTH_SCHEMA)
         self.assertIsNone(script._SCHEMA[0])
@@ -8958,17 +9000,19 @@ class TitleTruthByParts(unittest.TestCase):
 
     def test_the_same_rules_as_the_hook(self):
         who = {"part": "who", "hook_words": "Redick", "source": 1, "same_meaning": True,
-               "quote": "Redick said the officiating was like football rules."}
+               "quote": "Redick said the officiating was like football rules.", "source_words": "Redick"}
         just = {"part": "time", "hook_words": "just", "hook_kind": "recent", "source": 1, "quote": ""}
+        rest = covering("ROASTED the Refs", "Redick said the officiating was like football rules.",
+                        "the officiating was like football rules")                          # D111: every word
         title = "Redick just ROASTED the Refs 😤"
-        ans = {"titles": [{"n": 1, "parts": [who, just], "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}}]}
+        ans = {"titles": [{"n": 1, "parts": [who, just, rest], "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}}]}
         got, _ = self.run_with(ans, [title])
         self.assertFalse(got[0].get("overstated"))                                  # news: allowed
         got, _ = self.run_with(ans, [title], old=True)
         self.assertIn("not new", got[0]["overstated"])                               # evergreen: refused
         whole = {"same_meaning": False, "stronger_words": "ROASTED the Refs", "source_words": "like football rules",
                  "quote": "Redick said the officiating was like football rules."}
-        got, _ = self.run_with({"titles": [{"n": 1, "parts": [who], "whole": whole, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}}]}, [title])
+        got, _ = self.run_with({"titles": [{"n": 1, "parts": [who, just, rest], "whole": whole, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}}]}, [title])
         self.assertIn("whole line", got[0]["overstated"])
         quoted = 'Redick: "the refs are a JOKE" 😤'
         got, _ = self.run_with({"titles": [{"n": 1, "parts": [who], "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}}]}, [quoted])
@@ -8991,9 +9035,10 @@ class CalibTitleCases(unittest.TestCase):
             (d / "sources.json").write_text(json.dumps(TitleTruthByParts.SRC))
             cases = calib.title_cases(root)
             self.assertEqual([c["case"] for c in cases], ["receipts2/s1#1", "receipts2/s1#2", "receipts2/s1#3"])
-            who = {"part": "who", "hook_words": "Redick", "source": 1, "same_meaning": True,
-                   "quote": "Redick said the officiating was like football rules."}
-            ans = {"titles": [{"n": k, "parts": [who], "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}} for k in (1, 2, 3)]}
+            q = "Redick said the officiating was like football rules."
+            who = {"part": "who", "hook_words": "Redick", "source": 1, "same_meaning": True, "quote": q, "source_words": "Redick"}
+            parts = {k: [who, covering(f"T{k}", q, "the officiating")] for k in (1, 2, 3)}          # D111: every word
+            ans = {"titles": [{"n": k, "parts": parts[k], "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}} for k in (1, 2, 3)]}
             calls = []
             saved = script.ask_claude
             fake = lambda prompt, model="", where="script": calls.append(prompt) or ans     # noqa: E731
@@ -9006,7 +9051,7 @@ class CalibTitleCases(unittest.TestCase):
                 script.ask_claude = saved
             self.assertEqual(len(calls), 1)                                     # one call for the Short
             self.assertEqual(got["receipts2/s1#2"]["verdict"], "ok")
-            self.assertEqual(got["receipts2/s1#2"]["parts"], [who])
+            self.assertEqual(got["receipts2/s1#2"]["parts"], parts[2])
             self.assertEqual(got["receipts2/s1#2"]["whole"], {"same_meaning": True})
             self.assertEqual(got["receipts2/s1#2"]["certainty"]["line_kind"], "fact")          # D109: kept
         finally:
@@ -9052,8 +9097,10 @@ class TruthCheckFourRules(unittest.TestCase):
         import script
         p = " ".join(script.PARTS_RULES.split())
         h = " ".join(script.HOOK_TRUTH.split())
-        self.assertIn("A QUESTION (a line ending with \"?\") claims nothing by itself", h)
-        self.assertIn("A QUESTION (a line ending with \"?\") claims nothing by itself", " ".join(script.TITLE_TRUTH.split()))
+        # D111 (a changed rule, his answer 2026-12-02): a question is a part too, a source must raise it
+        self.assertIn("A QUESTION (a line ending with \"?\") is a \"question\" part", h)
+        self.assertIn("A QUESTION (a line ending with \"?\") is a \"question\" part", " ".join(script.TITLE_TRUTH.split()))
+        self.assertIn("raises this very question", h)
         self.assertIn("Louder words are NOT stronger", p)
         self.assertIn('"fact_changed"', p)
 
@@ -9084,8 +9131,12 @@ class TruthVerdictMemory(unittest.TestCase):
     SRC = [{"publisher": "ESPN", "title": "Redick", "tier": 1,
             "text": "Redick said the officiating was like football rules. Doncic shot 9 for 26."}]
     WHO = {"part": "who", "hook_words": "Redick", "source": 1, "same_meaning": True,
-           "quote": "Redick said the officiating was like football rules."}
-    OK = {"parts": [WHO], "whole": {"same_meaning": True},
+           "quote": "Redick said the officiating was like football rules.", "source_words": "Redick"}
+    # D111: every word of either line in a part (a part not in the line holds nothing and is no fault)
+    REST = [{"part": "content", "hook_words": w, "source": 1, "same_meaning": True,
+             "quote": "Redick said the officiating was like football rules.", "source_words": "the officiating"}
+            for w in ("ROASTS the Refs", "HATES the rules")]
+    OK = {"parts": [WHO] + REST, "whole": {"same_meaning": True},
           "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}}
 
     def setUp(self):
@@ -9198,3 +9249,55 @@ class TruthVerdictMemory(unittest.TestCase):
         self.assertFalse(any(t.get("overstated") for t in got))
         run(["Redick ROASTS the Refs", "Redick HATES the rules"], {"titles": []})
         self.assertEqual(len(prompts), 2)                                                 # both kept now
+
+
+class ProofBoundReading(unittest.TestCase):
+    """155. D111 (calib r4, real readings: "Steph Curry admits it's the END?" and "Was Kawhi to the
+    Spurs a MISTAKE?", both labelled overstated, passed in both runs: the parts left those words out;
+    his answers 2026-12-02): the code accepts no "same meaning" without proof."""
+
+    CURRY = [{"part": "who", "hook_words": "Steph Curry"}, {"part": "action", "hook_words": "admits"}]
+    KAWHI = [{"part": "who", "hook_words": "Kawhi"}, {"part": "content", "hook_words": "Kawhi to the Spurs"}]
+    MURRAY = [{"part": "who", "hook_words": "Dejounte Murray's"}, {"part": "content", "hook_words": "SABOTAGE tweet"}]
+
+    def test_the_real_left_out_words(self):
+        import script
+        self.assertEqual(script.left_out_faults("Steph Curry admits it's the END? 😬", self.CURRY),
+                         ['left out of every part: "it\'s the end"'])
+        self.assertEqual(script.left_out_faults("Was Kawhi to the Spurs a MISTAKE? 🤔", self.KAWHI),
+                         ['left out of every part: "was a mistake"'])
+        self.assertEqual(script.left_out_faults("Dejounte Murray's SABOTAGE tweet 😳", self.MURRAY), [])   # labelled true
+
+    def test_small_words_count_emoji_do_not(self):
+        import script
+        f = script.left_out_faults
+        self.assertTrue(f("Curry and Kerr", [{"hook_words": "Curry"}, {"hook_words": "Kerr"}]))          # "and"
+        self.assertEqual(f("Curry and Kerr 🔥!", [{"hook_words": "Curry and"}, {"hook_words": "Kerr"}]), [])
+        self.assertTrue(f("Curry quits", [{"hook_words": "Curry"}, {"hook_words": "retires"}]))          # not its words
+        self.assertTrue(f("Curry quits", None))
+
+    def test_proof_words_and_the_question_part(self):
+        import script
+        src = [{"text": "Fans asked whether the trade was a mistake. Curry said he may retire."}]
+        q = {"part": "question", "hook_words": "a MISTAKE", "source": 1, "quote": "Fans asked whether the trade was a mistake."}
+        self.assertIn("no source words", script.hook_part_faults("a MISTAKE?", [q], src)[0])
+        self.assertIn("no source words", script.hook_part_faults("a MISTAKE?", [dict(q, source_words="a blunder")], src)[0])
+        self.assertEqual(script.hook_part_faults("a MISTAKE?", [dict(q, source_words="was a mistake")], src), [])
+        self.assertIn("no source sentence", script.hook_part_faults("a MISTAKE?", [dict(q, quote="")], src)[0])
+        self.assertIn("question", script.HOOK_TRUTH_SCHEMA["properties"]["parts"]["items"]["properties"]["part"]["enum"])
+
+    def test_told_x_only_directly_and_wired(self):
+        import inspect
+        import script
+        p = " ".join(script.HOOK_TRUTH.split())
+        self.assertIn("only when he spoke to X DIRECTLY", p)
+        self.assertIn("EVERY word of the line belongs to exactly one part", " ".join(script.TITLE_TRUTH.split()))
+        self.assertIn('left_out_faults(hook["text"]', inspect.getsource(script.check_hook_truth))
+        self.assertIn('left_out_faults(t["title"]', inspect.getsource(script.check_title_truth))
+
+    def test_the_library_waits_for_the_re_read(self):
+        import inspect
+        import test_case_library
+        src = inspect.getsource(test_case_library.Q1HookPartsLibrary)
+        self.assertIn('if c.get("reread")', src)
+        self.assertIn("script.left_out_faults(c[\"hook\"]", src)

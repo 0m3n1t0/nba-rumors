@@ -1693,7 +1693,9 @@ parts.
 - "addressee": only "told X", "said to X" (D111: he spoke to X himself). hook_kind "to";
   source_kind "to" only when he spoke to X DIRECTLY: face to face, in a post or message to X, or
   "you" to X; "about" when his words went to reporters or others, even when they answer X's own
-  words. "responded to X", "fired back at X", "answered X" name whom he answered: that is the
+  words. When X is a TEAM or a group (the Warriors, the fans, the league), "to" also when his
+  words are meant for it and said in public (an interview, a podcast, a post) (D111, his answer).
+  "responded to X", "fired back at X", "answered X" name whom he answered: that is the
   "action" part (a response), not an addressee.
   "X vs Y" is not an addressee: it is a conflict, a "content" part.
 - "content": what was said or done, a fact, event or outcome. same_meaning = true only when the
@@ -1893,9 +1895,16 @@ def left_out_faults(line: str, parts, certainty=None) -> list[str]:
     for w in line_words((certainty or {}).get("line_words", "") if isinstance(certainty, dict) else ""):
         if w in words:
             words.remove(w)                       # its first place in the line
-    pieces = [w for p in (parts if isinstance(parts, list) else []) if isinstance(p, dict)
-              and quote_in_sources(str(p.get("hook_words", "")), [{"text": line}])   # D103: else no part
-              for w in line_words(p.get("hook_words", ""))]
+    own = [line_words(p.get("hook_words", "")) for p in (parts if isinstance(parts, list) else [])
+           if isinstance(p, dict) and quote_in_sources(str(p.get("hook_words", "")), [{"text": line}])]   # D103
+
+    def inside(a, b):
+        return any(b[k:k + len(a)] == a for k in range(len(b) - len(a) + 1))
+    # D111 (his answer 2026-12-02, calib d111b: a number part inside the content part): a part lying
+    # wholly inside another part's words is a sub-part: checked by its own rule, outside the cut
+    top = [a for i, a in enumerate(own)
+           if not any(len(b) > len(a) and inside(a, b) for b in own)]   # the same words twice are two places
+    pieces = [w for a in top for w in a]
     if pieces == words:
         return []
     left = [w for w in dict.fromkeys(words) if w not in pieces]

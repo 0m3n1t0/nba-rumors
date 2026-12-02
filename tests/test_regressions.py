@@ -9285,6 +9285,19 @@ class ProofBoundReading(unittest.TestCase):
                                                           {"hook_words": "Knicks"}]))
         self.assertEqual(script.hook_part_faults("Is Curry done?", [{"part": "link", "hook_words": "Is"}], [{"text": "x"}]), [])
         self.assertIn("link", script.HOOK_TRUTH_SCHEMA["properties"]["parts"]["items"]["properties"]["part"]["enum"])
+        # D111 (his answer, calib d111b, the real Kawhi reading): a part inside another is a sub-part
+        kawhi = [{"part": "who", "hook_words": "Kawhi Leonard"},
+                 {"part": "content", "hook_words": "has already missed 11 of Toronto's first 13 games"},
+                 {"part": "number", "hook_words": "11 of Toronto's first 13 games"}]
+        self.assertEqual(f("Kawhi Leonard has already missed 11 of Toronto's first 13 games.", kawhi), [])
+        tatum = [{"hook_words": w} for w in ("Kerr", "told", "Tatum", "to be patient", "and", "Tatum", "now", "says",
+                                              "something fishy happened")]        # the real d111b reading: Tatum twice
+        self.assertEqual(f("Kerr told Tatum to be patient, and Tatum now says something fishy happened.", tatum), [])
+        self.assertTrue(f("Kawhi Leonard has missed 11 games", [{"hook_words": "Kawhi Leonard"}, {"hook_words": "11 games"},
+                                                                {"hook_words": "has missed"}]))   # not inside: order
+        p = " ".join(script.HOOK_TRUTH.split())
+        self.assertIn("When X is a TEAM or a group", p)
+        self.assertIn("only when he spoke to X DIRECTLY", p)
         self.assertIn("line_words", script.HOOK_TRUTH_SCHEMA["properties"]["certainty"]["properties"])
 
     def test_small_words_count_emoji_do_not(self):

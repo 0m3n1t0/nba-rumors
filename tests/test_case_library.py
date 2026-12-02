@@ -313,5 +313,5 @@ class Q1HookPartsLibrary(unittest.TestCase):
                 continue   # D111 (his answer 2026-12-02): read by the old prompt; re-read by calib, then replaced
             with self.subTest(c["id"], hook=c["hook"][:60]):
                 got = bool(script.hook_part_faults(c["hook"], c["parts"], [{"text": " ".join(c["sentences"])}])
-                           + script.left_out_faults(c["hook"], c["parts"]))          # D111: every word
+                           + script.left_out_faults(c["hook"], c["parts"], c.get("certainty")))          # D111: every word
                 self.assertEqual(got, c["expect"], c["why"])

@@ -1669,13 +1669,17 @@ false. You do NOT give a verdict. You split the line into its parts and, for eac
 ONE source sentence that shows it, word for word; the code decides by fixed rules (D103).
 
 Parts (list every one the line has; a line has at least a "who" and an "action" or "content"):
-EVERY word of the line belongs to exactly one part's "hook_words" (D111): small words too ("and",
-"the", "is", "a" go with the part they belong to); caps, emoji and punctuation are not words. A
-word left out of every part counts as a claim no source shows.
+CUT THE LINE IN ORDER (D111): list the parts in the line's own order, from its first word to its
+last, so that their "hook_words" together give the whole line, every word in exactly one part
+(caps, emoji and punctuation are not words). Words that only join parts and claim nothing ("and",
+"but", "while", or the "Is", "Was", "Did" that open a question) are a "link" part (no quote).
+Words that set how sure the line is ("reportedly", "may", "might") are not a part: they go in
+certainty "line_words". A word in no part counts as a claim no source shows.
 A QUESTION (a line ending with "?") is a "question" part (D111): its "hook_words" = the asked
 words; its "quote" = the source sentence where someone says it or raises this very question, else
-"". List what the question takes as given (that the words were said, that the event happened) as
-the other parts.
+"". It has the same meaning rule as "content" ("same_meaning", and the proof when false). List
+what the question takes as given (that the words were said, that the event happened) as the other
+parts.
 - "who": a person or team the line says did or said something. hook_kind: empty.
 - "action": a speech act the line reports (said, called, ripped, fired back, accused, admitted,
   answered...). Kinds, ONE of: "statement" (said, told, admitted, called), "criticism" (criticized,
@@ -1715,7 +1719,8 @@ the other parts.
   is, "source_kind" = how sure the source is, each ONE of: "fact" (stated as plain fact), "report"
   (reportedly, a report says, per X, or a reporter's or outlet's name before a colon: "ESPN's
   Windhorst: ..." is a report), "possibility" (may, might, could, probably, likely; a QUESTION is
-  "possibility"); "quote" = the source sentence that shows the source's certainty.
+  "possibility"); "quote" = the source sentence that shows the source's certainty; "line_words" =
+  the line's own words that set how sure it is ("reportedly", "may"), or "" (D111).
 - "time": a time word. hook_kind "recent" when the line says it happened just now ("just", "now",
   "this week"), else "date" (a year, a game, a season); for "date" copy the sentence with it.
   For "recent", source_kind is the time of the EVENT the line says happened (D109): "other" when
@@ -1752,7 +1757,7 @@ HOOK_TRUTH_SCHEMA = {
     "properties": {
         "parts": {"type": "array", "items": {"type": "object", "properties": {
             "part": {"type": "string", "enum": ["who", "action", "addressee", "content", "certainty", "time",
-                                                 "number", "negative", "question"]},     # D111: question
+                                                 "number", "negative", "question", "link"]},     # D111
             "hook_words": {"type": "string"}, "source": {"type": "integer"}, "quote": {"type": "string"},
             "hook_kind": {"type": "string"}, "source_kind": {"type": "string"},
             "same_meaning": {"type": "boolean"}, "stronger_words": {"type": "string"},
@@ -1762,7 +1767,7 @@ HOOK_TRUTH_SCHEMA = {
         "certainty": {"type": "object", "properties": {      # D109, his answer: always given
             "line_kind": {"type": "string", "enum": ["fact", "report", "possibility"]},
             "source_kind": {"type": "string", "enum": ["fact", "report", "possibility"]},
-            "quote": {"type": "string"}},
+            "quote": {"type": "string"}, "line_words": {"type": "string"}},          # D111: its words
             "required": ["line_kind", "source_kind", "quote"]},
         "whole": {"type": "object", "properties": {      # D105, his answer: the whole line by meaning
             "same_meaning": {"type": "boolean"}, "stronger_words": {"type": "string"},
@@ -1834,6 +1839,8 @@ def hook_part_faults(hook_text: str, parts: list, sources: list[dict], old: bool
         kind, words = p.get("part", ""), str(p.get("hook_words", ""))[:40]
         if not quote_in_sources(str(p.get("hook_words", "")), [{"text": hook_text}]):
             continue                             # D103, his answer: not the line's own words: no part
+        if kind == "link":
+            continue                             # D111 (his answer 2026-12-02): joining words claim nothing
         hk, sk = str(p.get("hook_kind", "")).lower(), str(p.get("source_kind", "")).lower()
         if kind == "time" and hk == "recent":
             if old:
@@ -1872,21 +1879,29 @@ def hook_part_faults(hook_text: str, parts: list, sources: list[dict], old: bool
 
 
 def line_words(text) -> list:
-    """D111: a line's words, in order, as the coverage rule counts them (emoji and punctuation are
-    no words)."""
-    return list(dict.fromkeys(w.strip("'") for w in re.findall(r"[\w']+", _norm(str(text or ""))) if w.strip("'")))
+    """D111: a line's words in order, as the cut rule counts them (emoji and punctuation are no
+    words)."""
+    return [w.strip("'") for w in re.findall(r"[\w']+", _norm(str(text or ""))) if w.strip("'")]
 
 
-def left_out_faults(line: str, parts) -> list[str]:
-    """D111 (his answer 2026-12-02): every word of the line, small words too, belongs to a part; a
-    word no part holds is a claim no source sentence was shown for (no word list: placing small
-    words is the model's job). A part that is not the line's own words holds nothing (D103)."""
-    held = set()
-    for p in (parts if isinstance(parts, list) else []):
-        if isinstance(p, dict) and quote_in_sources(str(p.get("hook_words", "")), [{"text": line}]):
-            held |= set(line_words(p.get("hook_words", "")))
-    left = [w for w in line_words(line) if w not in held]
-    return [f'left out of every part: "{" ".join(left)[:40]}"'] if left else []
+def left_out_faults(line: str, parts, certainty=None) -> list[str]:
+    """D111 (his answers 2026-12-02): the parts cut the line IN ORDER, every word in exactly one
+    part (joining words are a "link" part; the words that set how sure it is are certainty's
+    "line_words"). Words missing from that cut are claims no source sentence was shown for; parts
+    out of the line's order or not its words break the cut too. No word list: the model cuts."""
+    words = line_words(line)
+    for w in line_words((certainty or {}).get("line_words", "") if isinstance(certainty, dict) else ""):
+        if w in words:
+            words.remove(w)                       # its first place in the line
+    pieces = [w for p in (parts if isinstance(parts, list) else []) if isinstance(p, dict)
+              and quote_in_sources(str(p.get("hook_words", "")), [{"text": line}])   # D103: else no part
+              for w in line_words(p.get("hook_words", ""))]
+    if pieces == words:
+        return []
+    left = [w for w in dict.fromkeys(words) if w not in pieces]
+    if left:
+        return [f'left out of every part: "{" ".join(left)[:40]}"']
+    return ["the parts do not cut the line in its order"]
 
 
 DECIDED_PARTS = ("time", "action", "certainty", "addressee", "number")   # D105: their own rules decide
@@ -2014,7 +2029,7 @@ def check_hook_truth(hook: dict, sources: list[dict], lead: str = "", old: bool 
     faults = hook_part_faults(hook["text"], ans.get("parts"), sources, old)   # D103: the code decides
     faults += whole_line_faults(hook["text"], ans.get("whole"), sources, ans.get("parts"))   # D105: the whole line
     faults += certainty_faults(hook["text"], ans.get("certainty"), sources)                  # D109: always
-    faults += left_out_faults(hook["text"], ans.get("parts"))                                # D111: every word
+    faults += left_out_faults(hook["text"], ans.get("parts"), ans.get("certainty"))          # D111: the cut
     if not faults:
         return "ok"
     why = "; ".join(faults)[:120]
@@ -2110,7 +2125,7 @@ def check_title_truth(titles: list[dict], sources: list[dict], old: bool = False
             faults = hook_part_faults(t["title"], e.get("parts"), sources, old) \
                 + whole_line_faults(t["title"], e.get("whole"), sources, e.get("parts")) \
                 + certainty_faults(t["title"], e.get("certainty"), sources) \
-                + left_out_faults(t["title"], e.get("parts"))                                # D111
+                + left_out_faults(t["title"], e.get("parts"), e.get("certainty"))            # D111
         if faults:
             t["overstated"] = "; ".join(faults)[:120]
             print(f"[!] title overstated ({t['overstated']}): {t['title']}")

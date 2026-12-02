@@ -2887,12 +2887,12 @@ class BoldButTrue(unittest.TestCase):
     TRUE = {"parts": [WHO, SAYS, {"part": "content", "hook_words": "nobody owes Luka Doncic respect until they've played him", "source": 1,
                                   "quote": "'You earn respect,' Green said.", "source_words": "You earn respect", "same_meaning": True}],
             "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}, "text": ""}                               # D105: the whole line
-    FALSE = {"parts": [WHO, SAYS, {"part": "content", "hook_words": "until they've played him", "source": 1,
-                                   "quote": "'You earn respect,' Green said.", "source_words": "You earn respect", "same_meaning": True},
-                       {"part": "content", "hook_words": "nobody owes Luka Doncic respect", "source": 1,
+    FALSE = {"parts": [WHO, SAYS, {"part": "content", "hook_words": "nobody owes Luka Doncic respect", "source": 1,
                                    "quote": "'You earn respect,' Green said.", "same_meaning": False,
                                    "stronger_words": "nobody owes Luka Doncic respect", "source_words": "You earn respect",
-                                   "fact_changed": "words"}],
+                                   "fact_changed": "words"},
+                       {"part": "content", "hook_words": "until they've played him", "source": 1,              # D111: in order
+                                   "quote": "'You earn respect,' Green said.", "source_words": "You earn respect", "same_meaning": True}],
              "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}, "text": ""}
 
     def run_check(self, answer):
@@ -8750,8 +8750,8 @@ class HookWholeLine(unittest.TestCase):
         hook = "Draymond Green just called the pressure on Yaxel Lendeborg unfair."
         src = [dict(BoldButTrue.SRC[0], text="After the Warriors lost, Green said the pressure on Lendeborg was unfair.")]
         q = "After the Warriors lost, Green said the pressure on Lendeborg was unfair."
-        ans = {"parts": [{"part": "time", "hook_words": "just", "hook_kind": "recent", "source": 1, "quote": ""},   # D111: every word
-                         {"part": "who", "hook_words": "Draymond Green", "source": 1, "quote": q, "source_words": "Green"},
+        ans = {"parts": [{"part": "who", "hook_words": "Draymond Green", "source": 1, "quote": q, "source_words": "Green"},   # D111: the cut
+                         {"part": "time", "hook_words": "just", "hook_kind": "recent", "source": 1, "quote": ""},
                          {"part": "action", "hook_words": "called", "hook_kind": "statement", "source_kind": "statement",
                           "source": 1, "quote": q, "source_words": "said"},
                          {"part": "content", "hook_words": "the pressure on Yaxel Lendeborg unfair", "source": 1, "quote": q,
@@ -9037,7 +9037,7 @@ class CalibTitleCases(unittest.TestCase):
             self.assertEqual([c["case"] for c in cases], ["receipts2/s1#1", "receipts2/s1#2", "receipts2/s1#3"])
             q = "Redick said the officiating was like football rules."
             who = {"part": "who", "hook_words": "Redick", "source": 1, "same_meaning": True, "quote": q, "source_words": "Redick"}
-            parts = {k: [who, covering(f"T{k}", q, "the officiating")] for k in (1, 2, 3)}          # D111: every word
+            parts = {k: [covering(f"T{k}", q, "the officiating"), who] for k in (1, 2, 3)}          # D111: the cut, in order
             ans = {"titles": [{"n": k, "parts": parts[k], "whole": {"same_meaning": True}, "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}} for k in (1, 2, 3)]}
             calls = []
             saved = script.ask_claude
@@ -9268,6 +9268,25 @@ class ProofBoundReading(unittest.TestCase):
                          ['left out of every part: "was a mistake"'])
         self.assertEqual(script.left_out_faults("Dejounte Murray's SABOTAGE tweet 😳", self.MURRAY), [])   # labelled true
 
+    def test_the_cut_in_order(self):
+        # D111 (his answers 2026-12-02, calib d111: "and", "Is", "reportedly" left out of true lines)
+        import script
+        f = script.left_out_faults
+        link = {"part": "link", "hook_words": "and"}
+        self.assertEqual(f("Curry and Kerr", [{"hook_words": "Curry"}, link, {"hook_words": "Kerr"}]), [])
+        self.assertEqual(f("Curry and Kerr", [{"hook_words": "Kerr"}, link, {"hook_words": "Curry"}]),
+                         ["the parts do not cut the line in its order"])
+        self.assertEqual(f("Brunson reportedly screamed", [{"hook_words": "Brunson"}, {"hook_words": "screamed"}],
+                           {"line_words": "reportedly"}), [])                                  # certainty's words
+        self.assertTrue(f("Brunson reportedly screamed", [{"hook_words": "Brunson"}, {"hook_words": "screamed"}], {}))
+        self.assertEqual(f("the Celtics beat the Knicks", [{"hook_words": "the Celtics"}, {"hook_words": "beat"},
+                                                          {"hook_words": "the Knicks"}]), [])  # a word twice
+        self.assertTrue(f("the Celtics beat the Knicks", [{"hook_words": "the Celtics"}, {"hook_words": "beat"},
+                                                          {"hook_words": "Knicks"}]))
+        self.assertEqual(script.hook_part_faults("Is Curry done?", [{"part": "link", "hook_words": "Is"}], [{"text": "x"}]), [])
+        self.assertIn("link", script.HOOK_TRUTH_SCHEMA["properties"]["parts"]["items"]["properties"]["part"]["enum"])
+        self.assertIn("line_words", script.HOOK_TRUTH_SCHEMA["properties"]["certainty"]["properties"])
+
     def test_small_words_count_emoji_do_not(self):
         import script
         f = script.left_out_faults
@@ -9291,7 +9310,10 @@ class ProofBoundReading(unittest.TestCase):
         import script
         p = " ".join(script.HOOK_TRUTH.split())
         self.assertIn("only when he spoke to X DIRECTLY", p)
-        self.assertIn("EVERY word of the line belongs to exactly one part", " ".join(script.TITLE_TRUTH.split()))
+        self.assertIn("CUT THE LINE IN ORDER", " ".join(script.TITLE_TRUTH.split()))
+        self.assertIn('are a "link" part', p)
+        self.assertIn('certainty "line_words"', p)
+        self.assertIn('same meaning rule as "content"', p)
         self.assertIn('left_out_faults(hook["text"]', inspect.getsource(script.check_hook_truth))
         self.assertIn('left_out_faults(t["title"]', inspect.getsource(script.check_title_truth))
 

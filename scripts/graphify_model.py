@@ -216,11 +216,23 @@ class ClaudeCliModel(rc.Model):
 
     def anchor(self, request):
         nodes = "\n".join(f"- {n['id']}: {n.get('label') or ''}" for n in request["nodes"])
-        edges = "\n".join(f"- {e['source']} --{e.get('relation')}--> {e['target']}" for e in request["edges"])
+        ends = request.get("endpoints") or {}
+
+        def end(i):
+            e = ends.get(i)
+            if not e:
+                return i
+            where = ("a heading of this document" if e.get("heading") else "this document"
+                     if e.get("file") == request["file"] else f"in {e.get('file')}")
+            return f"{i} (\"{e.get('label') or ''}\", {where})"
+        edges = "\n".join(f"- {end(e['source'])} --{e.get('relation')}--> {end(e['target'])}" for e in request["edges"])
         prompt = (f"For each node and each edge listed below, copy ONE passage from the document (a sentence, a "
                   f"line or a phrase of at least 3 words, at most about 25) that states it, so the node or edge can "
                   f"be found in the document again. Copy it exactly. Prefer a passage that appears only once in "
-                  f"the document. Leave out a node or edge you cannot find.\n\n"
+                  f"the document. Each edge end is given with its label and where it is; for an end that is a "
+                  f"heading or in another file, quote the passage of THIS document that states the edge. In your "
+                  f"answer give each edge's source, relation and target ids exactly as listed. Leave out a node or "
+                  f"edge you cannot find.\n\n"
                   f"{block('document', request['text'])}\n\n{block('nodes', nodes)}\n\n{block('edges', edges)}")
         out = self.call("anchor", request["file"], prompt)
         return {"nodes": {n["id"]: n["quote"] for n in out.get("nodes", []) if isinstance(n, dict) and "id" in n},

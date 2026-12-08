@@ -1050,9 +1050,13 @@ class TestCliMapping(Base):
             "voice_voice_profile": [{"node": "voice_profile", "quote": "Like a real 25-year-old woman who is obsessed"}]}
         res = self.ws.update(StubModel(anchors=anchors, mapping=mapping), cli=True, renames=VOICE_RENAMES)
         g = self.ws.graph()
+        # A node whose own anchor lies outside the concept's text is no longer offered (it could never
+        # hold up), so naming it is "node was not offered": rejected as before, by the earlier check.
         self.assertEqual(reasons(res) >= {"quote not in the stored evidence", "incomplete", "node was not offered",
-                                          "the node's own evidence is outside this text", "quote not in the current text",
-                                          "quote too short", "quote not in the doc"}, True, reasons(res))
+                                          "quote not in the current text", "quote too short", "quote not in the doc"},
+                         True, reasons(res))
+        self.assertIn(("map", "voice_claim_limits", {"node": "voice_banned_words", "quote": rumor}),
+                      [r for r, why in res.rejected if why == "node was not offered"])
         edges = between(g, VOICE, OPS)
         self.assertEqual(len(edges), 5)
         self.assertEqual({e["_reconcile"]["status"] for e in edges}, {"unverified"})
@@ -1388,6 +1392,82 @@ class TestCommunityNames(Base):
             return fn()
         finally:
             os.chdir(cwd)
+
+
+class TestAnchorAndMapRequests(unittest.TestCase):
+    """What reconcile asks the model, on a small doc: the anchor request names every edge end
+    (a heading of the doc, a node of another file); a map question is asked only when a new
+    node's anchor lies in the concept's text, the one place a mapping can hold up."""
+
+    DOC = ["# Guide", "", "## Sync", "Run the sync script before every session starts.",
+           "Keep the graph branch current at all times.", "", "## Knowledge", "Query the index before each new task."]
+
+    def setUp(self):
+        try:
+            import graphify  # noqa: F401
+        except ImportError:
+            self.skipTest("graphify is not installed")
+
+    def run_for(self, graph, model):
+        g = json.loads(json.dumps(graph))
+        return g, rc._Run(g, ["guide.md"], [], lambda p: self.DOC if p == "guide.md" else None, model, "", rc.Result())
+
+    def test_the_anchor_request_names_every_edge_end(self):
+        graph = {"nodes": [
+            {"id": "guide_sync", "label": "Sync", "source_file": "guide.md", "source_location": "L3", "_origin": "ast"},
+            {"id": "guide_session_rule", "label": "Run sync before a session", "source_file": "guide.md",
+             "source_location": None, "_origin": "semantic"},
+            {"id": "scripts_sync", "label": "sync.py", "source_file": "scripts/sync.py", "source_location": "L1",
+             "_origin": "ast"}],
+            "links": [
+            {"source": "guide_sync", "target": "guide_session_rule", "relation": "references", "source_file": "guide.md",
+             "source_location": None, "_origin": "semantic"},
+            {"source": "guide_session_rule", "target": "scripts_sync", "relation": "references", "source_file": "guide.md",
+             "source_location": None, "_origin": "semantic"}]}
+        seen = []
+
+        def anchors(request):
+            seen.append(request)
+            q = "Run the sync script before every session starts."
+            return {"nodes": {"guide_session_rule": q},
+                    "edges": [{**e, "quote": q} for e in request["edges"]]}
+        g, run = self.run_for(graph, StubModel(anchors=anchors))
+        self.assertEqual(run.anchor_new("guide.md"), "done")
+        (request,) = seen
+        self.assertEqual(request["endpoints"], {
+            "guide_sync": {"label": "Sync", "file": "guide.md", "heading": True},
+            "guide_session_rule": {"label": "Run sync before a session", "file": "guide.md", "heading": False},
+            "scripts_sync": {"label": "sync.py", "file": "scripts/sync.py", "heading": False}})
+        self.assertTrue(all(rc.spans(e["source_location"]) for e in g["links"]))     # acceptance unchanged: anchored
+        self.assertTrue(all(e["_evidence"] == "model-quote" for e in g["links"]))
+
+    def graph_with(self, *candidates):
+        """The new extraction: only these nodes (the old concept is not among them)."""
+        return {"nodes": [{"id": i, "label": i, "source_file": "guide.md", "source_location": loc, "_origin": "semantic"}
+                          for i, loc in candidates], "links": []}
+
+    def ask(self, graph, model):
+        g, run = self.run_for(graph, model)
+        old = {"id": "guide_old_rule_before", "label": "Old rule", "source_file": "guide.md"}
+        anchor = rc.make_anchor("guide.md", self.DOC, [(4, 4)])
+        return run, run.ask_map(old, anchor, [(4, 4)], run.fresh("guide.md"))
+
+    def test_no_map_call_when_no_new_node_lies_in_the_text(self):
+        model = StubModel(mapping={"guide_old_rule_before": [{"node": "guide_branch", "quote": "Run the sync script before"}]})
+        run, answer = self.ask(self.graph_with(("guide_branch", "L5"), ("guide_query", "L8")), model)
+        self.assertEqual(answer, [])
+        self.assertEqual(model.count("map"), 0)
+        self.assertEqual(run.res.model_calls, 0)
+
+    def test_an_overlapping_candidate_is_still_asked_and_mapped(self):
+        quote = "Run the sync script before every session"
+        model = StubModel(mapping={"guide_old_rule_before": [{"node": "guide_session", "quote": quote}]})
+        run, answer = self.ask(self.graph_with(("guide_session", "L4"), ("guide_branch", "L5")), model)
+        self.assertEqual(model.count("map"), 1)
+        (request,) = [r for k, r in model.calls if k == "map"]
+        self.assertEqual([c["id"] for c in request["candidates"]], ["guide_session"])   # only the one in the text
+        self.assertEqual(answer, [("guide_session", (4, 4))])
+        self.assertEqual(run.res.rejected, [])
 
 
 HAIKU = Path(__file__).resolve().parent / "fixtures" / "graphify_haiku_voice.json"

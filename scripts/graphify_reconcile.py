@@ -101,7 +101,9 @@ class Model:
     def anchor(self, request):
         """A verbatim quote from request["text"] (the doc) for each of request["nodes"]
         ({"id", "label"}) and request["edges"] ({"source", "target", "relation"}):
-        {"nodes": {id: quote}, "edges": [{"source", "target", "relation", "quote"}]}."""
+        {"nodes": {id: quote}, "edges": [{"source", "target", "relation", "quote"}]}.
+        request["endpoints"]: {id: {"label", "file", "heading"}} for every edge end, so an end
+        that is a heading of the doc or a node of another file is named too."""
         raise ModelUnavailable("no model configured")
 
     def map(self, request):
@@ -592,7 +594,10 @@ class _Run:
         that text. None when the model could not answer."""
         path = old.get("source_file")
         lines = self.read(path)
-        cands = [n for n in fresh if not is_ast(n) and spans(n.get("source_location"))]
+        # Only nodes whose own anchor lies in the concept's text can hold up (the last check
+        # below), so only they are offered; none of them, no question.
+        cands = [n for n in fresh if not is_ast(n) and spans(n.get("source_location"))
+                 and line_set(spans(n.get("source_location"))) & line_set(where or [])]
         if anchor is None or not cands:
             return []
         self.res.model_calls += 1
@@ -637,12 +642,21 @@ class _Run:
                  and not spans(e.get("source_location"))]
         if not nodes and not edges:
             return "done"
+        # Every edge end named (label, file, a heading or not): an end outside `nodes` (a heading
+        # of the doc, a node of another file) would otherwise reach the model as a bare id.
+        ends = {}
+        for e in edges:
+            for i in (e["source"], e["target"]):
+                n = self.nodes.get(i, {})
+                ends[i] = {"label": n.get("label"), "file": n.get("source_file"),
+                           "heading": bool(n) and is_ast(n) and n.get("source_file") == doc}
         self.res.model_calls += 1
         try:
             answer = self.model.anchor({
                 "file": doc, "text": "\n".join(lines),
                 "nodes": [{"id": n["id"], "label": n.get("label")} for n in nodes],
-                "edges": [{"source": e["source"], "target": e["target"], "relation": e.get("relation")} for e in edges]})
+                "edges": [{"source": e["source"], "target": e["target"], "relation": e.get("relation")} for e in edges],
+                "endpoints": ends})
         except Exception:
             answer = None
         answer = answer if isinstance(answer, dict) else {}

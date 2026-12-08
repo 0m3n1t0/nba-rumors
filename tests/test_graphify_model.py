@@ -174,6 +174,18 @@ class TestCall(Base):
         self.assertIn("სცენარები, ჰუკები", self.calls()[0]["prompt"])
         self.assertEqual(rc.find_quote(out["nodes"]["n1"], doc.split("\n")), [(1, 1)])
 
+    def test_the_anchor_prompt_names_every_edge_end(self):
+        os.environ["FAKE_CLAUDE_ANSWER"] = json.dumps({"nodes": [], "edges": []})
+        self.model().anchor({"file": "CLAUDE.md", "text": "## Graph sync\n- run `python scripts/graphify_sync.py pull`",
+                             "nodes": [], "edges": [{"source": "claude_graph_sync", "target": "scripts_graphify_sync",
+                                                     "relation": "references"}],
+                             "endpoints": {"claude_graph_sync": {"label": "Graph sync", "file": "CLAUDE.md", "heading": True},
+                                           "scripts_graphify_sync": {"label": "graphify_sync.py",
+                                                                     "file": "scripts/graphify_sync.py", "heading": False}}})
+        prompt = self.calls()[0]["prompt"]
+        self.assertIn('- claude_graph_sync ("Graph sync", a heading of this document) --references--> '
+                      'scripts_graphify_sync ("graphify_sync.py", in scripts/graphify_sync.py)', prompt)
+
     def test_only_listed_options_are_passed(self):
         os.environ["FAKE_CLAUDE_ANSWER"] = json.dumps({"matches": []})
         self.model().map({"old": {"id": "a", "label": "A", "file": "f", "old_text": "x", "new_text": "y"}, "candidates": []})

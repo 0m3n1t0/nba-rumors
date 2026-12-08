@@ -1470,6 +1470,147 @@ class TestAnchorAndMapRequests(unittest.TestCase):
         self.assertEqual(run.res.rejected, [])
 
 
+class TestDeferredRestoredEndpoints(Base):
+    """An unverified relationship with a restored endpoint waits for a document change: no
+    question again while every file it rests on and its evidence are the same. A re-extraction
+    leaves voice_claim_limits (L119-L124, an end of two of the five links) out; its text stays,
+    so it is restored. voice_banned_words is anchored on a line of that text, so it overlaps it
+    too little to map by overlap but enough for a map question: the question that would recur."""
+    def first_run(self, ws=None):
+        ws = ws or self.ws
+        ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        model = StubModel(anchors={"voice_banned_words": self.inside(ws)})
+        res = ws.update(model, cli=True, drop=("voice_claim_limits",))
+        self.assertEqual(len(self.waiting(ws)), 2)
+        self.assertEqual({self.mark(ws, k) for k in self.waiting(ws)}, {("unverified", "restored-endpoint")})
+        self.assertGreaterEqual(model.count("map"), 1)                  # the question that would recur
+        return res
+
+    def waiting(self, ws=None):
+        """The keys of the relationships on the restored voice_claim_limits."""
+        return sorted(rc.edge_key(e) for e in rc.links((ws or self.ws).graph()) if "voice_claim_limits" in (e["source"], e["target"]))
+
+    def mark(self, ws=None, key=None):
+        e = next(e for e in rc.links((ws or self.ws).graph()) if rc.edge_key(e) == key)
+        return e["_reconcile"]["status"], e["_reconcile"]["basis"]
+
+    def state(self, ws=None):
+        ws = ws or self.ws
+        g = ws.graph()
+        return (sorted(json.dumps(e, sort_keys=True) for e in rc.links(g)), sorted(json.dumps(h, sort_keys=True) for h in rc.hyperedges(g)),
+                json.loads(ws.out("evidence.json").read_text(encoding="utf-8"))["relationships"])
+
+    def still_unverified(self, ws=None):
+        self.assertEqual({self.mark(ws, k) for k in self.waiting(ws)}, {("unverified", "restored-endpoint")})
+
+    def test_unchanged_document_no_repeated_calls(self):
+        self.first_run()
+        before = self.state()
+        model = StubModel()
+        res = self.ws.update(model, changed=[])
+        self.assertEqual(model.calls, [])
+        self.assertEqual(sorted(res.deferred), self.waiting())
+        self.assertEqual(self.state(), before)                       # left exactly as it was
+        self.still_unverified()
+        self.assertIn(VOICE, self.ws.stale())                       # still visible
+        self.assertIn("Unverified, waiting for a document change (not asked again): 2", self.ws.log)
+        self.assertIn("unverified relationships, waiting for a document change", res.reasons[VOICE])
+        model = StubModel()
+        self.ws.update(model, changed=[])                           # and again: still nothing asked
+        self.assertEqual(model.calls, [])
+
+    def test_changed_document_makes_it_eligible(self):
+        self.first_run()
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " y"))   # the doc changed (pending in the manifest)
+        model = StubModel(anchors={"voice_banned_words": self.inside()})
+        res = self.ws.update(model, cli=True, drop=("voice_claim_limits",))
+        self.assertEqual(res.deferred, [])
+        self.assertGreaterEqual(model.count("map"), 1)
+        self.still_unverified()                                     # nothing confirmed it: still unverified
+
+    def test_changed_content_or_new_evidence_makes_it_eligible(self):
+        self.first_run()
+        # content changed although the run was not told so (a file the relationship rests on)
+        self.ws.edit(VOICE, replace_line(121, lambda l: l + " still"))
+        model = StubModel()
+        res = self.ws.update(model, changed=[])
+        self.assertEqual(res.deferred, [])
+        self.assertGreaterEqual(model.count("map"), 1)
+        # new evidence for it in the store: asked again
+        ws = Workspace()
+        self.addCleanup(ws.cleanup)
+        self.first_run(ws)
+        store = json.loads(ws.out("evidence.json").read_text(encoding="utf-8"))
+        key = self.waiting(ws)[0]
+        rec = store["relationships"][key]
+        rec["anchors"]["evidence"] = rec["anchors"]["source"] or rec["anchors"]["target"]
+        ws.out("evidence.json").write_text(json.dumps(store, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+        model = StubModel()
+        res = ws.update(model, changed=[])
+        self.assertNotIn(key, res.deferred)
+        self.assertIn(self.waiting(ws)[1], res.deferred)            # the other one, unchanged, still waits
+        self.assertGreaterEqual(model.count("map"), 1)
+
+    def test_an_unanswered_question_is_asked_again(self):
+        # the model could not answer the map question (unavailable, failed or over a cap): no
+        # `wait`, so the next run asks again although nothing changed
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        self.ws.update(StubModel(anchors={"voice_banned_words": self.inside()}, mapping="unavailable"),
+                       cli=True, drop=("voice_claim_limits",))
+        self.still_unverified()
+        store = json.loads(self.ws.out("evidence.json").read_text(encoding="utf-8"))
+        self.assertFalse(any("wait" in store["relationships"][k] for k in self.waiting()))
+        model = StubModel()
+        res = self.ws.update(model, changed=[])
+        self.assertEqual(res.deferred, [])
+        self.assertGreaterEqual(model.count("map"), 1)
+        model = StubModel()                                         # answered now: it waits from here on
+        self.ws.update(model, changed=[])
+        self.assertEqual(model.calls, [])
+
+    def test_verified_relationships_unchanged_and_deferred_stay_unverified(self):
+        self.first_run()
+        g = self.ws.graph()
+        five = between(g, VOICE, OPS)
+        others = {rc.edge_key(e): e for e in rc.links(g) if rc.edge_key(e) not in self.waiting()}
+        model = StubModel(verify=True)                              # even a model that would say yes is not asked
+        self.ws.update(model, changed=[])
+        g = self.ws.graph()
+        self.assertEqual(model.calls, [])
+        self.assertEqual(between(g, VOICE, OPS), five)
+        self.assertFiveKeepProvenance(g)
+        self.assertEqual({rc.edge_key(e): e for e in rc.links(g) if rc.edge_key(e) in others}, others)
+        self.still_unverified()
+
+    def test_waiting_survives_serialization_and_a_reload(self):
+        self.first_run()
+        for key in self.waiting():
+            rec = json.loads(self.ws.out("evidence.json").read_text(encoding="utf-8"))["relationships"][key]
+            self.assertEqual(set(rec["wait"]), {"files", "anchors"})
+            self.assertEqual(set(rec["wait"]["files"]), {VOICE, OPS})
+            self.assertTrue(all(isinstance(h, str) and len(h) == 64 for h in rec["wait"]["files"].values()))
+        # as CI does: the portable files come back from the branch into another checkout of the same commit
+        other = Workspace()
+        self.addCleanup(other.cleanup)
+        other.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        other.dirty.clear()
+        for name in sync.PORTABLE:
+            if self.ws.out(name).is_file():
+                data = self.ws.out(name).read_text(encoding="utf-8")
+                if name == "evidence.json":                         # re-serialized differently
+                    data = json.dumps(json.loads(data), ensure_ascii=False)
+                other.out(name).write_text(data, encoding="utf-8")
+        model = StubModel()
+        res = other.update(model, changed=[])
+        self.assertEqual(model.calls, [])
+        self.assertEqual(sorted(res.deferred), self.waiting(other))
+        self.still_unverified(other)
+
+    def inside(self, ws=None):
+        lines = (ws or self.ws).lines(VOICE)
+        return next(lines[i - 1] for i in range(120, 125) if rc.quote_ok(lines[i - 1]) and len(rc.find_quote(lines[i - 1], lines)) == 1)
+
+
 HAIKU = Path(__file__).resolve().parent / "fixtures" / "graphify_haiku_voice.json"
 HAIKU_MAP = {
     "voice_claim_limits": [{"node": "voice_factual_constraints", "quote": "No predictions stated as facts. No made-up quotes."}],

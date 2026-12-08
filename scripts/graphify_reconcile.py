@@ -30,7 +30,10 @@ and the doc is listed. An old endpoint then maps to a new node, in this order:
               anchor must lie in that text. When it names several (a split concept), only the
               one whose evidence meets the edge's own evidence lines is taken; otherwise none
 An endpoint no node stands for is put back as a restored node (unverified); once a later run
-maps it, the restored node is merged into that node and removed.
+maps it, the restored node is merged into that node and removed. Such a relationship is asked
+about again only when something it rests on changed: its store record keeps the content hash of
+every file it involves and a digest of its anchors (`wait`), and while all of them are the same
+and none of its docs changed it waits, unverified and listed in STALE_DOCS.txt, without a call.
 
 A kept relationship keeps its type, confidence, provenance (source_file) and everything else,
 on the new ids of its endpoints; `_reconcile` records the status, the basis, how a renamed
@@ -124,6 +127,7 @@ class Result:
     merged: list = field(default_factory=list)     # (restored id, node it was merged into)
     unanchored: list = field(default_factory=list) # nodes/edges still without an anchor
     reasons: dict = field(default_factory=dict)    # doc -> why it waits for a later run
+    deferred: list = field(default_factory=list)   # unverified, not asked again until a doc they rest on changes
     model_calls: int = 0
     written: bool = False
 
@@ -135,11 +139,14 @@ class Result:
         self.reasons.setdefault(doc, set()).add(why)
 
     def lines(self):
-        return [f"Relationships confirmed: {len(self.confirmed)}, removed: {len(self.removed)}, "
-                f"unverified: {len(self.unverified)}, inferred: {len(self.inferred)}",
-                f"Endpoints mapped to new nodes: {len(self.mapped)}, restored nodes merged: {len(self.merged)}, "
-                f"nodes/edges left without evidence: {len(self.unanchored)}",
-                f"Model calls: {self.model_calls}"]
+        out = [f"Relationships confirmed: {len(self.confirmed)}, removed: {len(self.removed)}, "
+               f"unverified: {len(self.unverified)}, inferred: {len(self.inferred)}",
+               f"Endpoints mapped to new nodes: {len(self.mapped)}, restored nodes merged: {len(self.merged)}, "
+               f"nodes/edges left without evidence: {len(self.unanchored)}",
+               f"Model calls: {self.model_calls}"]
+        if self.deferred:
+            out.append(f"Unverified, waiting for a document change (not asked again): {len(self.deferred)}")
+        return out
 
 
 # ---- text and anchors -------------------------------------------------------------------
@@ -356,6 +363,27 @@ def fingerprint(lines, discovery):
             "discovery": discovery}
 
 
+def waiting_on(rec, read):
+    """What an unverified relationship with a restored endpoint rests on: the content hash of
+    every file it involves (None for one that cannot be read) and a digest of its anchors."""
+    return {"files": {f: (digest("\n".join(lines)) if (lines := read(f)) is not None else None)
+                      for f in sorted(x for x in files_of(rec) if x)},
+            "anchors": digest(json.dumps(rec.get("anchors"), sort_keys=True, ensure_ascii=False))}
+
+
+def still_waiting(old, docs, read, doc_states):
+    """True when a relationship waiting for a document change (`wait` in its store record) has
+    nothing new: none of its docs changed in this run or still waits for anchors (a new anchor
+    can give a mapping), every file it involves has the same content, and its anchors are the
+    ones it was left with."""
+    wait = (old or {}).get("wait")
+    if not wait or read is None or files_of(old) & set(docs):
+        return False
+    if any((doc_states.get(f) or {}).get("anchoring") == "pending" for f in files_of(old)):
+        return False
+    return wait == waiting_on(old, read)
+
+
 # ---- the graph ------------------------------------------------------------------------------
 
 def links(graph):
@@ -452,11 +480,13 @@ def same_spans(rec, ends):
 
 # ---- before the extraction ------------------------------------------------------------------
 
-def snapshot(graph, docs, store, baseline):
+def snapshot(graph, docs, store, baseline, current=None):
     """The plan: every tracked relationship touching `docs` (changed or deleted) or still
     unverified, with its anchors (the stored ones when they were taken on the same spans,
     else from `baseline`, the files at the graph's commit), and the relationships that the
-    run must leave as they are."""
+    run must leave as they are. An unverified one waiting for a document change, with nothing
+    changed under `current` (the working tree), is not asked about: it goes to "deferred" and
+    stays as it is."""
     docs = set(docs)
     # Docs a run returns to without re-extracting them (evidence or discovery still pending)
     # may change too: their anchors are filled in. Their relationships are not protected.
@@ -464,7 +494,7 @@ def snapshot(graph, docs, store, baseline):
                       if v.get("anchoring") == "pending" or v.get("discovery") == "pending"}
     nodes = {n["id"]: n for n in graph["nodes"]}
     saved = store.get("relationships", {})
-    records, protected = {}, {}
+    records, protected, deferred = {}, {}, {}
     for key, (kind, item) in tracked(graph).items():
         ends = ends_of(kind, item, nodes)
         old = saved.get(key)
@@ -472,6 +502,11 @@ def snapshot(graph, docs, store, baseline):
         retry = (prior or {}).get("status") == "unverified"
         files = {n.get("source_file") for n in ends.values()} | {item.get("source_file")}
         if not (files & docs or retry):
+            continue
+        if retry and (prior or {}).get("basis") == "restored-endpoint" and still_waiting(old, docs, current,
+                                                                                        store.get("docs", {})):
+            deferred[key] = sorted({n.get("source_file") for n in ends.values()
+                                    if (n.get("_reconcile") or {}).get("basis") == "restored-endpoint"} - {None})
             continue
         if old and (retry or same_spans(old, ends)):
             rec = {"kind": kind, "item": {k: v for k, v in item.items() if k != "_reconcile"},
@@ -489,7 +524,7 @@ def snapshot(graph, docs, store, baseline):
         files = {nodes[m].get("source_file") for m in h.get("nodes", []) if m in nodes}
         if f"hyperedge:{h['id']}" not in records and not files & waiting:
             protected[f"hyperedge:{h['id']}"] = json.dumps(sorted(h.get("nodes", [])))
-    return {"records": records, "protected": protected, "docs": sorted(docs)}
+    return {"records": records, "protected": protected, "docs": sorted(docs), "deferred": deferred}
 
 
 # ---- after the extraction -------------------------------------------------------------------
@@ -531,6 +566,7 @@ class _Run:
         self.proposals = {}          # (file, old id) -> the model's verified mappings, or None
         self.merges = {}             # restored node id -> the node a mapping now stands for
         self.outcomes = []           # (key, status before, status after) of every settled one
+        self.unanswered = 0          # questions the model could not answer (unavailable, failed, refused)
 
     def resolve(self, node, anchor, prefer=None):
         """(state, new id or None, new segments or None, how it was mapped) for one endpoint
@@ -607,6 +643,7 @@ class _Run:
                         "old_text": anchor_text(anchor), "new_text": self.text_at(path, where)},
                 "candidates": [{"id": n["id"], "label": n.get("label"), "text": self.node_text(n)} for n in cands]})
         except Exception:      # no model, or it failed: the endpoint stays unmapped
+            self.unanswered += 1
             return None
         offered, stored, ok = {n["id"] for n in cands}, norm(anchor_text(anchor)), []
         for p in answer if isinstance(answer, list) else []:
@@ -753,6 +790,7 @@ class _Run:
         try:
             answer = self.model.verify(request)
         except Exception:      # any failure of the model leaves the relationship unverified
+            self.unanswered += 1
             return None
         sides = request["members"] if request.get("kind") == "hyperedge" else \
             [request.get("source") or {}, request.get("target") or {}, request.get("evidence") or {}]
@@ -795,6 +833,7 @@ class _Run:
 
     def settle_edge(self, key, rec):
         item, anchors = rec["item"], rec["anchors"]
+        before = self.unanswered
         ev = anchors.get("evidence")
         ev_state, ev_where = locate(ev, self.read(ev["file"])) if ev else ("intact", None)
         ends = {}
@@ -856,7 +895,8 @@ class _Run:
         self.added.append(k)
         if status == "unverified":
             self.keep_old_anchors(k, "edge", e, {"source": anchors.get("source"), "target": anchors.get("target"),
-                                                  "evidence": anchors.get("evidence")})
+                                                  "evidence": anchors.get("evidence")},
+                                  basis, self.answered(rec["nodes"].values(), before))
             culprits = {rec["nodes"][r].get("source_file") for r, end in ends.items()
                         if end[0] not in FIRM or self.is_restored(new[r])}
             self.stale(rec, culprits | ({ev["file"]} if ev and ev_state not in FIRM else set()))
@@ -866,6 +906,7 @@ class _Run:
 
     def settle_hyperedge(self, key, rec):
         item, anchors = rec["item"], rec["anchors"]
+        before = self.unanswered
         owner = item.get("source_file")
         if owner in self.deleted or self.read(owner) is None:
             self.res.removed.append((key, "its own doc is deleted"))
@@ -918,17 +959,30 @@ class _Run:
         self.added.append(k)
         self.outcomes.append((key, (rec.get("prior") or {}).get("status"), status))
         if status == "unverified":
-            self.keep_old_anchors(k, "hyperedge", h, {nid: anchors.get(m) for (m, _, _), nid in zip(states, members)})
+            self.keep_old_anchors(k, "hyperedge", h, {nid: anchors.get(m) for (m, _, _), nid in zip(states, members)},
+                                  basis, self.answered(rec["nodes"].values(), before))
             self.stale(rec, {rec["nodes"][m].get("source_file") for (m, s, _), nid in zip(states, members)
                              if s not in FIRM or self.is_restored(nid)})
             self.res.unverified.append((k, basis))
         else:
             self.res.confirmed.append((k, basis))
 
-    def keep_old_anchors(self, key, kind, item, anchors):
-        """An unverified relationship is checked again later against its old evidence."""
-        self.store_records[key] = {"kind": kind, "item": {k: v for k, v in item.items() if k != "_reconcile"},
-                                   "nodes": ends_of(kind, item, self.nodes), "anchors": anchors}
+    def keep_old_anchors(self, key, kind, item, anchors, basis=None, answered=False):
+        """An unverified relationship is checked again later against its old evidence; one with
+        a restored endpoint whose questions were all answered, only once something it rests on
+        changed (`wait`, see still_waiting). A question the model could not answer is asked again."""
+        rec = {"kind": kind, "item": {k: v for k, v in item.items() if k != "_reconcile"},
+               "nodes": ends_of(kind, item, self.nodes), "anchors": anchors}
+        if basis == "restored-endpoint" and answered:
+            rec["wait"] = waiting_on(rec, self.read)
+        self.store_records[key] = rec
+
+    def answered(self, ends, before):
+        """No question about a relationship went unanswered: none since `before` (the count when
+        it was settled), and none for its ends earlier in this run (a cached failed mapping)."""
+        return self.unanswered == before and not any(
+            (n.get("source_file"), n["id"]) in self.proposals and self.proposals[(n.get("source_file"), n["id"])] is None
+            for n in ends)
 
     def stale(self, rec, culprits=()):
         """Lists the docs to look at again: those whose evidence did not hold (`culprits`),
@@ -1114,6 +1168,11 @@ def run(out, plan, store, *, extracted, deleted, unsynced=(), model=None, read=N
     work = _Run(graph, extracted, deleted, read, model, commit, res)
     touched = work.extracted | work.deleted
     active = {k: r for k, r in plan["records"].items() if files_of(r) & touched or r.get("retry")}
+    # Waiting for a document change: not asked about, left as they are, and still reported.
+    for key, waiting_docs in sorted(plan.get("deferred", {}).items()):
+        res.deferred.append(key)
+        for d in waiting_docs:
+            res.wait(d, "unverified relationships, waiting for a document change")
     before = dangling(graph)
     docs = store.setdefault("docs", {})
     for d in sorted(work.deleted):

@@ -247,7 +247,7 @@ def update(model=None):
     graph = json.loads((OUT / "graph.json").read_text(encoding="utf-8"))
     store = reconcile.load_store(OUT)
     baseline = reconcile.git_reader(graph.get("built_at_commit"))
-    plan = reconcile.snapshot(graph, changed, store, baseline)
+    plan = reconcile.snapshot(graph, changed, store, baseline, current=reconcile.file_reader())
     deleted = [d for d in changed if not Path(d).exists()]
 
     # Code, and the nodes of deleted files, by AST; no LLM.

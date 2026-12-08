@@ -216,6 +216,9 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 156. D115 A/B (his request 2026-12-08, class R1): a cloud session without a repository repairs
+     itself: start's context gives add_repo, clone, register_repo_root, start again; `prompt` puts
+     the same steps first in a child or scheduled session's prompt
  155. D114 b (his answer 2026-12-08, class R1): a session without the state repo's knowledge starts
      with a loud warning (Georgian systemMessage + a STATE REPO line in Claude's context), never blocked.
  154. D114 c (his request 2026-12-08, class R1): one hook copy per session: where the project is this

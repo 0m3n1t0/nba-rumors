@@ -682,5 +682,44 @@ class TestStartWarnsWithoutTheStateRepo(unittest.TestCase):
         self.assertIn("THE STATE REPO IS NOT LOADED", ctx["additionalContext"])
 
 
+class TestSelfRepairWithoutARepository(unittest.TestCase):
+    """156. D115 A/B (his request 2026-12-08): in a cloud session whose start could not pull the
+    state repo, Claude's context carries the self-repair steps (add_repo, clone, register_repo_root,
+    start again) for that repo only; outside the cloud it does not; `prompt` gives the same steps
+    for both repositories, first in a child or scheduled session's prompt."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import session_hooks
+        self.sh = session_hooks
+
+    def ctx(self, remote):
+        with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": remote}):
+            return json.loads(self.sh.start_report(["g"], ["n"], False))["hookSpecificOutput"]["additionalContext"]
+
+    def test_cloud_start_without_the_state_repo_repairs_it(self):
+        ctx = self.ctx("true")
+        self.assertIn("SELF-REPAIR FIRST", ctx)
+        self.assertIn("add_repo", ctx)
+        self.assertIn("register_repo_root", ctx)
+        self.assertIn("(0m3n1t0/nba-rumors-state)", ctx)
+        self.assertIn("session_hooks.py start --project", ctx)
+
+    def test_no_repair_steps_outside_the_cloud(self):
+        self.assertNotIn("SELF-REPAIR", self.ctx(""))
+
+    def test_pulled_start_has_no_repair_steps(self):
+        with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "true"}):
+            self.assertNotIn("SELF-REPAIR", self.sh.start_report(["g"], [], True))
+
+    def test_prompt_names_both_repositories(self):
+        out = subprocess.run([sys.executable, str(ROOT / "scripts" / "session_hooks.py"), "prompt"],
+                             capture_output=True, text=True, encoding="utf-8",
+                             env={**os.environ, "CLAUDE_PROJECT_DIR": str(ROOT)})
+        self.assertEqual(out.returncode, 0)
+        self.assertIn("0m3n1t0/nba-rumors, 0m3n1t0/nba-rumors-state", out.stdout)
+        self.assertIn("start --project", out.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

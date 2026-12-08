@@ -12,6 +12,9 @@
   Each hook runs once per session (D114 c: `--project` marks this repository's copy; the user-settings
   copy a cloud setup script adds steps aside where the project is this repository), logs one line
   to <tempdir>/nba-rumors-hooks.log, and `start` warns loudly when the state repo is missing (D114 b).
+  prompt (by hand, D115 B) prints the self-repair lines that go first in a child or scheduled
+         session's prompt; `start` gives the same steps to Claude in a cloud session without the state
+         repo (D115 A).
   end    SessionEnd: deletes the private working copy (project_knowledge.py clean), unless a
          change in it is not written back yet.
 
@@ -131,7 +134,36 @@ STATE_MISSING = ("THE STATE REPO IS NOT LOADED: the owner's permanent rules (nba
                  "Tell the owner at once, in Georgian.")
 STATE_MISSING_KA = ("გაფრთხილება: პირადი რეპოზიტორია nba-rumors-state ამ სესიაში არ ჩაიტვირთა. არ მოქმედებს: "
                     "მუდმივი წესები (CLAUDE.md), pre-push ტესტების ჰუკი და ქართული ენის Stop ჰუკი. "
-                    "სრული მუშაობისთვის სესია გახსენი nba-rumors გარემოში, ორივე რეპოზიტორიით.")
+                    "Claude-ს ღრუბლოვან სესიაში ის თავად უნდა დაამატოს (add_repo) და ინიციალიზაცია თავიდან გაუშვას.")
+
+OWNER = "0m3n1t0"
+REPOS = ("nba-rumors", "nba-rumors-state")
+
+
+def self_repair(missing, start_cmd):
+    """D115 A/B (his request 2026-12-08): the steps Claude takes by itself, before any project work,
+    when a repository is missing from a cloud session: attach it, clone it, register it, then run
+    the session start again. The same text for a session whose start found the state repo missing
+    (A) and as the first lines of every child or scheduled session's prompt (B: `prompt`)."""
+    steps = [f"SELF-REPAIR FIRST, before any project work and without asking the owner: "
+             f"for each missing repository ({', '.join(f'{OWNER}/{r}' for r in missing)}): "
+             f"call mcp__claude-code-remote__add_repo (owner \"{OWNER}\", that repo, access \"push\"), "
+             f"run the clone command its result gives into /home/user/<repo> (skip when that folder is "
+             f"already a checkout of it), then call mcp__claude-code-remote__register_repo_root with that "
+             f"directory. Then run: {start_cmd}",
+             "Done when that start prints \"Session start:\" with \"pulled 0m3n1t0/nba-rumors-state\". "
+             "If add_repo is refused or asks for a confirmation, stop and tell the owner in Georgian the "
+             "exact reason the tool gave and what he must allow; never guess it."]
+    return "\n".join(steps)
+
+
+def prompt():
+    """B: the lines to put first in a child session's or a scheduled task's prompt."""
+    print("Cloud session bootstrap (NBA Rumors). If /home/user/nba-rumors or /home/user/nba-rumors-state "
+          "is not a checkout here, " + self_repair(REPOS, "python /home/user/nba-rumors/scripts/session_hooks.py "
+                                                         "start --project") +
+          "\nIf both are present but the SessionStart line did not say \"pulled 0m3n1t0/nba-rumors-state\", "
+          "run that start command once.")
 
 
 def start_report(done, notes, pulled):
@@ -144,7 +176,10 @@ def start_report(done, notes, pulled):
         return text
     return json.dumps({"systemMessage": STATE_MISSING_KA,
                        "hookSpecificOutput": {"hookEventName": "SessionStart",
-                                              "additionalContext": text + "\nWARNING: " + STATE_MISSING}},
+                                              "additionalContext": text + "\nWARNING: " + STATE_MISSING
+                                              + ("\n" + self_repair(("nba-rumors-state",),
+                                                                    f"python {ROOT / 'scripts' / 'session_hooks.py'} "
+                                                                    "start --project") if cloud() else "")}},
                       ensure_ascii=False)
 
 
@@ -230,6 +265,9 @@ def log(event, what):
 
 if __name__ == "__main__":
     event = sys.argv[1]
+    if event == "prompt":                   # D115 B: printed by hand, not a hook
+        prompt()
+        sys.exit(0)
     if project_copy_runs():
         log(event, "skipped: the project copy runs")
         sys.exit(0)

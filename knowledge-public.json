@@ -1,5 +1,5 @@
 {
- "git_head": "44bafacc405147980427f3fea5fe6c164571e37e",
+ "git_head": "374871580d9c334d9bea470493d78841dcc3571c",
  "records": {
   "public:commit:0121bc7": {
    "date": "2026-11-10",
@@ -1684,6 +1684,32 @@
    "tier": "public",
    "title": "Update collect.yml"
   },
+  "public:commit:3748715": {
+   "date": "2026-12-08",
+   "files": [
+    "tests/clean_env.py",
+    "tests/test_regressions.py"
+   ],
+   "id": "public:commit:3748715",
+   "key": "3748715",
+   "kind": "commit",
+   "refs": {
+    "classes": [
+     "R1"
+    ],
+    "commits": [],
+    "decisions": [],
+    "tests": [
+     152
+    ]
+   },
+   "source": {
+    "commit": "374871580d9c334d9bea470493d78841dcc3571c",
+    "repo": "nba-rumors"
+   },
+   "tier": "public",
+   "title": "Tests: no test calls a model (class R1, regression test 152)"
+  },
   "public:commit:384bf11": {
    "date": "2026-11-09",
    "files": [
@@ -2001,6 +2027,32 @@
    },
    "tier": "public",
    "title": "Add files via upload"
+  },
+  "public:commit:43af694": {
+   "date": "2026-12-08",
+   "files": [
+    ".claude/settings.json",
+    ".githooks/pre-commit",
+    "CLAUDE.md",
+    "scripts/project_knowledge.py",
+    "scripts/session_hooks.py",
+    "tests/test_project_knowledge.py"
+   ],
+   "id": "public:commit:43af694",
+   "key": "43af694",
+   "kind": "commit",
+   "refs": {
+    "classes": [],
+    "commits": [],
+    "decisions": [],
+    "tests": []
+   },
+   "source": {
+    "commit": "43af69417576aec2299608b539a87b9e0d2d4963",
+    "repo": "nba-rumors"
+   },
+   "tier": "public",
+   "title": "Cloud sessions: session hooks; Project Knowledge writeback to the state repo; temporary private copy"
   },
   "public:commit:43e5a79": {
    "date": "2026-11-05",
@@ -9848,8 +9900,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     488,
-     490
+     492,
+     494
     ],
     "repo": "nba-rumors",
     "sha256": "3e93f697bbbfd8d92a2fd24d9b671cbe127458c97412f8df1985ff0f3f7054cd"
@@ -9873,8 +9925,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     486,
-     487
+     490,
+     491
     ],
     "repo": "nba-rumors",
     "sha256": "657a7f83b682afd914ae0f2441ca4365a214d67290dbdac0cf1ce06344b07bef"
@@ -9921,8 +9973,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     483,
-     485
+     487,
+     489
     ],
     "repo": "nba-rumors",
     "sha256": "c64942f014782999a1a213868e8dd909162024a20faf1ecb549aed8d3945ec5e"
@@ -9947,8 +9999,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     480,
-     482
+     484,
+     486
     ],
     "repo": "nba-rumors",
     "sha256": "ea14de7bd4e6a814c63a58409987f29871ffc7c1b7e7df05bf635365401c2195"
@@ -9972,8 +10024,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     476,
-     479
+     480,
+     483
     ],
     "repo": "nba-rumors",
     "sha256": "91a05f830e21de63febd27e317d80eaf01a1c9bc209be7a45749b125560a6e28"
@@ -9998,8 +10050,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     471,
-     475
+     475,
+     479
     ],
     "repo": "nba-rumors",
     "sha256": "720e4e5c3ce5108beba966bc0ae149d04c456d8ce2144fac6486dd5a18ca03b8"
@@ -10023,8 +10075,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     468,
-     470
+     472,
+     474
     ],
     "repo": "nba-rumors",
     "sha256": "82087508bbf93ece1969bbfbe71bdffc31bdc7f0ab8f237daa2a0d0c37cb268e"
@@ -10048,8 +10100,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     465,
-     467
+     469,
+     471
     ],
     "repo": "nba-rumors",
     "sha256": "bafc38f45936b71f4603a19cbd408b97dc68c5a7f92d5a3ba23aca1f217ae1b1"
@@ -10073,8 +10125,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     461,
-     464
+     465,
+     468
     ],
     "repo": "nba-rumors",
     "sha256": "80d4c5ba0ed4cf144e1d4836471aadc908c01f5858ad1275eb9aa7afc5fc8ecf"
@@ -10098,8 +10150,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     458,
-     460
+     462,
+     464
     ],
     "repo": "nba-rumors",
     "sha256": "44780d7f4881f6438b300f753031b2f875a44a2980d86d977dfcb1579ed5c54a"
@@ -10123,8 +10175,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     455,
-     457
+     459,
+     461
     ],
     "repo": "nba-rumors",
     "sha256": "cec1758af04b34ca234788bd8157b6110340dde1c1cb1b1d4c17114bf83671f6"
@@ -10148,8 +10200,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     452,
-     454
+     456,
+     458
     ],
     "repo": "nba-rumors",
     "sha256": "2f4eef8910ddc0956f71ec5bb5f46200f154f0cdd1534adbca1993909ab560f1"
@@ -10198,8 +10250,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     446,
-     451
+     450,
+     455
     ],
     "repo": "nba-rumors",
     "sha256": "cc15d332ed55d0cd2524e6268b419d77579564f536b4a1969129bdfa7f5c6428"
@@ -10223,8 +10275,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     442,
-     445
+     446,
+     449
     ],
     "repo": "nba-rumors",
     "sha256": "64563dd8ace3c45a0b03fdeae80f24c5412bbf3397a7ec7eb6c933e412d8d3e4"
@@ -10250,8 +10302,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     437,
-     441
+     441,
+     445
     ],
     "repo": "nba-rumors",
     "sha256": "045d057c2dfd1387badbf0e28d0eb02ca0fb55e1115c953dccd6ae3008c11c1e"
@@ -10277,8 +10329,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     431,
-     436
+     435,
+     440
     ],
     "repo": "nba-rumors",
     "sha256": "1aecc1ff8741aa9a9117611bfa66caa5260ebe833d198140052de670dd45ccc4"
@@ -10308,8 +10360,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     424,
-     430
+     428,
+     434
     ],
     "repo": "nba-rumors",
     "sha256": "6e2e782850429ea0bc96bd198bc645e094f0aab461ca963c2abd3d00c74f769d"
@@ -10338,8 +10390,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     415,
-     423
+     419,
+     427
     ],
     "repo": "nba-rumors",
     "sha256": "ecc4248b070923c39f9ac44365f63aeb47e23a9fae15edd3fa7e1f9d00680cfc"
@@ -10363,8 +10415,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     410,
-     414
+     414,
+     418
     ],
     "repo": "nba-rumors",
     "sha256": "324be0224319898c9d2254f5190cb6c397915542d5d9208058f98f6b12756117"
@@ -10393,8 +10445,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     396,
-     409
+     400,
+     413
     ],
     "repo": "nba-rumors",
     "sha256": "a8486daa54c2ea469383beaa0642367e38d7f8b2b87826928819741d29c433ea"
@@ -10423,8 +10475,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     390,
-     395
+     394,
+     399
     ],
     "repo": "nba-rumors",
     "sha256": "c82f2059121c92379b56f24349da17122df9388a8b2198fc2c0e16f122052d1a"
@@ -10454,8 +10506,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     380,
-     389
+     384,
+     393
     ],
     "repo": "nba-rumors",
     "sha256": "fd0a74b6606b236e26b548da8d9c6bb02130009fd2ced139ad64bef75fb64a32"
@@ -10504,8 +10556,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     370,
-     379
+     374,
+     383
     ],
     "repo": "nba-rumors",
     "sha256": "680e837b261c20b00b8c9c167cfd9ec776262cdf377476d46caf44ec5e0294aa"
@@ -10532,8 +10584,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     364,
-     369
+     368,
+     373
     ],
     "repo": "nba-rumors",
     "sha256": "601a5aac8a69148c82aa3d3209a42f532aa0f7450ecea73a911733c6a4f37595"
@@ -10561,8 +10613,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     354,
-     363
+     358,
+     367
     ],
     "repo": "nba-rumors",
     "sha256": "92d9e5d9dbee7f256828db4781953ad41de3fa3f8e63734085eaf5992ad7a1f5"
@@ -10590,8 +10642,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     343,
-     353
+     347,
+     357
     ],
     "repo": "nba-rumors",
     "sha256": "66b905d646192b879bd0df306cee61c4b4f3028a9a51780a1401bc0bc5fd9441"
@@ -10615,8 +10667,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     337,
-     342
+     341,
+     346
     ],
     "repo": "nba-rumors",
     "sha256": "088ef34bf2be9167cc91c242c408080b344a38733e6e12e59326d4725c475147"
@@ -10644,8 +10696,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     326,
-     336
+     330,
+     340
     ],
     "repo": "nba-rumors",
     "sha256": "79c6543390c063d5f7874d45a04907a0a96c4beb07ae6a90b2b44f9a24a6e3ee"
@@ -10674,8 +10726,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     314,
-     325
+     318,
+     329
     ],
     "repo": "nba-rumors",
     "sha256": "c148602eecd163e4191e9a0cce0b63be16c82d49f1e75ff6dd49dd76e6b5a181"
@@ -10712,8 +10764,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     307,
-     313
+     311,
+     317
     ],
     "repo": "nba-rumors",
     "sha256": "da2230a50772160c0dd1a5528317838df2862c5e80e5690d6ee027e7c637c161"
@@ -10741,8 +10793,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     300,
-     306
+     304,
+     310
     ],
     "repo": "nba-rumors",
     "sha256": "82ae75ed7a5bab133fec54e45356103e0374ed265a77d86f13bcf8c800ddf953"
@@ -10772,8 +10824,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     295,
-     299
+     299,
+     303
     ],
     "repo": "nba-rumors",
     "sha256": "dcc3c2b386c4a4386d5b9bd60d08a429238c36ea428425ed6480349f8f9f3574"
@@ -10825,8 +10877,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     288,
-     294
+     292,
+     298
     ],
     "repo": "nba-rumors",
     "sha256": "8b35ade740268c417112673f228fb1e11b041cf3500aebc71c20859dd4c3af05"
@@ -10854,8 +10906,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     280,
-     287
+     284,
+     291
     ],
     "repo": "nba-rumors",
     "sha256": "084fc08189f90afc47dc27ab8758302e0edd1991ece94f6ecad8fbb8c063d4dc"
@@ -10881,8 +10933,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     276,
-     279
+     280,
+     283
     ],
     "repo": "nba-rumors",
     "sha256": "cdf004cb620be4b3238150219fe10cf8bb64643aa8d6c7efe1110a33b0dfde74"
@@ -10908,8 +10960,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     268,
-     275
+     272,
+     279
     ],
     "repo": "nba-rumors",
     "sha256": "cc6a13b486789639eafaf66843737611078208b82ee017cab11f2c1b91a6c72c"
@@ -10935,8 +10987,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     263,
-     267
+     267,
+     271
     ],
     "repo": "nba-rumors",
     "sha256": "eb760d9b50fa282add906cd79b27b74236b47a45e3ac892af4dad8f39dadca1f"
@@ -10963,8 +11015,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     258,
-     262
+     262,
+     266
     ],
     "repo": "nba-rumors",
     "sha256": "05de8de61274be30388809d0b8c10fdd7589a2893cbf011fdbf70fe2c07e22eb"
@@ -10988,8 +11040,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     254,
-     257
+     258,
+     261
     ],
     "repo": "nba-rumors",
     "sha256": "17b23a7a11b7d71e2cdecd192fdc472aa66531179315a26d099cae932a962f41"
@@ -11015,8 +11067,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     239,
-     253
+     243,
+     257
     ],
     "repo": "nba-rumors",
     "sha256": "5a298093eb8350abb60d3c0db5ae489b9f0b569c9c98d2387d8c5268821fa37a"
@@ -11043,8 +11095,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     230,
-     238
+     234,
+     242
     ],
     "repo": "nba-rumors",
     "sha256": "7b3987002a479e1ae831c35ff8872cc1bd1a299d27d9c954d873192f79d1c59a"
@@ -11070,8 +11122,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     228,
-     229
+     232,
+     233
     ],
     "repo": "nba-rumors",
     "sha256": "9413726d3ae954027f0d78b91fc9433dc33dfa926b504894732fccb26cdff779"
@@ -11122,8 +11174,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     223,
-     227
+     227,
+     231
     ],
     "repo": "nba-rumors",
     "sha256": "45fc0cc9c6b0dd7141a482cbacb961ea0effbbb9cebe3e31cadb31ca4ad4e0fd"
@@ -11147,14 +11199,39 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     219,
-     222
+     223,
+     226
     ],
     "repo": "nba-rumors",
     "sha256": "a83858720835d8499a669c5a354f388cffb2db83585f8199dc3cd56e00e4fbf7"
    },
    "tier": "public",
    "title": "151. D108 (real run 46621996815: Vanessa Bryant was never searched though Commons has her photos;"
+  },
+  "public:regression:list:152": {
+   "date": "2026-12-08",
+   "id": "public:regression:list:152",
+   "key": "list:152",
+   "kind": "regression",
+   "refs": {
+    "classes": [
+     "R1"
+    ],
+    "commits": [],
+    "decisions": [],
+    "tests": []
+   },
+   "source": {
+    "file": "tests/test_regressions.py",
+    "lines": [
+     219,
+     222
+    ],
+    "repo": "nba-rumors",
+    "sha256": "20184b8c90f981e2ed3940d5b51015da5702d7ddc97ce9d0a0088d3577473e50"
+   },
+   "tier": "public",
+   "title": "152. Class R1 (his answer 2026-12-08): no test calls a model. In a Claude Code on the web session"
   },
   "public:regression:list:16": {
    "date": null,
@@ -13333,8 +13410,8 @@
   },
   "public:regression:test:1": {
    "code_lines": [
-    553,
-    719
+    557,
+    723
    ],
    "date": null,
    "id": "public:regression:test:1",
@@ -13349,8 +13426,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     553,
-     554
+     557,
+     558
     ],
     "repo": "nba-rumors",
     "sha256": "8db38a6f8dd117c54b9c04b7b6e466ad641f9a792e91c3a74ff4033872369c66"
@@ -13361,8 +13438,8 @@
   },
   "public:regression:test:10": {
    "code_lines": [
-    1025,
-    1075
+    1029,
+    1079
    ],
    "date": null,
    "id": "public:regression:test:10",
@@ -13377,8 +13454,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     1025,
-     1026
+     1029,
+     1030
     ],
     "repo": "nba-rumors",
     "sha256": "9903f0959ec974c9c5dcf03d6a3953c6c1fbcab9eef416c095fbf53db45444c3"
@@ -13389,8 +13466,8 @@
   },
   "public:regression:test:100": {
    "code_lines": [
-    5416,
-    5458
+    5437,
+    5479
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:100",
@@ -13407,8 +13484,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5416,
-     5417
+     5437,
+     5438
     ],
     "repo": "nba-rumors",
     "sha256": "bda92f377dd1b357b78a10d0c0b4d1059399ce91c949fc6f8e5fe4057ec4052c"
@@ -13419,8 +13496,8 @@
   },
   "public:regression:test:101": {
    "code_lines": [
-    5459,
-    5483
+    5480,
+    5504
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:101",
@@ -13435,8 +13512,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5459,
-     5460
+     5480,
+     5481
     ],
     "repo": "nba-rumors",
     "sha256": "0dcdc804fbbed6633cffaeeeaae9ad36556dc37ff418ca77d6977bf284a518af"
@@ -13447,8 +13524,8 @@
   },
   "public:regression:test:102": {
    "code_lines": [
-    5484,
-    5521
+    5505,
+    5542
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:102",
@@ -13465,8 +13542,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5484,
-     5485
+     5505,
+     5506
     ],
     "repo": "nba-rumors",
     "sha256": "07d24eedbcfbd4d13bfe5200edd3ffc89f01e9511b8ad76ed75ca6e0cf053850"
@@ -13477,8 +13554,8 @@
   },
   "public:regression:test:103": {
    "code_lines": [
-    5522,
-    5593
+    5543,
+    5614
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:103",
@@ -13495,8 +13572,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5522,
-     5523
+     5543,
+     5544
     ],
     "repo": "nba-rumors",
     "sha256": "f9a75bf5e6d02bafbf79cad5c73fb0aa49de69aa86163934c958a87fbaea06f3"
@@ -13507,8 +13584,8 @@
   },
   "public:regression:test:104": {
    "code_lines": [
-    5594,
-    5711
+    5615,
+    5732
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:104",
@@ -13523,8 +13600,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5594,
-     5595
+     5615,
+     5616
     ],
     "repo": "nba-rumors",
     "sha256": "c4e5c80b43e05ed82b1b878be154bdc9df9502eb7159bdb3206845db4adee05f"
@@ -13535,8 +13612,8 @@
   },
   "public:regression:test:105": {
    "code_lines": [
-    5779,
-    5916
+    5800,
+    5937
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:105",
@@ -13553,8 +13630,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5779,
-     5780
+     5800,
+     5801
     ],
     "repo": "nba-rumors",
     "sha256": "8263808fc0112b1cd298e11195ab87edd442615633b216f1e6fc0bac2e09c4ef"
@@ -13565,8 +13642,8 @@
   },
   "public:regression:test:106": {
    "code_lines": [
-    5950,
-    6047
+    5971,
+    6068
    ],
    "date": "2026-11-18",
    "id": "public:regression:test:106",
@@ -13583,8 +13660,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5950,
-     5951
+     5971,
+     5972
     ],
     "repo": "nba-rumors",
     "sha256": "1bad14fb9b801e77d2f6b09c279118bfe9528dc5cd68c3054309d86b4fa327ad"
@@ -13595,8 +13672,8 @@
   },
   "public:regression:test:107": {
    "code_lines": [
-    6048,
-    6134
+    6069,
+    6155
    ],
    "date": "2026-11-18",
    "id": "public:regression:test:107",
@@ -13613,8 +13690,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6048,
-     6049
+     6069,
+     6070
     ],
     "repo": "nba-rumors",
     "sha256": "56460991d46cc48b15f6af9604870c1d8458760cac23a2e81fe19f79683a5292"
@@ -13625,8 +13702,8 @@
   },
   "public:regression:test:108": {
    "code_lines": [
-    6135,
-    6165
+    6156,
+    6186
    ],
    "date": "2026-11-18",
    "id": "public:regression:test:108",
@@ -13644,8 +13721,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6135,
-     6136
+     6156,
+     6157
     ],
     "repo": "nba-rumors",
     "sha256": "be71f18e6a939835e3a45dfad65d075aeb3d49b51bb39e328988ebfbb97ff7f0"
@@ -13656,8 +13733,8 @@
   },
   "public:regression:test:109": {
    "code_lines": [
-    6166,
-    6229
+    6187,
+    6250
    ],
    "date": "2026-11-18",
    "id": "public:regression:test:109",
@@ -13674,8 +13751,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6166,
-     6167
+     6187,
+     6188
     ],
     "repo": "nba-rumors",
     "sha256": "7274e938faf2763c8ff6da3d67997fbdb813c3b02970b834dd15282a45ddd836"
@@ -13686,8 +13763,8 @@
   },
   "public:regression:test:11": {
    "code_lines": [
-    1076,
-    1114
+    1080,
+    1118
    ],
    "date": null,
    "id": "public:regression:test:11",
@@ -13702,8 +13779,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     1076,
-     1077
+     1080,
+     1081
     ],
     "repo": "nba-rumors",
     "sha256": "5abdcbdcb393826cbd0e29aefddfa195001580e2017168b03450ad6cf5d20b92"
@@ -13714,8 +13791,8 @@
   },
   "public:regression:test:110": {
    "code_lines": [
-    6230,
-    6298
+    6251,
+    6319
    ],
    "date": "2026-11-18",
    "id": "public:regression:test:110",
@@ -13732,8 +13809,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6230,
-     6231
+     6251,
+     6252
     ],
     "repo": "nba-rumors",
     "sha256": "b7630eb4a844f9ef04580bd3d6ca5c6cb76c28f940624ef16539929924cea684"
@@ -13744,8 +13821,8 @@
   },
   "public:regression:test:111": {
    "code_lines": [
-    6299,
-    6362
+    6320,
+    6383
    ],
    "date": "2026-11-18",
    "id": "public:regression:test:111",
@@ -13760,8 +13837,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6299,
-     6300
+     6320,
+     6321
     ],
     "repo": "nba-rumors",
     "sha256": "3134d6766e6d6ddc566453c2e6352e3021b7e553d1289d8e5cb91e7304917f82"
@@ -13772,8 +13849,8 @@
   },
   "public:regression:test:112": {
    "code_lines": [
-    6363,
-    6491
+    6384,
+    6512
    ],
    "date": "2026-11-18",
    "id": "public:regression:test:112",
@@ -13790,8 +13867,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6363,
-     6364
+     6384,
+     6385
     ],
     "repo": "nba-rumors",
     "sha256": "d70ea374b840252ae359c1c187c09f6b6e3999be97ebc587ab08c1e68c65f945"
@@ -13802,8 +13879,8 @@
   },
   "public:regression:test:113": {
    "code_lines": [
-    6492,
-    6571
+    6513,
+    6592
    ],
    "date": "2026-11-19",
    "id": "public:regression:test:113",
@@ -13820,8 +13897,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6492,
-     6493
+     6513,
+     6514
     ],
     "repo": "nba-rumors",
     "sha256": "d3a85d74ab3d7fcf630899c1db7ba06638426bf0247ba1520316ade2e2384610"
@@ -13832,8 +13909,8 @@
   },
   "public:regression:test:114": {
    "code_lines": [
-    6572,
-    6629
+    6593,
+    6650
    ],
    "date": "2026-11-19",
    "id": "public:regression:test:114",
@@ -13850,8 +13927,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6572,
-     6573
+     6593,
+     6594
     ],
     "repo": "nba-rumors",
     "sha256": "4f45f91579060d78435139da6de96c8bdc92556eb5f1631919c4c3a8d044aa8a"
@@ -13862,8 +13939,8 @@
   },
   "public:regression:test:115": {
    "code_lines": [
-    6630,
-    6671
+    6651,
+    6692
    ],
    "date": "2026-11-19",
    "id": "public:regression:test:115",
@@ -13880,8 +13957,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6630,
-     6631
+     6651,
+     6652
     ],
     "repo": "nba-rumors",
     "sha256": "0c54c93025b103f3eb486079d232afd1893c77db6407c9b8e6e08314efe1765e"
@@ -13892,8 +13969,8 @@
   },
   "public:regression:test:116": {
    "code_lines": [
-    6672,
-    6769
+    6693,
+    6790
    ],
    "date": "2026-11-19",
    "id": "public:regression:test:116",
@@ -13911,8 +13988,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6672,
-     6673
+     6693,
+     6694
     ],
     "repo": "nba-rumors",
     "sha256": "b814c4430604bf382b684528601a4476b64eca7e269f5cfe2d975010bcd9261a"
@@ -13923,8 +14000,8 @@
   },
   "public:regression:test:117": {
    "code_lines": [
-    6770,
-    6810
+    6791,
+    6831
    ],
    "date": "2026-11-19",
    "id": "public:regression:test:117",
@@ -13941,8 +14018,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6770,
-     6771
+     6791,
+     6792
     ],
     "repo": "nba-rumors",
     "sha256": "d99d0f5a1174ab5b80f35c23d304b795beed7ef2360dd225cf1ed43d1893ed2f"
@@ -13953,8 +14030,8 @@
   },
   "public:regression:test:118": {
    "code_lines": [
-    6811,
-    6851
+    6832,
+    6872
    ],
    "date": "2026-11-19",
    "id": "public:regression:test:118",
@@ -13971,8 +14048,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6811,
-     6812
+     6832,
+     6833
     ],
     "repo": "nba-rumors",
     "sha256": "3ed5e5b107d3115d27b2abb63d4631b06337b1163c10b995fbfe40c3eab34f1f"
@@ -13983,8 +14060,8 @@
   },
   "public:regression:test:119": {
    "code_lines": [
-    6852,
-    6872
+    6873,
+    6893
    ],
    "date": "2026-11-19",
    "id": "public:regression:test:119",
@@ -14001,8 +14078,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6852,
-     6853
+     6873,
+     6874
     ],
     "repo": "nba-rumors",
     "sha256": "b34fb18f3616149acc65e81dfd9f6cf7acaa78d1b2fdf64f0f7ffb1729a084d3"
@@ -14013,8 +14090,8 @@
   },
   "public:regression:test:12": {
    "code_lines": [
-    1115,
-    1207
+    1119,
+    1211
    ],
    "date": null,
    "id": "public:regression:test:12",
@@ -14029,8 +14106,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     1115,
-     1116
+     1119,
+     1120
     ],
     "repo": "nba-rumors",
     "sha256": "20c7fd452368d49413a1fbb4b5fd38b3d352ee10362ee90d8ef9b075e2ec3a2a"
@@ -14041,8 +14118,8 @@
   },
   "public:regression:test:120": {
    "code_lines": [
-    6873,
-    6915
+    6894,
+    6936
    ],
    "date": "2026-11-19",
    "id": "public:regression:test:120",
@@ -14061,8 +14138,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6873,
-     6874
+     6894,
+     6895
     ],
     "repo": "nba-rumors",
     "sha256": "55a82d32a47f77b01d423581f515834627c54614b4b686de69a155deb5ba650f"
@@ -14073,8 +14150,8 @@
   },
   "public:regression:test:121": {
    "code_lines": [
-    6916,
-    6996
+    6937,
+    7017
    ],
    "date": "2026-11-19",
    "id": "public:regression:test:121",
@@ -14091,8 +14168,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6916,
-     6917
+     6937,
+     6938
     ],
     "repo": "nba-rumors",
     "sha256": "71f213b6b519cd95a6d9ecfa81b0de2a98e3c85fbe880f0bf7e0dd496a27ba1c"
@@ -14103,8 +14180,8 @@
   },
   "public:regression:test:122": {
    "code_lines": [
-    6997,
-    7027
+    7018,
+    7048
    ],
    "date": "2026-11-24",
    "id": "public:regression:test:122",
@@ -14123,8 +14200,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     6997,
-     6998
+     7018,
+     7019
     ],
     "repo": "nba-rumors",
     "sha256": "7b72777b118573c84d77414334f175ce7b411bfa9f001b9823a24f2ad50b4c32"
@@ -14135,8 +14212,8 @@
   },
   "public:regression:test:123": {
    "code_lines": [
-    7028,
-    7078
+    7049,
+    7099
    ],
    "date": "2026-11-24",
    "id": "public:regression:test:123",
@@ -14155,8 +14232,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     7028,
-     7029
+     7049,
+     7050
     ],
     "repo": "nba-rumors",
     "sha256": "dfb2527c608e766b700e14866fe5eee1d5cf8898b7d2ee1c9c1afca5c645f0ee"
@@ -14167,8 +14244,8 @@
   },
   "public:regression:test:124": {
    "code_lines": [
-    7079,
-    7179
+    7100,
+    7200
    ],
    "date": "2026-11-25",
    "id": "public:regression:test:124",
@@ -14187,8 +14264,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     7079,
-     7080
+     7100,
+     7101
     ],
     "repo": "nba-rumors",
     "sha256": "91689ae58ac2aeb112be52283266ed46fe3ea4a0faa9019d8c695f203426b76c"
@@ -14199,8 +14276,8 @@
   },
   "public:regression:test:125": {
    "code_lines": [
-    7180,
-    7274
+    7201,
+    7295
    ],
    "date": "2026-11-25",
    "id": "public:regression:test:125",
@@ -14219,8 +14296,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     7180,
-     7181
+     7201,
+     7202
     ],
     "repo": "nba-rumors",
     "sha256": "24bd1ef0feb33cfac276fd814698f2e8423a5ff8914f1a5fe4d997bcc8d8c186"
@@ -14231,8 +14308,8 @@
   },
   "public:regression:test:126": {
    "code_lines": [
-    7275,
-    7321
+    7296,
+    7342
    ],
    "date": "2026-11-25",
    "id": "public:regression:test:126",
@@ -14249,8 +14326,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     7275,
-     7276
+     7296,
+     7297
     ],
     "repo": "nba-rumors",
     "sha256": "7b84ecd0284a76bc0c60fbfb5567efc4f3b216e16f150458286b24fabc575226"
@@ -14261,8 +14338,8 @@
   },
   "public:regression:test:127": {
    "code_lines": [
-    7322,
-    7464
+    7343,
+    7485
    ],
    "date": "2026-11-25",
    "id": "public:regression:test:127",
@@ -14283,8 +14360,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     7322,
-     7323
+     7343,
+     7344
     ],
     "repo": "nba-rumors",
     "sha256": "79a69736e51cd23bc2049e8b18e7171e5e19d61830f6e8a362ad55e2545fae36"
@@ -14295,8 +14372,8 @@
   },
   "public:regression:test:128": {
    "code_lines": [
-    7465,
-    7518
+    7486,
+    7539
    ],
    "date": "2026-11-25",
    "id": "public:regression:test:128",
@@ -14313,8 +14390,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     7465,
-     7466
+     7486,
+     7487
     ],
     "repo": "nba-rumors",
     "sha256": "834456c3b9c19d02bf85ebd857606014bb0b51ffed91998f9d06755453e56445"
@@ -14325,8 +14402,8 @@
   },
   "public:regression:test:129": {
    "code_lines": [
-    7519,
-    7651
+    7540,
+    7672
    ],
    "date": "2026-11-25",
    "id": "public:regression:test:129",
@@ -14343,8 +14420,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     7519,
-     7520
+     7540,
+     7541
     ],
     "repo": "nba-rumors",
     "sha256": "9051c06442bcfd7d0961265bd0db2642506025b80865240f050ba7aad4225593"
@@ -14355,8 +14432,8 @@
   },
   "public:regression:test:13": {
    "code_lines": [
-    1208,
-    1287
+    1212,
+    1291
    ],
    "date": null,
    "id": "public:regression:test:13",
@@ -14371,8 +14448,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     1208,
-     1209
+     1212,
+     1213
     ],
     "repo": "nba-rumors",
     "sha256": "4fce4855197cde0335be3f8262f4bb73f71e734f606b1d17b9b1ff187061693b"
@@ -14383,8 +14460,8 @@
   },
   "public:regression:test:130": {
    "code_lines": [
-    7652,
-    7750
+    7673,
+    7771
    ],
    "date": "2026-11-25",
    "id": "public:regression:test:130",
@@ -14401,8 +14478,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     7652,
-     7653
+     7673,
+     7674
     ],
     "repo": "nba-rumors",
     "sha256": "1fd788e1aaa1acf571c333aac6d974a83713916f2d13a96b897f9939a29f8f65"
@@ -14413,8 +14490,8 @@
   },
   "public:regression:test:131": {
    "code_lines": [
-    7751,
-    7820
+    7772,
+    7841
    ],
    "date": "2026-11-25",
    "id": "public:regression:test:131",
@@ -14431,8 +14508,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     7751,
-     7752
+     7772,
+     7773
     ],
     "repo": "nba-rumors",
     "sha256": "446563f73feb8d686b37c3cf2d0374c885c25508456f029827ac8aad41719862"
@@ -14443,8 +14520,8 @@
   },
   "public:regression:test:132": {
    "code_lines": [
-    7821,
-    7901
+    7842,
+    7922
    ],
    "date": "2026-11-25",
    "id": "public:regression:test:132",
@@ -14461,8 +14538,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     7821,
-     7822
+     7842,
+     7843
     ],
     "repo": "nba-rumors",
     "sha256": "13871c1a9ff165acdef8a31d499280932f1c84253d53655e1d6718d77d5d64d5"
@@ -14473,8 +14550,8 @@
   },
   "public:regression:test:133": {
    "code_lines": [
-    7902,
-    7972
+    7923,
+    7993
    ],
    "date": "2026-11-25",
    "id": "public:regression:test:133",
@@ -14491,8 +14568,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     7902,
-     7903
+     7923,
+     7924
     ],
     "repo": "nba-rumors",
     "sha256": "2494f3e9aae002028985fda8511b28ebcfa01242f7e9b7a2b0af614d71a8a515"
@@ -14503,8 +14580,8 @@
   },
   "public:regression:test:135": {
    "code_lines": [
-    7973,
-    8063
+    7994,
+    8084
    ],
    "date": "2026-11-25",
    "id": "public:regression:test:135",
@@ -14521,8 +14598,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     7973,
-     7974
+     7994,
+     7995
     ],
     "repo": "nba-rumors",
     "sha256": "90789c550f24544d19624ba7a21a88ce73236dc8c882e92115259f32703faad5"
@@ -14533,8 +14610,8 @@
   },
   "public:regression:test:136": {
    "code_lines": [
-    8064,
-    8150
+    8085,
+    8171
    ],
    "date": "2026-11-25",
    "id": "public:regression:test:136",
@@ -14551,8 +14628,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8064,
-     8065
+     8085,
+     8086
     ],
     "repo": "nba-rumors",
     "sha256": "7ccebe08234a3fe42bcf758d21c2aa1ace5c789d795b8d6b3b58e89037e37d83"
@@ -14563,8 +14640,8 @@
   },
   "public:regression:test:137": {
    "code_lines": [
-    8151,
-    8173
+    8172,
+    8194
    ],
    "date": null,
    "id": "public:regression:test:137",
@@ -14583,8 +14660,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8151,
-     8152
+     8172,
+     8173
     ],
     "repo": "nba-rumors",
     "sha256": "e93e79ed8b47580a59bc2bb97a2efd056fb101a73f41b3d03f80eb0461bf110f"
@@ -14595,8 +14672,8 @@
   },
   "public:regression:test:138": {
    "code_lines": [
-    8174,
-    8194
+    8195,
+    8215
    ],
    "date": null,
    "id": "public:regression:test:138",
@@ -14616,8 +14693,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8174,
-     8175
+     8195,
+     8196
     ],
     "repo": "nba-rumors",
     "sha256": "87e8c2f8703b1633ff628492695994dcd0c8ebd1dcd12aeb76bdd62c75e72764"
@@ -14628,8 +14705,8 @@
   },
   "public:regression:test:140": {
    "code_lines": [
-    8195,
-    8211
+    8216,
+    8232
    ],
    "date": null,
    "id": "public:regression:test:140",
@@ -14648,8 +14725,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8195,
-     8196
+     8216,
+     8217
     ],
     "repo": "nba-rumors",
     "sha256": "d22b354997cf4f63423c7cbca9be3bb402fff635ef5123c1753be0844a5d78a9"
@@ -14660,8 +14737,8 @@
   },
   "public:regression:test:141": {
    "code_lines": [
-    8212,
-    8256
+    8233,
+    8277
    ],
    "date": null,
    "id": "public:regression:test:141",
@@ -14678,8 +14755,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8212,
-     8213
+     8233,
+     8234
     ],
     "repo": "nba-rumors",
     "sha256": "8fe34ec5c9ece71ca8df27e57845fc8cde05d37cbce2862d34628a246a593296"
@@ -14690,8 +14767,8 @@
   },
   "public:regression:test:142": {
    "code_lines": [
-    8257,
-    8266
+    8278,
+    8287
    ],
    "date": null,
    "id": "public:regression:test:142",
@@ -14708,8 +14785,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8257,
-     8258
+     8278,
+     8279
     ],
     "repo": "nba-rumors",
     "sha256": "f0e44e95e15548a6cf80ed260d52131ed2a867253490a9cdf559b74f1bf963c2"
@@ -14720,8 +14797,8 @@
   },
   "public:regression:test:143": {
    "code_lines": [
-    8267,
-    8325
+    8288,
+    8346
    ],
    "date": null,
    "id": "public:regression:test:143",
@@ -14738,8 +14815,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8267,
-     8268
+     8288,
+     8289
     ],
     "repo": "nba-rumors",
     "sha256": "0f784675fb6b804140b6168d01fdc6d8a52b209e55f65fc018c6558ce7183373"
@@ -14750,8 +14827,8 @@
   },
   "public:regression:test:144": {
    "code_lines": [
-    8326,
-    8349
+    8347,
+    8370
    ],
    "date": null,
    "id": "public:regression:test:144",
@@ -14768,8 +14845,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8326,
-     8327
+     8347,
+     8348
     ],
     "repo": "nba-rumors",
     "sha256": "2d40e5366ee7d07d97ef979e93938bae24bc3c5b0a272cbd67df40f209a74d60"
@@ -14780,8 +14857,8 @@
   },
   "public:regression:test:145": {
    "code_lines": [
-    8350,
-    8380
+    8371,
+    8401
    ],
    "date": null,
    "id": "public:regression:test:145",
@@ -14798,8 +14875,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8350,
-     8351
+     8371,
+     8372
     ],
     "repo": "nba-rumors",
     "sha256": "38adecaac8c6a82c74201451eb416ec90e02461e0ae6ba57ca54b2b946998977"
@@ -14810,8 +14887,8 @@
   },
   "public:regression:test:146": {
    "code_lines": [
-    8381,
-    8444
+    8402,
+    8465
    ],
    "date": null,
    "id": "public:regression:test:146",
@@ -14828,8 +14905,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8381,
-     8382
+     8402,
+     8403
     ],
     "repo": "nba-rumors",
     "sha256": "20337a0681121ea065e099996c79de37bf15302dd78a24cf1cbecdccb53d44de"
@@ -14840,8 +14917,8 @@
   },
   "public:regression:test:147": {
    "code_lines": [
-    8445,
-    8599
+    8466,
+    8620
    ],
    "date": "2026-12-01",
    "id": "public:regression:test:147",
@@ -14858,8 +14935,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8445,
-     8446
+     8466,
+     8467
     ],
     "repo": "nba-rumors",
     "sha256": "1b5f1b71e99701dfbceddc746f9c0c546f475be7617676da8c588fdebcb1f1e2"
@@ -14870,8 +14947,8 @@
   },
   "public:regression:test:148": {
    "code_lines": [
-    8620,
-    8709
+    8641,
+    8730
    ],
    "date": "2026-12-01",
    "id": "public:regression:test:148",
@@ -14888,8 +14965,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8620,
-     8621
+     8641,
+     8642
     ],
     "repo": "nba-rumors",
     "sha256": "97b064623c14e4e2e1c352d90d6a37e215be273e6a3216fdf4c809670a915311"
@@ -14900,8 +14977,8 @@
   },
   "public:regression:test:150": {
    "code_lines": [
-    8710,
-    8794
+    8731,
+    8815
    ],
    "date": "2026-12-01",
    "id": "public:regression:test:150",
@@ -14920,8 +14997,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8710,
-     8711
+     8731,
+     8732
     ],
     "repo": "nba-rumors",
     "sha256": "e92c6dd8a960e73b6f7d2a35f5579ee004a81304d0e7c4a944df6ded89935f00"
@@ -14932,8 +15009,8 @@
   },
   "public:regression:test:151": {
    "code_lines": [
-    8795,
-    8871
+    8816,
+    8892
    ],
    "date": null,
    "id": "public:regression:test:151",
@@ -14950,8 +15027,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     8795,
-     8796
+     8816,
+     8817
     ],
     "repo": "nba-rumors",
     "sha256": "250b82950f4db3c22aee537442dca9eaf4cd240a7165ec00a7beb2fea39315a8"
@@ -14960,10 +15037,40 @@
    "tier": "public",
    "title": "class NonSportsLineManSearched(unittest.TestCase):"
   },
+  "public:regression:test:152": {
+   "code_lines": [
+    4204,
+    4223
+   ],
+   "date": null,
+   "id": "public:regression:test:152",
+   "key": "test:152",
+   "kind": "regression",
+   "refs": {
+    "classes": [
+     "R1"
+    ],
+    "commits": [],
+    "decisions": [],
+    "tests": []
+   },
+   "source": {
+    "file": "tests/test_regressions.py",
+    "lines": [
+     4204,
+     4205
+    ],
+    "repo": "nba-rumors",
+    "sha256": "2b3ed8270ecb60f21971edd8229790a7525dabeb4e59f32000f09d8e62c3576d"
+   },
+   "test_class": "NoModelInTests",
+   "tier": "public",
+   "title": "class NoModelInTests(unittest.TestCase):"
+  },
   "public:regression:test:23": {
    "code_lines": [
-    1837,
-    1873
+    1841,
+    1877
    ],
    "date": null,
    "id": "public:regression:test:23",
@@ -14978,8 +15085,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     1837,
-     1838
+     1841,
+     1842
     ],
     "repo": "nba-rumors",
     "sha256": "da8de36e3b28c7b2eca007e5b0768cfe9af5aab808718ed99ea8f2a4ea056c2d"
@@ -14990,8 +15097,8 @@
   },
   "public:regression:test:24": {
    "code_lines": [
-    1874,
-    1915
+    1878,
+    1919
    ],
    "date": null,
    "id": "public:regression:test:24",
@@ -15006,8 +15113,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     1874,
-     1875
+     1878,
+     1879
     ],
     "repo": "nba-rumors",
     "sha256": "2bf3a85f66faf5f88fcb294fe2380422e32c9b10bec7c7ca9bb0932ed2d50c2d"
@@ -15018,8 +15125,8 @@
   },
   "public:regression:test:29": {
    "code_lines": [
-    2122,
-    2152
+    2126,
+    2156
    ],
    "date": null,
    "id": "public:regression:test:29",
@@ -15034,8 +15141,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     2122,
-     2123
+     2126,
+     2127
     ],
     "repo": "nba-rumors",
     "sha256": "733b60a31b5dc7330770a74b99c7485181415cad16d7e988e10366c1e7b85dc5"
@@ -15046,8 +15153,8 @@
   },
   "public:regression:test:30": {
    "code_lines": [
-    2153,
-    2202
+    2157,
+    2206
    ],
    "date": null,
    "id": "public:regression:test:30",
@@ -15062,8 +15169,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     2153,
-     2154
+     2157,
+     2158
     ],
     "repo": "nba-rumors",
     "sha256": "042adcd10aa839df05d8fa24393dcc888e516dbe1369634ea6ab31f55547625c"
@@ -15074,8 +15181,8 @@
   },
   "public:regression:test:31": {
    "code_lines": [
-    2203,
-    2226
+    2207,
+    2230
    ],
    "date": null,
    "id": "public:regression:test:31",
@@ -15090,8 +15197,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     2203,
-     2204
+     2207,
+     2208
     ],
     "repo": "nba-rumors",
     "sha256": "99a4ce5484f4c7d848ea5a6164a6d755b3595515a170d7abfecbeaeee4665e19"
@@ -15102,8 +15209,8 @@
   },
   "public:regression:test:32": {
    "code_lines": [
-    2227,
-    2293
+    2231,
+    2297
    ],
    "date": "2026-11-11",
    "id": "public:regression:test:32",
@@ -15118,8 +15225,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     2227,
-     2228
+     2231,
+     2232
     ],
     "repo": "nba-rumors",
     "sha256": "822e6030f4ab5f3f8d793ecc228346cacebcd43797c1bc83dfca7e15814b6861"
@@ -15130,8 +15237,8 @@
   },
   "public:regression:test:33": {
    "code_lines": [
-    2294,
-    2340
+    2298,
+    2344
    ],
    "date": null,
    "id": "public:regression:test:33",
@@ -15146,8 +15253,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     2294,
-     2295
+     2298,
+     2299
     ],
     "repo": "nba-rumors",
     "sha256": "c2fde6309c4f56ac5f0cd6d5bff1029dc8db99ce0dba0aa9ee03d287bd579a9a"
@@ -15158,8 +15265,8 @@
   },
   "public:regression:test:34": {
    "code_lines": [
-    2341,
-    2383
+    2345,
+    2387
    ],
    "date": "2026-11-12",
    "id": "public:regression:test:34",
@@ -15174,8 +15281,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     2341,
-     2342
+     2345,
+     2346
     ],
     "repo": "nba-rumors",
     "sha256": "47847c4388b15622852e7ca1c24bfa39fca417145b03b3930ea5626e7d5aee25"
@@ -15186,8 +15293,8 @@
   },
   "public:regression:test:36": {
    "code_lines": [
-    2384,
-    2670
+    2388,
+    2674
    ],
    "date": "2026-11-12",
    "id": "public:regression:test:36",
@@ -15202,8 +15309,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     2384,
-     2385
+     2388,
+     2389
     ],
     "repo": "nba-rumors",
     "sha256": "cb8944c8eb4243187ea817af3e9ea665b7efd38924cccd2d06d938bf8fe21299"
@@ -15214,8 +15321,8 @@
   },
   "public:regression:test:38": {
    "code_lines": [
-    2671,
-    2729
+    2675,
+    2733
    ],
    "date": null,
    "id": "public:regression:test:38",
@@ -15230,8 +15337,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     2671,
-     2672
+     2675,
+     2676
     ],
     "repo": "nba-rumors",
     "sha256": "c06b49085cbffbdb5b40f93d7ed524960aa80d9cbe585f1a5abed1e789f6409f"
@@ -15242,8 +15349,8 @@
   },
   "public:regression:test:4": {
    "code_lines": [
-    778,
-    814
+    782,
+    818
    ],
    "date": null,
    "id": "public:regression:test:4",
@@ -15258,8 +15365,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     778,
-     779
+     782,
+     783
     ],
     "repo": "nba-rumors",
     "sha256": "08a252f523a5e6b01c66341449bd4abe90b3669a59865ed78cb23fc9c69eb6c6"
@@ -15270,8 +15377,8 @@
   },
   "public:regression:test:42": {
    "code_lines": [
-    2809,
-    2840
+    2813,
+    2844
    ],
    "date": "2026-11-13",
    "id": "public:regression:test:42",
@@ -15286,8 +15393,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     2809,
-     2810
+     2813,
+     2814
     ],
     "repo": "nba-rumors",
     "sha256": "55aafde5ed5415346cfaaa9d0a2b14c999085a6f3eea690958542325f32c7103"
@@ -15298,8 +15405,8 @@
   },
   "public:regression:test:5": {
    "code_lines": [
-    815,
-    848
+    819,
+    852
    ],
    "date": null,
    "id": "public:regression:test:5",
@@ -15314,8 +15421,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     815,
-     816
+     819,
+     820
     ],
     "repo": "nba-rumors",
     "sha256": "e91869b6d94ac04778f6a67943a2ee0cf7c0ab0ed64e8784fe88047187b72b37"
@@ -15326,8 +15433,8 @@
   },
   "public:regression:test:61": {
    "code_lines": [
-    3679,
-    3785
+    3683,
+    3789
    ],
    "date": null,
    "id": "public:regression:test:61",
@@ -15344,8 +15451,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     3679,
-     3680
+     3683,
+     3684
     ],
     "repo": "nba-rumors",
     "sha256": "d5a6c0147d6efef9e9adef3edc16321f29b25a3707a1a5a3d746603a61e62efc"
@@ -15356,8 +15463,8 @@
   },
   "public:regression:test:62": {
    "code_lines": [
-    3786,
-    3834
+    3790,
+    3838
    ],
    "date": null,
    "id": "public:regression:test:62",
@@ -15374,8 +15481,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     3786,
-     3787
+     3790,
+     3791
     ],
     "repo": "nba-rumors",
     "sha256": "71a53f6d7b56da872eaba93c8d8c92b39d817b6793b31d516fd10d02a8a96821"
@@ -15386,8 +15493,8 @@
   },
   "public:regression:test:63": {
    "code_lines": [
-    3835,
-    3892
+    3839,
+    3896
    ],
    "date": null,
    "id": "public:regression:test:63",
@@ -15404,8 +15511,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     3835,
-     3836
+     3839,
+     3840
     ],
     "repo": "nba-rumors",
     "sha256": "7c2875d842ae55698fca25467fc0b9b7746ca5bd0618ca16d9538dea426b54a5"
@@ -15416,8 +15523,8 @@
   },
   "public:regression:test:64": {
    "code_lines": [
-    3893,
-    3915
+    3897,
+    3919
    ],
    "date": null,
    "id": "public:regression:test:64",
@@ -15434,8 +15541,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     3893,
-     3894
+     3897,
+     3898
     ],
     "repo": "nba-rumors",
     "sha256": "a433d7b0c6c29164b3852017da79056430f9ab8ee91644d43e03f527ffc74c99"
@@ -15446,8 +15553,8 @@
   },
   "public:regression:test:65": {
    "code_lines": [
-    3916,
-    3945
+    3920,
+    3949
    ],
    "date": "2026-11-13",
    "id": "public:regression:test:65",
@@ -15464,8 +15571,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     3916,
-     3917
+     3920,
+     3921
     ],
     "repo": "nba-rumors",
     "sha256": "122d741d6b714d4098ac0ce5a5773ddf9b65ff4e3eec6b9487e6184581bf5a85"
@@ -15476,8 +15583,8 @@
   },
   "public:regression:test:66": {
    "code_lines": [
-    3946,
-    3970
+    3950,
+    3974
    ],
    "date": null,
    "id": "public:regression:test:66",
@@ -15494,8 +15601,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     3946,
-     3947
+     3950,
+     3951
     ],
     "repo": "nba-rumors",
     "sha256": "cf8e8f25e522f062368c22202fa8c17fd0687ea2ea46ff0e9f4c6bbd537fa05b"
@@ -15506,8 +15613,8 @@
   },
   "public:regression:test:67": {
    "code_lines": [
-    3971,
-    4015
+    3975,
+    4019
    ],
    "date": null,
    "id": "public:regression:test:67",
@@ -15524,8 +15631,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     3971,
-     3972
+     3975,
+     3976
     ],
     "repo": "nba-rumors",
     "sha256": "1246d59bb03c048d8536dd48349032cf966075e804928bf2947b902ed8b10dd9"
@@ -15536,8 +15643,8 @@
   },
   "public:regression:test:68": {
    "code_lines": [
-    4016,
-    4049
+    4020,
+    4053
    ],
    "date": "2026-11-13",
    "id": "public:regression:test:68",
@@ -15554,8 +15661,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4016,
-     4017
+     4020,
+     4021
     ],
     "repo": "nba-rumors",
     "sha256": "965bd08317067758a08c549f566022eb54f916c8afa8cc06bb933a780a530942"
@@ -15566,8 +15673,8 @@
   },
   "public:regression:test:69": {
    "code_lines": [
-    4050,
-    4078
+    4054,
+    4082
    ],
    "date": null,
    "id": "public:regression:test:69",
@@ -15584,8 +15691,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4050,
-     4051
+     4054,
+     4055
     ],
     "repo": "nba-rumors",
     "sha256": "4baff326c5fbe7d2496edb3e3a62241f1450ad1a5101c4ac946a9d1f196fd7f1"
@@ -15596,8 +15703,8 @@
   },
   "public:regression:test:70": {
    "code_lines": [
-    4079,
-    4154
+    4083,
+    4158
    ],
    "date": "2026-11-14",
    "id": "public:regression:test:70",
@@ -15614,8 +15721,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4079,
-     4080
+     4083,
+     4084
     ],
     "repo": "nba-rumors",
     "sha256": "c42bf827cd0b1cbc04d02a41595978021da317adbad42abd5eff7578bed9a3d5"
@@ -15626,8 +15733,8 @@
   },
   "public:regression:test:71": {
    "code_lines": [
-    4155,
-    4202
+    4159,
+    4203
    ],
    "date": "2026-11-14",
    "id": "public:regression:test:71",
@@ -15642,8 +15749,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4155,
-     4156
+     4159,
+     4160
     ],
     "repo": "nba-rumors",
     "sha256": "3629dc71ce3251a324d39ef65915ede2bcfd8ed22c26af3d28a336c765c87ef5"
@@ -15654,8 +15761,8 @@
   },
   "public:regression:test:72": {
    "code_lines": [
-    4203,
-    4269
+    4224,
+    4290
    ],
    "date": null,
    "id": "public:regression:test:72",
@@ -15672,8 +15779,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4203,
-     4204
+     4224,
+     4225
     ],
     "repo": "nba-rumors",
     "sha256": "f48b05ccd272e83508d58788da6be3d70661e5e2f6d4500a92c4ba59c1f5e0ce"
@@ -15684,8 +15791,8 @@
   },
   "public:regression:test:73": {
    "code_lines": [
-    4270,
-    4285
+    4291,
+    4306
    ],
    "date": null,
    "id": "public:regression:test:73",
@@ -15702,8 +15809,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4270,
-     4271
+     4291,
+     4292
     ],
     "repo": "nba-rumors",
     "sha256": "2ffc534bb245609d9e5ab7fe0340f3d4c037ea4820861a247f534052a61944d0"
@@ -15714,8 +15821,8 @@
   },
   "public:regression:test:74": {
    "code_lines": [
-    4286,
-    4323
+    4307,
+    4344
    ],
    "date": "2026-11-16",
    "id": "public:regression:test:74",
@@ -15732,8 +15839,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4286,
-     4287
+     4307,
+     4308
     ],
     "repo": "nba-rumors",
     "sha256": "d754ed35b9ee0e5f6c01938bb3599dbb96245ef3e578eff3a94739f81fa4df49"
@@ -15744,8 +15851,8 @@
   },
   "public:regression:test:75": {
    "code_lines": [
-    4324,
-    4450
+    4345,
+    4471
    ],
    "date": "2026-11-16",
    "id": "public:regression:test:75",
@@ -15762,8 +15869,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4324,
-     4325
+     4345,
+     4346
     ],
     "repo": "nba-rumors",
     "sha256": "7fc92dbc823b9b2871bb447b23f5790bc74861b3eea7f1c7d04c7973332fadd4"
@@ -15774,8 +15881,8 @@
   },
   "public:regression:test:76": {
    "code_lines": [
-    4451,
-    4479
+    4472,
+    4500
    ],
    "date": "2026-11-16",
    "id": "public:regression:test:76",
@@ -15792,8 +15899,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4451,
-     4452
+     4472,
+     4473
     ],
     "repo": "nba-rumors",
     "sha256": "251c095ce4b13c0b0310e6782009b82f3ffcf9110dd0b885e22e36f453c07704"
@@ -15804,8 +15911,8 @@
   },
   "public:regression:test:77": {
    "code_lines": [
-    4480,
-    4504
+    4501,
+    4525
    ],
    "date": "2026-11-16",
    "id": "public:regression:test:77",
@@ -15822,8 +15929,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4480,
-     4481
+     4501,
+     4502
     ],
     "repo": "nba-rumors",
     "sha256": "4766e5134ec26575bb79e05f5ecc75c5e5c0ff2470b90f7348e9b04a6e8cab89"
@@ -15834,8 +15941,8 @@
   },
   "public:regression:test:78": {
    "code_lines": [
-    4505,
-    4583
+    4526,
+    4604
    ],
    "date": "2026-11-16",
    "id": "public:regression:test:78",
@@ -15852,8 +15959,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4505,
-     4506
+     4526,
+     4527
     ],
     "repo": "nba-rumors",
     "sha256": "16afd20bcf81683cd9ddb73b595370a1337da5c2ac4cedaf1bb77c9519573373"
@@ -15864,8 +15971,8 @@
   },
   "public:regression:test:79": {
    "code_lines": [
-    4584,
-    4609
+    4605,
+    4630
    ],
    "date": "2026-11-16",
    "id": "public:regression:test:79",
@@ -15882,8 +15989,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4584,
-     4585
+     4605,
+     4606
     ],
     "repo": "nba-rumors",
     "sha256": "2382a78065ef2a1f102762ff7549f8d490393fadae54e4b3f367d8fce07d4ec6"
@@ -15894,8 +16001,8 @@
   },
   "public:regression:test:80": {
    "code_lines": [
-    4610,
-    4623
+    4631,
+    4644
    ],
    "date": "2026-11-16",
    "id": "public:regression:test:80",
@@ -15912,8 +16019,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4610,
-     4611
+     4631,
+     4632
     ],
     "repo": "nba-rumors",
     "sha256": "90146e361e0e64b1ff694d9a65c3368cbe29e779c11fcc5b8c1948bb37cfdec8"
@@ -15924,8 +16031,8 @@
   },
   "public:regression:test:81": {
    "code_lines": [
-    4624,
-    4652
+    4645,
+    4673
    ],
    "date": "2026-11-16",
    "id": "public:regression:test:81",
@@ -15942,8 +16049,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4624,
-     4625
+     4645,
+     4646
     ],
     "repo": "nba-rumors",
     "sha256": "a174440b9af5375e2845229fae1b7efad4f420241baa50fd3914278c94194ef7"
@@ -15954,8 +16061,8 @@
   },
   "public:regression:test:82": {
    "code_lines": [
-    4653,
-    4674
+    4674,
+    4695
    ],
    "date": "2026-11-16",
    "id": "public:regression:test:82",
@@ -15972,8 +16079,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4653,
-     4654
+     4674,
+     4675
     ],
     "repo": "nba-rumors",
     "sha256": "893fa762fbfb58606c34a9018732c42e54b783e33827e6717beef1da90e185ec"
@@ -15984,8 +16091,8 @@
   },
   "public:regression:test:83": {
    "code_lines": [
-    4675,
-    4693
+    4696,
+    4714
    ],
    "date": "2026-11-16",
    "id": "public:regression:test:83",
@@ -16003,8 +16110,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4675,
-     4676
+     4696,
+     4697
     ],
     "repo": "nba-rumors",
     "sha256": "0840f75dc7b95a0680f6d399694373da9ba7c15a9eb8c815f6cdd7f288265b25"
@@ -16015,8 +16122,8 @@
   },
   "public:regression:test:84": {
    "code_lines": [
-    4694,
-    4715
+    4715,
+    4736
    ],
    "date": "2026-11-16",
    "id": "public:regression:test:84",
@@ -16034,8 +16141,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4694,
-     4695
+     4715,
+     4716
     ],
     "repo": "nba-rumors",
     "sha256": "fed3b379306db0b8c7b8553e7ee7c531a11ca4172520fef6f1697b82500f8226"
@@ -16046,8 +16153,8 @@
   },
   "public:regression:test:85": {
    "code_lines": [
-    4716,
-    4732
+    4737,
+    4753
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:85",
@@ -16064,8 +16171,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4716,
-     4717
+     4737,
+     4738
     ],
     "repo": "nba-rumors",
     "sha256": "342077729ee6740cd39262de56dd943588080cdc3227431d41e96532d9705ae5"
@@ -16076,8 +16183,8 @@
   },
   "public:regression:test:86": {
    "code_lines": [
-    4733,
-    4829
+    4754,
+    4850
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:86",
@@ -16096,8 +16203,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4733,
-     4734
+     4754,
+     4755
     ],
     "repo": "nba-rumors",
     "sha256": "545a92e84fbab4124afc868b4c0a21b622001e407c53c00335c99c34ab58e7ef"
@@ -16108,8 +16215,8 @@
   },
   "public:regression:test:87": {
    "code_lines": [
-    4830,
-    4852
+    4851,
+    4873
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:87",
@@ -16126,8 +16233,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4830,
-     4831
+     4851,
+     4852
     ],
     "repo": "nba-rumors",
     "sha256": "4484bb9fa611fdf453d4609f4ae9ad73fee031f1ab7c5c86d3260e1911f7cfb6"
@@ -16138,8 +16245,8 @@
   },
   "public:regression:test:88": {
    "code_lines": [
-    4853,
-    4883
+    4874,
+    4904
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:88",
@@ -16156,8 +16263,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4853,
-     4854
+     4874,
+     4875
     ],
     "repo": "nba-rumors",
     "sha256": "df658cd3a5e0ea3a3106ece2484be8402727524507281e3c950c0a4d1fc2d860"
@@ -16168,8 +16275,8 @@
   },
   "public:regression:test:89": {
    "code_lines": [
-    4884,
-    4909
+    4905,
+    4930
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:89",
@@ -16186,8 +16293,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4884,
-     4885
+     4905,
+     4906
     ],
     "repo": "nba-rumors",
     "sha256": "ee76fee61dba677af4ca0f2eea12b4b23725710903a94f8ec9243d0d5728fdc9"
@@ -16198,8 +16305,8 @@
   },
   "public:regression:test:90": {
    "code_lines": [
-    4910,
-    4951
+    4931,
+    4972
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:90",
@@ -16216,8 +16323,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4910,
-     4911
+     4931,
+     4932
     ],
     "repo": "nba-rumors",
     "sha256": "b1e4cb90d4fbc21e7a1469397c3e7ff1b6082c52f7bdab96a6fb334737457329"
@@ -16228,8 +16335,8 @@
   },
   "public:regression:test:91": {
    "code_lines": [
-    4952,
-    4985
+    4973,
+    5006
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:91",
@@ -16246,8 +16353,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4952,
-     4953
+     4973,
+     4974
     ],
     "repo": "nba-rumors",
     "sha256": "f9c55b53b5e755dfabe21a816333793cce6c5cdceb5a335fa37e983acde9e521"
@@ -16258,8 +16365,8 @@
   },
   "public:regression:test:92": {
    "code_lines": [
-    4986,
-    5060
+    5007,
+    5081
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:92",
@@ -16277,8 +16384,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     4986,
-     4987
+     5007,
+     5008
     ],
     "repo": "nba-rumors",
     "sha256": "066b73b02d5dc593554840eb14d15d48559c8b29720edeb606c9446ca1273f4a"
@@ -16289,8 +16396,8 @@
   },
   "public:regression:test:93": {
    "code_lines": [
-    5061,
-    5093
+    5082,
+    5114
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:93",
@@ -16307,8 +16414,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5061,
-     5062
+     5082,
+     5083
     ],
     "repo": "nba-rumors",
     "sha256": "fdf2154ef05bd33502271c3ee444d2d5b8a0bfc73b46f5b46a9258c155917192"
@@ -16319,8 +16426,8 @@
   },
   "public:regression:test:94": {
    "code_lines": [
-    5094,
-    5151
+    5115,
+    5172
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:94",
@@ -16337,8 +16444,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5094,
-     5095
+     5115,
+     5116
     ],
     "repo": "nba-rumors",
     "sha256": "c6652506a2d7f35b07c31d23e17eb124bd3164e2280e7ceba6efb6beecae919b"
@@ -16349,8 +16456,8 @@
   },
   "public:regression:test:95": {
    "code_lines": [
-    5152,
-    5235
+    5173,
+    5256
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:95",
@@ -16367,8 +16474,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5152,
-     5153
+     5173,
+     5174
     ],
     "repo": "nba-rumors",
     "sha256": "1c0dd8bc4e5bf3bc35a73446802a9167cb186f967e1f720d28bd1a8eb4fc68ce"
@@ -16379,8 +16486,8 @@
   },
   "public:regression:test:96": {
    "code_lines": [
-    5236,
-    5296
+    5257,
+    5317
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:96",
@@ -16397,8 +16504,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5236,
-     5237
+     5257,
+     5258
     ],
     "repo": "nba-rumors",
     "sha256": "be5c0a94d867c8f8cc323e2a4575bbc58022c75a8cd65431a8c5c46773426381"
@@ -16409,8 +16516,8 @@
   },
   "public:regression:test:97": {
    "code_lines": [
-    5297,
-    5361
+    5318,
+    5382
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:97",
@@ -16425,8 +16532,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5297,
-     5298
+     5318,
+     5319
     ],
     "repo": "nba-rumors",
     "sha256": "0b82e56fe87064fe8489922721db757dae3082782bb0be91bc49d780a7325840"
@@ -16437,8 +16544,8 @@
   },
   "public:regression:test:98": {
    "code_lines": [
-    5362,
-    5387
+    5383,
+    5408
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:98",
@@ -16453,8 +16560,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5362,
-     5363
+     5383,
+     5384
     ],
     "repo": "nba-rumors",
     "sha256": "0e5b30b010208248d9c1a19487e9f3275cbb5bb5033fbbdb955befa8838f77fb"
@@ -16465,8 +16572,8 @@
   },
   "public:regression:test:99": {
    "code_lines": [
-    5388,
-    5415
+    5409,
+    5436
    ],
    "date": "2026-11-17",
    "id": "public:regression:test:99",
@@ -16481,8 +16588,8 @@
    "source": {
     "file": "tests/test_regressions.py",
     "lines": [
-     5388,
-     5389
+     5409,
+     5410
     ],
     "repo": "nba-rumors",
     "sha256": "5cb8ba03f4de47412b3de4d7fb71e4ce009233704d6c771e9b4633b41b7a1587"
@@ -16874,6 +16981,7 @@
     "public:regression:list:24",
     "public:regression:list:22",
     "public:regression:list:107",
+    "public:regression:list:152",
     "public:regression:list:151",
     "public:regression:list:150",
     "public:regression:list:149",
@@ -16947,6 +17055,7 @@
     "public:regression:test:69",
     "public:regression:test:70",
     "public:regression:test:71",
+    "public:regression:test:152",
     "public:regression:test:72",
     "public:regression:test:73",
     "public:regression:test:74",
@@ -17025,7 +17134,7 @@
     "public:regression:test:150",
     "public:regression:test:151"
    ],
-   "sha256": "922d91f35261171f072e968a8131d9bf3a68bda9a3eb93cc3317b97ee31ec09e"
+   "sha256": "004f24c604c1d80f7c740dafac66f6e0f84c92737175cfa28fd608eb8ebdf7e3"
   }
  },
  "tier": "public"

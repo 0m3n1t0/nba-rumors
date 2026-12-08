@@ -1,0 +1,32 @@
+name: Tests (pull requests)
+
+# Proposal: the full unit test suite on every pull request into main. No secrets, no private
+# repository, no Claude call (tests/clean_env.py), read-only token: safe on a public repo.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"   # the same as collect.yml
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Full test suite
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -m unittest discover -s tests

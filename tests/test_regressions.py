@@ -216,6 +216,20 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 157. D115 (his answer 2026-12-09, class R1): the cloud setup script (scripts/cloud_setup.sh) clones
+     the public repo only when a session has none, never replaces a folder, writes each hook once
+ 156. D115 A/B (his request 2026-12-08, class R1): a cloud session without a repository repairs
+     itself: start's context gives add_repo, clone, register_repo_root, start again; `prompt` puts
+     the same steps first in a child or scheduled session's prompt
+ 155. D114 b (his answer 2026-12-08, class R1): a session without the state repo's knowledge starts
+     with a loud warning (Georgian systemMessage + a STATE REPO line in Claude's context), never blocked.
+ 154. D114 c (his request 2026-12-08, class R1): one hook copy per session: where the project is this
+     repository the setup script's user-settings copy steps aside for the `--project` copy; each
+     hook call is logged (tempdir/nba-rumors-hooks.log), SessionEnd included.
+ 153. D113 (his answer 2026-12-08, class R1): the Stop hook warns (systemMessage) at the end of
+     every reply while a private file is changed and not written back, or a FILE.remote waits;
+     the Georgian hook's block is kept; only file names, never their text
+     (tests/test_project_knowledge.py TestStopWarnsOnUnpushed).
  152. Class R1 (his answer 2026-12-08): no test calls a model. In a Claude Code on the web session
      the CLI is signed in, so `claude -p` answered for real (ten Sonnet calls a suite run) and
      test_gate_and_repair went with that day's verdict; tests/clean_env.py ends every

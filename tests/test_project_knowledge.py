@@ -550,5 +550,225 @@ class TestThisRepository(unittest.TestCase):
         self.assertEqual(recs["public:commit:fe89f4a"]["refs"]["decisions"], ["D108"])
 
 
+class TestStopWarnsOnUnpushed(unittest.TestCase):
+    """153. D113 (his answer 2026-12-08, class R1): the Stop hook warns at the end of every reply
+    while a private change is not written back to the state repo (a changed file, a FILE.remote);
+    the Georgian hook's own answer, a block included, is kept; a clean copy says nothing."""
+
+    HOOK = ROOT / "scripts" / "session_hooks.py"
+    extra = ()
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="stop-warn-"))
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        (self.dir / "HANDOFF.md").write_bytes(b"secret state line\n")
+        pk.save_pulled(self.dir, {"HANDOFF.md": pk.blob_sha(b"secret state line\n")})
+
+    def georgian(self, output):               # a stand-in for the state repo's georgian_only.py
+        (self.dir / "hooks").mkdir(exist_ok=True)
+        (self.dir / "hooks" / "georgian_only.py").write_text(
+            f"import sys\nsys.stdin.read()\nsys.stdout.write({output!r})\n", encoding="utf-8")
+
+    def stop(self, cloud=True):
+        env = dict(os.environ, NBA_RUMORS_PRIVATE_DIR=str(self.dir), CLAUDE_CODE_REMOTE="true" if cloud else "",
+                   CLAUDE_PROJECT_DIR="", TMPDIR=str(self.dir))
+        p = subprocess.run([sys.executable, str(self.HOOK), "stop", *self.extra],
+                           input=b'{"hook_event_name": "Stop"}',
+                           capture_output=True, env=env, cwd=ROOT)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return p.stdout.decode("utf-8")
+
+    def test_a_clean_copy_says_nothing(self):
+        self.georgian("")
+        self.assertEqual(self.stop(), "")
+
+    def test_a_changed_file_is_named_never_its_text(self):
+        self.georgian("")
+        (self.dir / "HANDOFF.md").write_bytes(b"secret state line 2\n")
+        msg = json.loads(self.stop())["systemMessage"]
+        self.assertIn("HANDOFF.md", msg)
+        self.assertIn("project_knowledge.py push", msg)
+        self.assertNotIn("secret", msg)
+
+    def test_a_conflict_copy_is_named(self):
+        self.georgian("")
+        (self.dir / "DECISIONS.md.remote").write_bytes(b"x\n")
+        self.assertIn("DECISIONS.md.remote", json.loads(self.stop())["systemMessage"])
+
+    def test_the_georgian_block_is_kept_beside_the_warning(self):
+        self.georgian('{"decision": "block", "reason": "STOP: English"}')
+        (self.dir / "HANDOFF.md").write_bytes(b"changed\n")
+        answer = json.loads(self.stop())
+        self.assertEqual((answer["decision"], answer["reason"]), ("block", "STOP: English"))
+        self.assertIn("HANDOFF.md", answer["systemMessage"])
+
+    def test_the_georgian_block_alone_is_passed_on_unchanged(self):
+        self.georgian('{"decision": "block", "reason": "STOP: English"}')
+        self.assertEqual(self.stop(), '{"decision": "block", "reason": "STOP: English"}')
+
+    def test_outside_the_cloud_the_warning_still_comes(self):
+        self.georgian('{"decision": "block", "reason": "never run here"}')
+        (self.dir / "HANDOFF.md").write_bytes(b"changed\n")
+        self.assertEqual(list(json.loads(self.stop(cloud=False))), ["systemMessage"])
+
+
+class TestOneHookCopyPerSession(unittest.TestCase):
+    """154. D114 c (his request 2026-12-08, class R1): in a session whose project is this repository
+    both the project copy (`--project`) and the setup script's user-settings copy load; the user
+    copy steps aside there. Where the project is elsewhere (both repos via --add-dir: the project
+    settings are not loaded) the user copy runs. Every call leaves a line in the hook log."""
+
+    HOOK = ROOT / "scripts" / "session_hooks.py"
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="hook-copy-"))
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        priv = self.dir / "private"
+        priv.mkdir()
+        (priv / "HANDOFF.md").write_bytes(b"changed\n")          # no pull record: an unpushed change
+        self.priv = priv
+
+    def stop(self, project_dir, *extra):
+        env = dict(os.environ, NBA_RUMORS_PRIVATE_DIR=str(self.priv), CLAUDE_CODE_REMOTE="",
+                   CLAUDE_PROJECT_DIR=project_dir, TMPDIR=str(self.dir))
+        p = subprocess.run([sys.executable, str(self.HOOK), "stop", *extra], input=b"{}",
+                           capture_output=True, env=env, cwd=ROOT)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return p.stdout.decode("utf-8")
+
+    def log(self):
+        return (self.dir / "nba-rumors-hooks.log").read_text(encoding="utf-8")
+
+    def test_the_user_copy_steps_aside_where_the_project_copy_runs(self):
+        self.assertEqual(self.stop(str(ROOT)), "")
+        self.assertIn("stop skipped: the project copy runs copy=user", self.log())
+
+    def test_the_project_copy_runs_there(self):
+        self.assertIn("HANDOFF.md", self.stop(str(ROOT), "--project"))
+        self.assertIn("stop ran copy=project", self.log())
+
+    def test_the_user_copy_runs_when_the_project_is_elsewhere(self):
+        self.assertIn("HANDOFF.md", self.stop(str(self.dir)))          # two repos: project dir above them
+        self.assertIn("HANDOFF.md", self.stop(""))                     # no project dir: run by hand
+        self.assertEqual(self.log().count("stop ran copy=user"), 2)
+
+    def test_the_project_settings_mark_their_copy(self):
+        hooks = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]
+        for event, arg in (("SessionStart", "start"), ("Stop", "stop"), ("SessionEnd", "end")):
+            self.assertTrue(hooks[event][0]["hooks"][0]["command"].endswith(f" {arg} --project"), event)
+
+
+class TestStartWarnsWithoutTheStateRepo(unittest.TestCase):
+    """155. D114 b (his answer 2026-12-08, "1"): without the state repo's knowledge (a session with
+    only this repository attached) the session starts, with a loud warning: a Georgian
+    systemMessage for the owner and a STATE REPO line in Claude's context; with it, the plain line."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import session_hooks
+        self.sh = session_hooks
+
+    def test_pulled_gives_the_plain_line(self):
+        self.assertEqual(self.sh.start_report(["graph ok"], ["needs_update"], True),
+                         "Session start: graph ok.\nWARNING: needs_update")
+
+    def test_not_pulled_warns_the_owner_and_claude(self):
+        out = json.loads(self.sh.start_report(["graph ok"], ["private knowledge not pulled: 403"], False))
+        self.assertIn("nba-rumors-state", out["systemMessage"])
+        self.assertIn("მუდმივი წესები", out["systemMessage"])
+        ctx = out["hookSpecificOutput"]
+        self.assertEqual(ctx["hookEventName"], "SessionStart")
+        self.assertIn("private knowledge not pulled: 403", ctx["additionalContext"])
+        self.assertIn("THE STATE REPO IS NOT LOADED", ctx["additionalContext"])
+
+
+class TestSelfRepairWithoutARepository(unittest.TestCase):
+    """156. D115 A/B (his request 2026-12-08): in a cloud session whose start could not pull the
+    state repo, Claude's context carries the self-repair steps (add_repo, clone, register_repo_root,
+    start again) for that repo only; outside the cloud it does not; `prompt` gives the same steps
+    for both repositories, first in a child or scheduled session's prompt."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import session_hooks
+        self.sh = session_hooks
+
+    def ctx(self, remote):
+        with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": remote}):
+            return json.loads(self.sh.start_report(["g"], ["n"], False))["hookSpecificOutput"]["additionalContext"]
+
+    def test_cloud_start_without_the_state_repo_repairs_it(self):
+        ctx = self.ctx("true")
+        self.assertIn("SELF-REPAIR FIRST", ctx)
+        self.assertIn("add_repo", ctx)
+        self.assertIn("register_repo_root", ctx)
+        self.assertIn("(0m3n1t0/nba-rumors-state)", ctx)
+        self.assertIn("session_hooks.py start --project", ctx)
+
+    def test_no_repair_steps_outside_the_cloud(self):
+        self.assertNotIn("SELF-REPAIR", self.ctx(""))
+
+    def test_pulled_start_has_no_repair_steps(self):
+        with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "true"}):
+            self.assertNotIn("SELF-REPAIR", self.sh.start_report(["g"], [], True))
+
+    def test_prompt_names_both_repositories(self):
+        out = subprocess.run([sys.executable, str(ROOT / "scripts" / "session_hooks.py"), "prompt"],
+                             capture_output=True, text=True, encoding="utf-8",
+                             env={**os.environ, "CLAUDE_PROJECT_DIR": str(ROOT)})
+        self.assertEqual(out.returncode, 0)
+        self.assertIn("0m3n1t0/nba-rumors, 0m3n1t0/nba-rumors-state", out.stdout)
+        self.assertIn("start --project", out.stdout)
+
+
+class TestCloudSetupScript(unittest.TestCase):
+    """157. D115 (his answer 2026-12-09, option 1): the environment's setup script (kept as
+    scripts/cloud_setup.sh) takes the public copy of this repository only when the session has
+    none, never replaces or deletes an existing folder, and writes each session hook once."""
+
+    SCRIPT = ROOT / "scripts" / "cloud_setup.sh"
+
+    def run_in(self, folder, home):
+        git = folder / "bin"
+        git.mkdir(exist_ok=True)
+        log = folder / "calls.log"
+        for tool in ("git", "pip", "graphify"):          # no network: every outside call is a fake
+            f = git / tool
+            f.write_text(f"#!/bin/bash\necho {tool} \"$@\" >> {log}\n"
+                         + ('[ "$1" = clone ] && mkdir -p "${@: -1}/.github/workflows" && '
+                            'echo \'  GRAPHIFY_VERSION: "1.0"\' > "${@: -1}/.github/workflows/graphify-sync.yml"\n'
+                            if tool == "git" else ""))
+            f.chmod(0o755)
+        env = {**os.environ, "PATH": f"{git}:{os.environ['PATH']}", "HOME": str(home)}
+        p = subprocess.run(["bash", "-c", f"sed 's#python -m venv /tmp/civenv#true#; s#/tmp/civenv/bin/pip#pip#' "
+                            f"{self.SCRIPT} | bash"], cwd=folder, env=env, capture_output=True, text=True)
+        return p, (log.read_text() if log.exists() else "")
+
+    def test_syntax(self):
+        self.assertEqual(subprocess.run(["bash", "-n", str(self.SCRIPT)]).returncode, 0)
+
+    def test_missing_repo_is_cloned_and_hooks_written_once(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "home").mkdir()
+            for _ in range(2):
+                p, calls = self.run_in(t, t / "home")
+                self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertEqual(calls.count("git clone"), 1)
+            self.assertIn("https://github.com/0m3n1t0/nba-rumors nba-rumors", calls)
+            hooks = json.loads((t / "home" / ".claude" / "settings.json").read_text())["hooks"]
+            self.assertEqual({k: len(v) for k, v in hooks.items()}, {"SessionStart": 1, "Stop": 1, "SessionEnd": 1})
+
+    def test_existing_folder_is_left_alone(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "home").mkdir()
+            (t / "nba-rumors").write_text("not a checkout")     # even a file of that name is kept
+            p, calls = self.run_in(t, t / "home")
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertNotIn("git clone", calls)
+            self.assertEqual((t / "nba-rumors").read_text(), "not a checkout")
+
+
 if __name__ == "__main__":
     unittest.main()

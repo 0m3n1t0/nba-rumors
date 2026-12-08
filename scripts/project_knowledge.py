@@ -28,8 +28,12 @@ Two tiers, built apart and never mixed:
 Old chats are not a source: DECISIONS.md section E (the digest of the first chats) and section
 D (a copy of git log) are left out.
 
-The private folder is ~/.nba-rumors-private/ (NBA_RUMORS_PRIVATE_DIR, or --private), and is
-refused anywhere inside the repository's working tree. A word found as it is counts fully; one
+The private folder is <temp>/nba-rumors-private/ (tempfile.gettempdir(); NBA_RUMORS_PRIVATE_DIR,
+or --private), and is refused anywhere inside the repository's working tree. It is a working copy
+only: GitHub (the state repo's main) is the one persistent source. `pull` records the blob each
+file came from (pulled.json); `push` writes the changed files back as one commit on main (git push), only
+when none of them changed on GitHub since the pull; `clean` deletes the copy unless it holds a
+change not written back yet. A word found as it is counts fully; one
 found only by its first five letters (an inflected form: "searched"/"search",
 "სურათების"/"სურათები") counts half.
 
@@ -38,24 +42,34 @@ found only by its first five letters (an inflected form: "searched"/"search",
   check  [--private DIR]                     no public artifact carries private knowledge
   check-staged [--private DIR]               the staged change carries no private knowledge
                                              (the pre-commit hook)
-  pull   [--private DIR]                     fetch the state repo's files read-only (gh)
+  pull   [--private DIR]                     fetch the state repo's files (gh); a file changed
+                                             here and not pushed yet is kept, never overwritten
+  push   -m "message" [--private DIR]        write the changed files back to the state repo's
+                                             main (one commit; refused on a conflict)
+  clean  [--private DIR]                     delete the working copy (kept while a change is
+                                             not pushed)
 """
 import argparse
+import base64
 import hashlib
 import json
 import math
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import unicodedata
 from pathlib import Path
 
 SCHEMA = 1
-DEFAULT_PRIVATE = Path(os.environ.get("NBA_RUMORS_PRIVATE_DIR") or Path.home() / ".nba-rumors-private")
+DEFAULT_PRIVATE = Path(os.environ.get("NBA_RUMORS_PRIVATE_DIR") or Path(tempfile.gettempdir()) / "nba-rumors-private")
 STEM = 5        # letters a word is compared by
 CODE_REPO, STATE_REPO = "nba-rumors", "nba-rumors-state"
 STATE_SLUG = "0m3n1t0/nba-rumors-state"
+STATE_BRANCH = "main"
+PULLED = "pulled.json"     # the blob each private file was pulled at: the base a writeback checks
 PRIVATE_FILES = ["PROJECT.md", "DECISIONS.md", "DEFERRED.md", "FAILURE_CLASSES.md", "BACKLOG.md",
                  "CLAUDE.md", "HANDOFF.md"]
 PUBLIC_OUT, PRIVATE_OUT = "knowledge-public.json", "knowledge-private.json"
@@ -598,19 +612,197 @@ def check_staged(root, private_dir):
     return problems
 
 
+# ---- the state repo (GitHub is the one persistent source) -----------------------------------------
+
+class GhError(Exception):
+    pass
+
+
+def gh(path, method="GET", body=None, raw=False):
+    """`gh api` on the state repo: the parsed JSON answer (bytes with raw)."""
+    cmd = ["gh", "api", "-X", method, f"repos/{STATE_SLUG}/{path}"]
+    if raw:
+        cmd += ["-H", "Accept: application/vnd.github.raw"]
+    if body is not None:
+        cmd += ["--input", "-"]
+    p = subprocess.run(cmd, input=None if body is None else json.dumps(body).encode(), capture_output=True)
+    if p.returncode:
+        raise GhError((p.stderr or p.stdout).decode("utf-8", "replace").strip())
+    return p.stdout if raw else json.loads(p.stdout or b"null")
+
+
+def no_access(e):
+    return SystemExit(f"cannot reach {STATE_SLUG}: {e}\n(the Claude GitHub App must be installed on it, and in a "
+                      "cloud session the repository must be attached to the session)")
+
+
+def blob_sha(data):
+    """git's object id of a file's bytes, the same id GitHub's trees give."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def remote_files():
+    """The state repo's main: its commit, its root tree and {file: (blob, mode)} at the root."""
+    ref = gh(f"git/ref/heads/{STATE_BRANCH}")["object"]["sha"]
+    tree = gh(f"git/commits/{ref}")["tree"]["sha"]
+    return ref, tree, {e["path"]: (e["sha"], e["mode"]) for e in gh(f"git/trees/{tree}")["tree"] if e["type"] == "blob"}
+
+
+def read_blob(sha):
+    return base64.b64decode(gh(f"git/blobs/{sha}")["content"])
+
+
+def pulled_of(private_dir):
+    p = Path(private_dir) / PULLED
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+
+
+def save_pulled(private_dir, pulled):
+    p = Path(private_dir) / PULLED
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(json.dumps(pulled, indent=1, sort_keys=True), encoding="utf-8")
+    tmp.replace(p)
+
+
+def unpushed(private_dir):
+    """The private files changed here and not written back yet (a file without a pull record
+    counts as changed), and the conflict copies (FILE.remote) still to merge."""
+    private_dir, pulled = Path(private_dir), pulled_of(private_dir)
+    changed = [f for f in PRIVATE_FILES if (private_dir / f).is_file()
+               and blob_sha((private_dir / f).read_bytes()) != pulled.get(f)]
+    return changed, sorted(p.name for p in private_dir.glob("*.remote")) if private_dir.is_dir() else []
+
+
 def pull(private_dir):
-    """Reads the state repo's knowledge files into `private_dir` (read-only GitHub calls)."""
+    """Reads the state repo's knowledge files (main, one commit) into `private_dir`. A file
+    changed here and not pushed yet is never overwritten: the list of those is returned."""
     private_dir = Path(private_dir)
     private_dir.mkdir(parents=True, exist_ok=True)
-    for f in PRIVATE_FILES:
-        data = subprocess.run(["gh", "api", f"repos/{STATE_SLUG}/contents/{f}", "-H", "Accept: application/vnd.github.raw"],
-                              capture_output=True, check=True).stdout
-        (private_dir / f).write_bytes(data)
+    try:
+        _, _, remote = remote_files()
+        pulled, kept = pulled_of(private_dir), []
+        for f in PRIVATE_FILES:
+            if f not in remote:
+                continue
+            sha, p = remote[f][0], private_dir / f
+            if p.is_file():
+                local = blob_sha(p.read_bytes())
+                if local != sha and local != pulled.get(f):
+                    kept.append(f)          # a change made here, not written back yet
+                    continue
+            if not p.is_file() or blob_sha(p.read_bytes()) != sha:
+                p.write_bytes(read_blob(sha))
+            pulled[f] = sha
+    except GhError as e:
+        raise no_access(e)
+    save_pulled(private_dir, pulled)
+    return kept
+
+
+STATE_URL = f"https://github.com/{STATE_SLUG}.git"
+STATE_GIT = ".state.git"   # a bare repository inside the private folder, only to write back with git
+
+
+def state_git(private_dir, *args, data=None, index=None):
+    """git on the private folder's bare repository (made on first use)."""
+    d = Path(private_dir) / STATE_GIT
+    if not (d / "HEAD").is_file():
+        subprocess.run(["git", "init", "-q", "--bare", str(d)], capture_output=True, check=True)
+    env = {**os.environ, "GIT_INDEX_FILE": str(index)} if index else None
+    p = subprocess.run(["git", "--git-dir", str(d), *args], input=data, capture_output=True, env=env)
+    if p.returncode:
+        raise GhError((p.stderr or p.stdout).decode("utf-8", "replace").strip())
+    return p.stdout
+
+
+def push(private_dir, message, attempts=3):
+    """Writes the private files changed since the pull back to the state repo's main, as one
+    commit (git push: the one way a cloud session may write to GitHub). A file that also changed
+    on GitHub since the pull is not overwritten: its GitHub version is saved as FILE.remote, to
+    merge into FILE (then delete FILE.remote and push again). Returns (files, commit); ([], None)
+    when nothing changed."""
+    private_dir = Path(private_dir)
+    changed, conflicts = unpushed(private_dir)
+    if conflicts:
+        raise SystemExit(f"merge {', '.join(conflicts)} into the file first, delete the .remote copy, then push")
+    if not changed:
+        return [], None
+    pulled = pulled_of(private_dir)
+    index = private_dir / STATE_GIT / "writeback.index"
+    try:
+        for _ in range(attempts):
+            state_git(private_dir, "fetch", "-q", "--depth", "1", STATE_URL, f"+refs/heads/{STATE_BRANCH}:refs/state")
+            base = state_git(private_dir, "rev-parse", "refs/state").decode().strip()
+            remote = {}
+            for line in state_git(private_dir, "ls-tree", base).decode().splitlines():
+                meta, name = line.split("\t", 1)
+                mode, kind, sha = meta.split()
+                if kind == "blob":
+                    remote[name] = (sha, mode)
+            stale = [f for f in changed if remote.get(f, (None,))[0] != pulled.get(f)]
+            if stale:
+                for f in stale:
+                    if f in remote:
+                        (private_dir / f"{f}.remote").write_bytes(state_git(private_dir, "cat-file", "blob", remote[f][0]))
+                        pulled[f] = remote[f][0]
+                save_pulled(private_dir, pulled)
+                raise SystemExit(f"changed on GitHub since the pull: {', '.join(stale)}. Their GitHub version is "
+                                 f"saved as FILE.remote beside each: merge it into the file, delete the .remote "
+                                 f"copy, then push again. Nothing was written.")
+            state_git(private_dir, "read-tree", base, index=index)
+            blobs = {}
+            for f in changed:
+                blobs[f] = state_git(private_dir, "hash-object", "-w", "--stdin", data=(private_dir / f).read_bytes()).decode().strip()
+                state_git(private_dir, "update-index", "--add", "--cacheinfo",
+                          f"{remote.get(f, (None, '100644'))[1]},{blobs[f]},{f}", index=index)
+            tree = state_git(private_dir, "write-tree", index=index).decode().strip()
+            commit = state_git(private_dir, "commit-tree", tree, "-p", base, "-m", message).decode().strip()
+            try:
+                state_git(private_dir, "push", "-q", STATE_URL, f"{commit}:refs/heads/{STATE_BRANCH}")
+            except GhError as e:
+                if any(w in str(e) for w in ("non-fast-forward", "fetch first", "[rejected]")):
+                    continue                # main moved meanwhile (a run saved its state): read it again
+                raise
+            pulled.update(blobs)
+            save_pulled(private_dir, pulled)
+            return sorted(changed), commit
+    except GhError as e:
+        raise no_access(e)
+    finally:
+        index.unlink(missing_ok=True)
+    raise SystemExit(f"the state repo's {STATE_BRANCH} kept moving: nothing was written; push again")
+
+
+CLEANED = PRIVATE_FILES + [PRIVATE_OUT, PULLED]
+
+
+def clean(private_dir):
+    """Deletes the working copy (only the files this tool makes), unless a change in it is not
+    written back yet: then it is kept and the files are returned."""
+    private_dir = Path(private_dir)
+    if not private_dir.is_dir():
+        return []
+    changed, conflicts = unpushed(private_dir)
+    if changed or conflicts:
+        return changed + conflicts
+    for name in CLEANED:
+        (private_dir / name).unlink(missing_ok=True)
+    shutil.rmtree(private_dir / STATE_GIT, ignore_errors=True)
+    hooks = private_dir / "hooks"
+    if hooks.is_dir():
+        for p in hooks.iterdir():
+            p.unlink()
+        hooks.rmdir()
+    try:
+        private_dir.rmdir()
+    except OSError:
+        pass                                # something else lives there: left alone
+    return []
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("command", choices=["build", "query", "check", "check-staged", "pull"])
+    ap.add_argument("command", choices=["build", "query", "check", "check-staged", "pull", "push", "clean"])
     ap.add_argument("task", nargs="?", default="")
     ap.add_argument("--private", default=str(DEFAULT_PRIVATE))
     ap.add_argument("--root", default=".")
@@ -618,11 +810,23 @@ def main(argv=None):
     ap.add_argument("--files", nargs="*", default=[])
     ap.add_argument("--limit", type=int, default=10)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("-m", "--message", default="")
     a = ap.parse_args(argv)
     guard_private(a.private, a.root, a.out)
     have_private = Path(a.private).is_dir()
     if a.command == "pull":
-        pull(a.private)
+        kept = pull(a.private)
+        print(f"pulled {STATE_SLUG}@{STATE_BRANCH} into {a.private}"
+              + (f"; kept (changed here, not pushed yet): {', '.join(kept)}" if kept else ""))
+    elif a.command == "push":
+        if not a.message.strip():
+            raise SystemExit('push needs a commit message: -m "what changed and why"')
+        files, commit = push(a.private, a.message)
+        print(f"pushed {', '.join(files)} to {STATE_SLUG}@{STATE_BRANCH} as {commit[:7]}" if files
+              else "nothing to push: the private files are as pulled")
+    elif a.command == "clean":
+        kept = clean(a.private)
+        print(f"kept {a.private}: not pushed yet: {', '.join(kept)}" if kept else f"removed {a.private}")
     elif a.command == "build":
         print(json.dumps({"public": {k: len(v) if isinstance(v, list) else v for k, v in build_public(a.root, a.out).items()},
                           **({"private": {k: len(v) for k, v in build_private(a.private).items()}} if have_private else {})}))

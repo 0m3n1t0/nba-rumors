@@ -1,0 +1,9 @@
+#!/bin/sh
+# Before every commit: the staged change carries no private knowledge (CLAUDE.md, "Project knowledge").
+# Installed into git's hooks folder by scripts/session_hooks.py at every session start.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+for py in python python3; do
+  if command -v "$py" >/dev/null 2>&1; then exec "$py" scripts/project_knowledge.py check-staged; fi
+done
+echo "pre-commit: no python to run scripts/project_knowledge.py check-staged" >&2
+exit 1

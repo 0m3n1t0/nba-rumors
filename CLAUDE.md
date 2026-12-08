@@ -22,9 +22,19 @@ Rules:
   3. Run graphify path "SOURCE" "TARGET" when you need to understand the relationship between two results.
   Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary.
 - The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,
-  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run
-  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`.
-  The folder must never be inside this repository.
+  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only on GitHub, in `0m3n1t0/nba-rumors-state` (main). A session
+  works on a temporary copy in the private folder (`<temp>/nba-rumors-private/`, `NBA_RUMORS_PRIVATE_DIR` to
+  move it), which must never be inside this repository and is never kept: the SessionEnd hook deletes it
+  unless a change in it is not written back yet.
+- Session start (`.claude/settings.json` runs `scripts/session_hooks.py start`, the same on Windows and in
+  Claude Code on the web): graphify at the version `graphify-sync.yml` pins, the graph pull, the private
+  `pull`, `build`, and the pre-commit hook; in a cloud session also the state repo's own hooks. Read its
+  "Session start" line and its warnings; by hand: `python scripts/graphify_sync.py pull`, then
+  `python scripts/project_knowledge.py pull` and `python scripts/project_knowledge.py build`.
+- Writeback: after editing a private file, in the same step run
+  `python scripts/project_knowledge.py push -m "<what changed and why>"` (one commit on the state repo's main),
+  then `build`. A push refused because the file also changed on GitHub leaves `FILE.remote` beside it: merge
+  it into the file, delete `FILE.remote`, push again. `pull` never overwrites a change not written back yet.
 - This repository and its graphify-graph branch are public. Never copy text from the private files into a file,
   commit message, pull request, issue, comment or graph artifact here. Before every commit run
   `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed).

@@ -267,8 +267,8 @@ class TestPrivacy(Base):
         for inside in (self.out / "private", self.root / "private", self.root):
             with self.subTest(inside=inside), self.assertRaises(SystemExit):
                 pk.main(["build", "--private", str(inside), "--out", str(self.out), "--root", str(self.root)])
-        if "NBA_RUMORS_PRIVATE_DIR" not in os.environ:
-            self.assertEqual(pk.DEFAULT_PRIVATE, Path.home() / ".nba-rumors-private")
+        if "NBA_RUMORS_PRIVATE_DIR" not in os.environ:     # a temporary working copy, never a kept one
+            self.assertEqual(pk.DEFAULT_PRIVATE, Path(tempfile.gettempdir()) / "nba-rumors-private")
 
     def test_check_staged(self):
         repo = Path(tempfile.mkdtemp(prefix="staged-"))
@@ -374,6 +374,165 @@ class TestRetrieval(Base):
         text = pk.render(self.kb().query("why are the vendored skills not edited"))
         self.assertLess(len(text), 8000)
         self.assertIn("read nba-rumors-state:PROJECT.md:L", text)
+
+
+class FakeState:
+    """The state repo's main on a made-up GitHub: a real bare git repository (push writes to it
+    with git), and the read-only API calls pull makes, answered from it."""
+
+    def __init__(self, files):
+        self.dir = Path(tempfile.mkdtemp(prefix="state-remote-"))
+        self.url = (self.dir / "r.git").as_uri()
+        self.git("init", "-q", "--bare", str(self.dir / "r.git"), bare=False)
+        for name, data in files.items():
+            self.edit(name, data)
+
+    def git(self, *args, data=None, bare=True, env=None):
+        pre = ["git", "--git-dir", str(self.dir / "r.git")] if bare else ["git"]
+        return subprocess.run([*pre, *args], input=data, capture_output=True, check=True,
+                              env={**os.environ, **(env or {})}).stdout
+
+    @property
+    def main(self):
+        return self.git("rev-parse", "refs/heads/main").decode().strip()
+
+    def tree(self, rev="refs/heads/main"):
+        out = {}
+        for line in self.git("ls-tree", rev).decode().splitlines():
+            meta, name = line.split("\t", 1)
+            out[name] = meta.split()[2]
+        return out
+
+    def files(self):
+        return {f: self.git("cat-file", "blob", b) for f, b in self.tree().items()}
+
+    def edit(self, name, data):              # someone else (a run, another session) commits on main
+        index = {"GIT_INDEX_FILE": str(self.dir / "index")}
+        try:
+            parent = ["-p", self.main]
+            self.git("read-tree", self.main, env=index)
+        except subprocess.CalledProcessError:
+            parent = []
+        sha = self.git("hash-object", "-w", "--stdin", data=data).decode().strip()
+        self.git("update-index", "--add", "--cacheinfo", f"100644,{sha},{name}", env=index)
+        tree = self.git("write-tree", env=index).decode().strip()
+        commit = self.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit-tree", tree,
+                          *parent, "-m", f"edit {name}").decode().strip()
+        self.git("update-ref", "refs/heads/main", commit)
+
+    def __call__(self, path, method="GET", body=None, raw=False):     # the read-only API pull uses
+        assert method == "GET", f"no API write: {method} {path}"
+        kind, _, rest = path.partition("/")[2].partition("/")
+        if kind == "ref":
+            return {"object": {"sha": self.main}}
+        if kind == "commits":
+            return {"tree": {"sha": self.git("rev-parse", f"{rest}^{{tree}}").decode().strip()}}
+        if kind == "trees":
+            return {"tree": [{"path": f, "sha": b, "mode": "100644", "type": "blob"} for f, b in self.tree(rest).items()]}
+        if kind == "blobs":
+            import base64
+            return {"content": base64.b64encode(self.git("cat-file", "blob", rest)).decode()}
+        raise AssertionError(f"unexpected call {method} {path}")
+
+
+class TestStateRepo(unittest.TestCase):
+    """GitHub is the one persistent source: pull makes a working copy, push writes a change back as
+    one commit and never over a change made on GitHub meanwhile, clean never drops an unpushed one."""
+
+    def setUp(self):
+        self.state = FakeState({"HANDOFF.md": b"state 1\n", "DECISIONS.md": b"decisions 1\n", "README.md": b"r\n"})
+        self.addCleanup(shutil.rmtree, self.state.dir, True)
+        for patcher in (mock.patch.object(pk, "gh", self.state), mock.patch.object(pk, "STATE_URL", self.state.url),
+                        mock.patch.dict(os.environ, {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+                                                     "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"})):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.dir = Path(tempfile.mkdtemp(prefix="state-copy-")) / "nba-rumors-private"
+        self.addCleanup(shutil.rmtree, self.dir.parent, True)
+        self.assertEqual(pk.pull(self.dir), [])
+
+    def test_pull_copies_only_the_knowledge_files_and_records_their_blobs(self):
+        self.assertEqual((self.dir / "HANDOFF.md").read_bytes(), b"state 1\n")
+        self.assertFalse((self.dir / "README.md").exists())
+        self.assertEqual(pk.pulled_of(self.dir)["HANDOFF.md"], pk.blob_sha(b"state 1\n"))
+        self.assertEqual(pk.unpushed(self.dir), ([], []))
+
+    def test_push_writes_back_one_commit_on_main(self):
+        start = self.state.main
+        (self.dir / "HANDOFF.md").write_bytes(b"state 2\n")
+        (self.dir / "DECISIONS.md").write_bytes(b"decisions 2\n")
+        files, commit = pk.push(self.dir, "Knowledge: D110")
+        self.assertEqual(files, ["DECISIONS.md", "HANDOFF.md"])
+        self.assertEqual(self.state.main, commit)
+        self.assertEqual(self.state.git("rev-parse", f"{commit}^").decode().strip(), start)
+        self.assertEqual(self.state.git("log", "-1", "--format=%B", commit).decode().strip(), "Knowledge: D110")
+        self.assertEqual(self.state.files(), {"HANDOFF.md": b"state 2\n", "DECISIONS.md": b"decisions 2\n", "README.md": b"r\n"})
+        self.assertEqual(pk.push(self.dir, "again"), ([], None))
+
+    def test_pull_never_overwrites_an_unpushed_change(self):
+        (self.dir / "HANDOFF.md").write_bytes(b"mine, not pushed\n")
+        self.state.edit("DECISIONS.md", b"decisions from a run\n")
+        self.assertEqual(pk.pull(self.dir), ["HANDOFF.md"])
+        self.assertEqual((self.dir / "HANDOFF.md").read_bytes(), b"mine, not pushed\n")
+        self.assertEqual((self.dir / "DECISIONS.md").read_bytes(), b"decisions from a run\n")
+
+    def test_a_change_made_on_github_since_the_pull_is_never_overwritten(self):
+        (self.dir / "HANDOFF.md").write_bytes(b"mine\n")
+        self.state.edit("HANDOFF.md", b"theirs\n")
+        before = self.state.main
+        with self.assertRaises(SystemExit) as ctx:
+            pk.push(self.dir, "x")
+        self.assertIn("HANDOFF.md", str(ctx.exception))
+        self.assertEqual((self.state.main, (self.dir / "HANDOFF.md.remote").read_bytes()), (before, b"theirs\n"))
+        with self.assertRaises(SystemExit):              # not until the GitHub version is merged in
+            pk.push(self.dir, "x")
+        (self.dir / "HANDOFF.md").write_bytes(b"theirs\nmine\n")
+        (self.dir / "HANDOFF.md.remote").unlink()
+        pk.push(self.dir, "merged")
+        self.assertEqual(self.state.files()["HANDOFF.md"], b"theirs\nmine\n")
+
+    def test_other_files_changed_on_github_are_kept(self):
+        self.state.edit("DECISIONS.md", b"decisions from a run\n")
+        (self.dir / "HANDOFF.md").write_bytes(b"state 2\n")
+        pk.push(self.dir, "x")
+        self.assertEqual(self.state.files()["DECISIONS.md"], b"decisions from a run\n")
+        self.assertEqual(self.state.files()["HANDOFF.md"], b"state 2\n")
+
+    def test_main_moving_during_the_push_is_read_again(self):
+        (self.dir / "HANDOFF.md").write_bytes(b"state 2\n")
+        real, moved = pk.state_git, []
+
+        def racing(private_dir, *args, **kw):    # a run saves its state just before the first push
+            if args[0] == "push" and not moved:
+                moved.append(self.state.edit("README.md", b"a run saved\n"))
+            return real(private_dir, *args, **kw)
+        with mock.patch.object(pk, "state_git", racing):
+            pk.push(self.dir, "x")
+        self.assertEqual(self.state.files(), {"HANDOFF.md": b"state 2\n", "DECISIONS.md": b"decisions 1\n",
+                                              "README.md": b"a run saved\n"})
+
+    def test_clean_keeps_an_unpushed_change_and_removes_only_its_own_files(self):
+        (self.dir / "HANDOFF.md").write_bytes(b"state 2\n")
+        self.assertEqual(pk.clean(self.dir), ["HANDOFF.md"])
+        self.assertTrue((self.dir / "HANDOFF.md").is_file())
+        pk.push(self.dir, "x")
+        (self.dir / "hooks").mkdir()
+        (self.dir / "hooks" / "georgian_only.py").write_text("x")
+        self.assertEqual(pk.clean(self.dir), [])
+        self.assertFalse(self.dir.exists())                  # the write-back repository went with it
+        pk.pull(self.dir)
+        (self.dir / "someone-elses.txt").write_text("x")
+        pk.clean(self.dir)
+        self.assertEqual([p.name for p in self.dir.iterdir()], ["someone-elses.txt"])
+
+    def test_no_access_says_what_to_do(self):
+        with mock.patch.object(pk, "gh", side_effect=pk.GhError("HTTP 403")), self.assertRaises(SystemExit) as ctx:
+            pk.pull(self.dir)
+        self.assertIn("attached to the session", str(ctx.exception))
+
+    def test_push_needs_a_message(self):
+        with self.assertRaises(SystemExit):
+            pk.main(["push", "--private", str(self.dir)])
 
 
 class TestThisRepository(unittest.TestCase):

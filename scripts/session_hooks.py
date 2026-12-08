@@ -9,6 +9,9 @@
   stop   Stop: in a cloud session, runs the state repo's georgian_only.py (pulled by `start`
          into the private folder; elsewhere it is set up in ~/.claude). In every session it also
          warns (systemMessage, D113) while a private change is not written back yet.
+  Each hook runs once per session (D114 c: `--project` marks this repository's copy; the user-settings
+  copy a cloud setup script adds steps aside where the project is this repository), logs one line
+  to <tempdir>/nba-rumors-hooks.log, and `start` warns loudly when the state repo is missing (D114 b).
   end    SessionEnd: deletes the private working copy (project_knowledge.py clean), unless a
          change in it is not written back yet.
 
@@ -21,6 +24,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -118,7 +123,29 @@ def start():
             done.append("state repo hooks installed (pre-push tests, Georgian-only Stop hook)")
         except (pk.GhError, OSError) as e:
             notes.append(f"state repo hooks not installed: {e}")
-    print("Session start: " + "; ".join(done) + "." + "".join(f"\nWARNING: {n}" for n in notes))
+    print(start_report(done, notes, pulled))
+
+
+STATE_MISSING = ("THE STATE REPO IS NOT LOADED: the owner's permanent rules (nba-rumors-state CLAUDE.md), "
+                 "the pre-push test hook and the Georgian-only Stop hook are NOT active in this session. "
+                 "Tell the owner at once, in Georgian.")
+STATE_MISSING_KA = ("გაფრთხილება: პირადი რეპოზიტორია nba-rumors-state ამ სესიაში არ ჩაიტვირთა. არ მოქმედებს: "
+                    "მუდმივი წესები (CLAUDE.md), pre-push ტესტების ჰუკი და ქართული ენის Stop ჰუკი. "
+                    "სრული მუშაობისთვის სესია გახსენი nba-rumors გარემოში, ორივე რეპოზიტორიით.")
+
+
+def start_report(done, notes, pulled):
+    """The SessionStart output. D114 b (his answer 2026-12-08, "1"): when the state repo's knowledge
+    could not be pulled (e.g. a session with only this repository attached) the session is NOT
+    blocked, but warned loudly: the owner sees a Georgian systemMessage, and Claude's context gets
+    the same lines plus a STATE REPO line. Otherwise the plain line, as before."""
+    text = "Session start: " + "; ".join(done) + "." + "".join(f"\nWARNING: {n}" for n in notes)
+    if pulled:
+        return text
+    return json.dumps({"systemMessage": STATE_MISSING_KA,
+                       "hookSpecificOutput": {"hookEventName": "SessionStart",
+                                              "additionalContext": text + "\nWARNING: " + STATE_MISSING}},
+                      ensure_ascii=False)
 
 
 def unpushed_warning(priv):
@@ -171,5 +198,40 @@ def end():
               f"(python scripts/project_knowledge.py push -m \"...\")", file=sys.stderr)
 
 
+LOG = Path(tempfile.gettempdir()) / "nba-rumors-hooks.log"
+
+
+def project_copy_runs():
+    """D114 c (his request 2026-12-08): this repository's .claude/settings.json runs these hooks with
+    `--project`; a cloud environment's setup script adds the same hooks without it to the user
+    settings, because there both repositories come in with --add-dir and the project settings are
+    not loaded. In a session whose project IS this repository both copies load and would both run
+    (the SessionStart line came twice): then the user-settings copy (no `--project`) steps aside.
+    Decided by the session's project directory, nothing else."""
+    if "--project" in sys.argv[2:]:
+        return False
+    proj = os.environ.get("CLAUDE_PROJECT_DIR")
+    try:
+        return bool(proj) and Path(proj).resolve() == ROOT.resolve()
+    except OSError:
+        return False
+
+
+def log(event, what):
+    """One line per hook call (D114: proof that each hook really ran, SessionEnd included)."""
+    try:
+        with LOG.open("a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S%z')} {event} {what} "
+                    f"copy={'project' if '--project' in sys.argv[2:] else 'user'} "
+                    f"project_dir={os.environ.get('CLAUDE_PROJECT_DIR', '')}\n")
+    except OSError:
+        pass
+
+
 if __name__ == "__main__":
-    {"start": start, "stop": stop, "end": end}[sys.argv[1]]()
+    event = sys.argv[1]
+    if project_copy_runs():
+        log(event, "skipped: the project copy runs")
+        sys.exit(0)
+    log(event, "ran")
+    {"start": start, "stop": stop, "end": end}[event]()

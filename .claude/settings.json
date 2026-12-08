@@ -1,13 +1,13 @@
 {
   "hooks": {
     "SessionStart": [
-      {"hooks": [{"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/session_hooks.py\" start", "timeout": 600}]}
+      {"hooks": [{"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/session_hooks.py\" start --project", "timeout": 600}]}
     ],
     "Stop": [
-      {"hooks": [{"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/session_hooks.py\" stop"}]}
+      {"hooks": [{"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/session_hooks.py\" stop --project"}]}
     ],
     "SessionEnd": [
-      {"hooks": [{"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/session_hooks.py\" end"}]}
+      {"hooks": [{"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/session_hooks.py\" end --project"}]}
     ]
   }
 }

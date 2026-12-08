@@ -216,6 +216,11 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 155. D114 b (his answer 2026-12-08, class R1): a session without the state repo's knowledge starts
+     with a loud warning (Georgian systemMessage + a STATE REPO line in Claude's context), never blocked.
+ 154. D114 c (his request 2026-12-08, class R1): one hook copy per session: where the project is this
+     repository the setup script's user-settings copy steps aside for the `--project` copy; each
+     hook call is logged (tempdir/nba-rumors-hooks.log), SessionEnd included.
  153. D113 (his answer 2026-12-08, class R1): the Stop hook warns (systemMessage) at the end of
      every reply while a private file is changed and not written back, or a FILE.remote waits;
      the Georgian hook's block is kept; only file names, never their text

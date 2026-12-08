@@ -556,6 +556,7 @@ class TestStopWarnsOnUnpushed(unittest.TestCase):
     the Georgian hook's own answer, a block included, is kept; a clean copy says nothing."""
 
     HOOK = ROOT / "scripts" / "session_hooks.py"
+    extra = ()
 
     def setUp(self):
         self.dir = Path(tempfile.mkdtemp(prefix="stop-warn-"))
@@ -569,8 +570,10 @@ class TestStopWarnsOnUnpushed(unittest.TestCase):
             f"import sys\nsys.stdin.read()\nsys.stdout.write({output!r})\n", encoding="utf-8")
 
     def stop(self, cloud=True):
-        env = dict(os.environ, NBA_RUMORS_PRIVATE_DIR=str(self.dir), CLAUDE_CODE_REMOTE="true" if cloud else "")
-        p = subprocess.run([sys.executable, str(self.HOOK), "stop"], input=b'{"hook_event_name": "Stop"}',
+        env = dict(os.environ, NBA_RUMORS_PRIVATE_DIR=str(self.dir), CLAUDE_CODE_REMOTE="true" if cloud else "",
+                   CLAUDE_PROJECT_DIR="", TMPDIR=str(self.dir))
+        p = subprocess.run([sys.executable, str(self.HOOK), "stop", *self.extra],
+                           input=b'{"hook_event_name": "Stop"}',
                            capture_output=True, env=env, cwd=ROOT)
         self.assertEqual(p.returncode, 0, p.stderr)
         return p.stdout.decode("utf-8")
@@ -607,6 +610,76 @@ class TestStopWarnsOnUnpushed(unittest.TestCase):
         self.georgian('{"decision": "block", "reason": "never run here"}')
         (self.dir / "HANDOFF.md").write_bytes(b"changed\n")
         self.assertEqual(list(json.loads(self.stop(cloud=False))), ["systemMessage"])
+
+
+class TestOneHookCopyPerSession(unittest.TestCase):
+    """154. D114 c (his request 2026-12-08, class R1): in a session whose project is this repository
+    both the project copy (`--project`) and the setup script's user-settings copy load; the user
+    copy steps aside there. Where the project is elsewhere (both repos via --add-dir: the project
+    settings are not loaded) the user copy runs. Every call leaves a line in the hook log."""
+
+    HOOK = ROOT / "scripts" / "session_hooks.py"
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="hook-copy-"))
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        priv = self.dir / "private"
+        priv.mkdir()
+        (priv / "HANDOFF.md").write_bytes(b"changed\n")          # no pull record: an unpushed change
+        self.priv = priv
+
+    def stop(self, project_dir, *extra):
+        env = dict(os.environ, NBA_RUMORS_PRIVATE_DIR=str(self.priv), CLAUDE_CODE_REMOTE="",
+                   CLAUDE_PROJECT_DIR=project_dir, TMPDIR=str(self.dir))
+        p = subprocess.run([sys.executable, str(self.HOOK), "stop", *extra], input=b"{}",
+                           capture_output=True, env=env, cwd=ROOT)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return p.stdout.decode("utf-8")
+
+    def log(self):
+        return (self.dir / "nba-rumors-hooks.log").read_text(encoding="utf-8")
+
+    def test_the_user_copy_steps_aside_where_the_project_copy_runs(self):
+        self.assertEqual(self.stop(str(ROOT)), "")
+        self.assertIn("stop skipped: the project copy runs copy=user", self.log())
+
+    def test_the_project_copy_runs_there(self):
+        self.assertIn("HANDOFF.md", self.stop(str(ROOT), "--project"))
+        self.assertIn("stop ran copy=project", self.log())
+
+    def test_the_user_copy_runs_when_the_project_is_elsewhere(self):
+        self.assertIn("HANDOFF.md", self.stop(str(self.dir)))          # two repos: project dir above them
+        self.assertIn("HANDOFF.md", self.stop(""))                     # no project dir: run by hand
+        self.assertEqual(self.log().count("stop ran copy=user"), 2)
+
+    def test_the_project_settings_mark_their_copy(self):
+        hooks = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))["hooks"]
+        for event, arg in (("SessionStart", "start"), ("Stop", "stop"), ("SessionEnd", "end")):
+            self.assertTrue(hooks[event][0]["hooks"][0]["command"].endswith(f" {arg} --project"), event)
+
+
+class TestStartWarnsWithoutTheStateRepo(unittest.TestCase):
+    """155. D114 b (his answer 2026-12-08, "1"): without the state repo's knowledge (a session with
+    only this repository attached) the session starts, with a loud warning: a Georgian
+    systemMessage for the owner and a STATE REPO line in Claude's context; with it, the plain line."""
+
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import session_hooks
+        self.sh = session_hooks
+
+    def test_pulled_gives_the_plain_line(self):
+        self.assertEqual(self.sh.start_report(["graph ok"], ["needs_update"], True),
+                         "Session start: graph ok.\nWARNING: needs_update")
+
+    def test_not_pulled_warns_the_owner_and_claude(self):
+        out = json.loads(self.sh.start_report(["graph ok"], ["private knowledge not pulled: 403"], False))
+        self.assertIn("nba-rumors-state", out["systemMessage"])
+        self.assertIn("მუდმივი წესები", out["systemMessage"])
+        ctx = out["hookSpecificOutput"]
+        self.assertEqual(ctx["hookEventName"], "SessionStart")
+        self.assertIn("private knowledge not pulled: 403", ctx["additionalContext"])
+        self.assertIn("THE STATE REPO IS NOT LOADED", ctx["additionalContext"])
 
 
 if __name__ == "__main__":

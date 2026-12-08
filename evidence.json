@@ -1,7 +1,7 @@
 {
  "docs": {
   "CLAUDE.md": {
-   "anchoring": "pending",
+   "anchoring": "done",
    "discovery": "pending",
    "lines": [
     "fc8b88cb6c7a2fca",
@@ -34,7 +34,7 @@
   }
  },
  "evidence": {
-  "edge:claude_check_staged|conceptually_related_to|claude_public_repo_rule": {
+  "edge:claude_check_staged_rule|conceptually_related_to|claude_public_repo_rule": {
    "file": "CLAUDE.md",
    "segments": [
     {
@@ -42,19 +42,19 @@
       ""
      ],
      "before": [
-      "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,",
-      "  commit message, pull request, issue, comment or graph artifact here. Before every commit run"
+      "  The folder must never be inside this repository.",
+      "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,"
      ],
      "lines": [
-      25,
-      25
+      29,
+      30
      ],
-     "sha256": "74f23300daf6eb0b40dab33314c39c31be535e3ac144af391beb5b018c87cb72",
-     "text": "  `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed)."
+     "sha256": "1cf0cd975e0982d3577cfee82a055cc8a8d10d9ca513b6faf6041ec648f61844",
+     "text": "  commit message, pull request, issue, comment or graph artifact here. Before every commit run\n  `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed)."
     }
    ]
   },
-  "edge:claude_check_staged|references|scripts_project_knowledge": {
+  "edge:claude_check_staged_rule|references|scripts_project_knowledge": {
    "file": "CLAUDE.md",
    "segments": [
     {
@@ -62,19 +62,19 @@
       ""
      ],
      "before": [
-      "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,",
-      "  commit message, pull request, issue, comment or graph artifact here. Before every commit run"
+      "  The folder must never be inside this repository.",
+      "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,"
      ],
      "lines": [
-      25,
-      25
+      29,
+      30
      ],
-     "sha256": "74f23300daf6eb0b40dab33314c39c31be535e3ac144af391beb5b018c87cb72",
-     "text": "  `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed)."
+     "sha256": "1cf0cd975e0982d3577cfee82a055cc8a8d10d9ca513b6faf6041ec648f61844",
+     "text": "  commit message, pull request, issue, comment or graph artifact here. Before every commit run\n  `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed)."
     }
    ]
   },
-  "edge:claude_graph_sync|references|claude_graphify_sync_workflow": {
+  "edge:claude_graph_sync|conceptually_related_to|claude_graphify_sync_workflow": {
    "file": "CLAUDE.md",
    "segments": [
     {
@@ -95,45 +95,24 @@
     }
    ]
   },
-  "edge:claude_graph_sync|references|claude_graphify_update_command": {
+  "edge:claude_graph_sync|references|claude_graphify_out_dir": {
    "file": "CLAUDE.md",
    "segments": [
     {
      "after": [
-      "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt.",
+      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed.",
+      "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
+     ],
+     "before": [
+      "## Graph sync",
       ""
      ],
-     "before": [
-      "",
-      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone)."
-     ],
      "lines": [
-      4,
-      4
+      3,
+      3
      ],
-     "sha256": "10cd06fd0d79d0f583efd6b7be604ddb6fcf661c23dca4e1091baf7c189c2242",
-     "text": "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
-    }
-   ]
-  },
-  "edge:claude_graph_sync|references|claude_model_call_caps": {
-   "file": "CLAUDE.md",
-   "segments": [
-    {
-     "after": [
-      "",
-      "## Project knowledge"
-     ],
-     "before": [
-      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
-      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
-     ],
-     "lines": [
-      5,
-      5
-     ],
-     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
-     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
+     "sha256": "4d24a4d5653d1cbfd150bd285ff5d90b740b40930c9efa3e5020427b05923451",
+     "text": "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone)."
     }
    ]
   },
@@ -179,6 +158,132 @@
     }
    ]
   },
+  "edge:claude_graphify_model_budget|conceptually_related_to|claude_graphify_sync_workflow": {
+   "file": "CLAUDE.md",
+   "segments": [
+    {
+     "after": [
+      "",
+      "## Project knowledge"
+     ],
+     "before": [
+      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
+      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
+     ],
+     "lines": [
+      5,
+      5
+     ],
+     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
+     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
+    }
+   ]
+  },
+  "edge:claude_graphify_model_budget|conceptually_related_to|claude_stale_docs_mechanism": {
+   "file": "CLAUDE.md",
+   "segments": [
+    {
+     "after": [
+      "",
+      "## Project knowledge"
+     ],
+     "before": [
+      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
+      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
+     ],
+     "lines": [
+      5,
+      5
+     ],
+     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
+     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
+    }
+   ]
+  },
+  "edge:claude_graphify_model_budget|conceptually_related_to|docs_operations_ambiguous_words_by_meaning": {
+   "file": "CLAUDE.md",
+   "segments": [
+    {
+     "after": [
+      "",
+      "## Project knowledge"
+     ],
+     "before": [
+      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
+      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
+     ],
+     "lines": [
+      5,
+      5
+     ],
+     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
+     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
+    }
+   ]
+  },
+  "edge:claude_graphify_model_budget|references|graphify_out_model_calls_jsonl": {
+   "file": "CLAUDE.md",
+   "segments": [
+    {
+     "after": [
+      "",
+      "## Project knowledge"
+     ],
+     "before": [
+      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
+      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
+     ],
+     "lines": [
+      5,
+      5
+     ],
+     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
+     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
+    }
+   ]
+  },
+  "edge:claude_graphify_query_workflow|conceptually_related_to|claude_project_knowledge": {
+   "file": "CLAUDE.md",
+   "segments": [
+    {
+     "after": [
+      "  `python scripts/project_knowledge.py query \"<the task in one sentence>\"`, then a second query with its key",
+      "  terms in English and in Georgian, with synonyms (add `--files <path> ...` when the files are known). Read only"
+     ],
+     "before": [
+      "",
+      "Rules:"
+     ],
+     "lines": [
+      14,
+      14
+     ],
+     "sha256": "39eeb441a4933caa2887bfa073c0b49fcd37169fae0faaba738e489d44f4b5c8",
+     "text": "- Before starting a task, and before the first graphify query for it, run"
+    }
+   ]
+  },
+  "edge:claude_graphify_query_workflow|references|claude_graphify_out_dir": {
+   "file": "CLAUDE.md",
+   "segments": [
+    {
+     "after": [
+      "  1. Run graphify query \"TASK_DESCRIPTION\".",
+      "  2. Run graphify explain \"FILE_OR_NODE\" for the most relevant result."
+     ],
+     "before": [
+      "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under",
+      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
+     ],
+     "lines": [
+      19,
+      19
+     ],
+     "sha256": "9078960af951c580ee3212fc1d20f1eec370716f2bf2e689ce1076a61953b809",
+     "text": "- Then, before any grep, search or source-file read for the task, use the graph in graphify-out/, populated by the Graph sync process above:"
+    }
+   ]
+  },
   "edge:claude_graphify_sync_pull|references|scripts_graphify_sync": {
    "file": "CLAUDE.md",
    "segments": [
@@ -221,90 +326,6 @@
     }
    ]
   },
-  "edge:claude_graphify_update_command|conceptually_related_to|graphify_out_stale_docs": {
-   "file": "CLAUDE.md",
-   "segments": [
-    {
-     "after": [
-      "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt.",
-      ""
-     ],
-     "before": [
-      "",
-      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone)."
-     ],
-     "lines": [
-      4,
-      4
-     ],
-     "sha256": "10cd06fd0d79d0f583efd6b7be604ddb6fcf661c23dca4e1091baf7c189c2242",
-     "text": "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
-    }
-   ]
-  },
-  "edge:claude_model_call_caps|conceptually_related_to|docs_operations_ambiguous_words_by_meaning": {
-   "file": "CLAUDE.md",
-   "segments": [
-    {
-     "after": [
-      "",
-      "## Project knowledge"
-     ],
-     "before": [
-      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
-      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
-     ],
-     "lines": [
-      5,
-      5
-     ],
-     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
-     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
-    }
-   ]
-  },
-  "edge:claude_model_call_caps|shares_data_with|claude_monthly_budget": {
-   "file": "CLAUDE.md",
-   "segments": [
-    {
-     "after": [
-      "",
-      "## Project knowledge"
-     ],
-     "before": [
-      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
-      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
-     ],
-     "lines": [
-      5,
-      5
-     ],
-     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
-     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
-    }
-   ]
-  },
-  "edge:claude_monthly_budget|shares_data_with|claude_reconciliation": {
-   "file": "CLAUDE.md",
-   "segments": [
-    {
-     "after": [
-      "",
-      "## Project knowledge"
-     ],
-     "before": [
-      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
-      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
-     ],
-     "lines": [
-      5,
-      5
-     ],
-     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
-     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
-    }
-   ]
-  },
   "edge:claude_pk_build|references|scripts_project_knowledge": {
    "file": "CLAUDE.md",
    "segments": [
@@ -318,8 +339,8 @@
       "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
      ],
      "lines": [
-      21,
-      21
+      26,
+      26
      ],
      "sha256": "197a2d20cda4d04d7332fe833c984859d9a920d2592dad85e4bfb045164b47f3",
      "text": "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
@@ -339,8 +360,8 @@
       "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
      ],
      "lines": [
-      21,
-      21
+      26,
+      26
      ],
      "sha256": "197a2d20cda4d04d7332fe833c984859d9a920d2592dad85e4bfb045164b47f3",
      "text": "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
@@ -368,26 +389,6 @@
     }
    ]
   },
-  "edge:claude_pre_commit_hook|references|claude_check_staged": {
-   "file": "CLAUDE.md",
-   "segments": [
-    {
-     "after": [
-      ""
-     ],
-     "before": [
-      "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,",
-      "  commit message, pull request, issue, comment or graph artifact here. Before every commit run"
-     ],
-     "lines": [
-      25,
-      25
-     ],
-     "sha256": "74f23300daf6eb0b40dab33314c39c31be535e3ac144af391beb5b018c87cb72",
-     "text": "  `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed)."
-    }
-   ]
-  },
   "edge:claude_private_tier|conceptually_related_to|claude_public_repo_rule": {
    "file": "CLAUDE.md",
    "segments": [
@@ -401,8 +402,8 @@
       "  The folder must never be inside this repository."
      ],
      "lines": [
-      23,
-      23
+      28,
+      28
      ],
      "sha256": "6eeae3ec2f3277413d14c9d4092d0390790a978b88044a0d7a1a810358b9ecb8",
      "text": "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,"
@@ -418,12 +419,12 @@
       "  The folder must never be inside this repository."
      ],
      "before": [
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule.",
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary.",
       "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
      ],
      "lines": [
-      20,
-      20
+      25,
+      25
      ],
      "sha256": "013142232fce8abf0610a5849941a22943b7dd9f1d825df38ac2dd6c30f93483",
      "text": "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
@@ -439,12 +440,12 @@
       "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
      ],
      "before": [
-      "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under",
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
+      "  3. Run graphify path \"SOURCE\" \"TARGET\" when you need to understand the relationship between two results.",
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary."
      ],
      "lines": [
-      19,
-      19
+      24,
+      24
      ],
      "sha256": "32729b0c2541be576166eaa11ac4dff132ee2c32ebbd9236a78351c136092bd2",
      "text": "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
@@ -460,12 +461,12 @@
       "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
      ],
      "before": [
-      "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under",
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
+      "  3. Run graphify path \"SOURCE\" \"TARGET\" when you need to understand the relationship between two results.",
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary."
      ],
      "lines": [
-      19,
-      19
+      24,
+      24
      ],
      "sha256": "32729b0c2541be576166eaa11ac4dff132ee2c32ebbd9236a78351c136092bd2",
      "text": "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
@@ -481,12 +482,12 @@
       "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
      ],
      "before": [
-      "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under",
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
+      "  3. Run graphify path \"SOURCE\" \"TARGET\" when you need to understand the relationship between two results.",
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary."
      ],
      "lines": [
-      19,
-      19
+      24,
+      24
      ],
      "sha256": "32729b0c2541be576166eaa11ac4dff132ee2c32ebbd9236a78351c136092bd2",
      "text": "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
@@ -498,19 +499,19 @@
    "segments": [
     {
      "after": [
-      "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`.",
-      "  The folder must never be inside this repository."
+      "- Then, before any grep, search or source-file read for the task, use the graph in graphify-out/, populated by the Graph sync process above:",
+      "  1. Run graphify query \"TASK_DESCRIPTION\"."
      ],
      "before": [
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule.",
-      "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
+      "  `python scripts/project_knowledge.py query \"<the task in one sentence>\"`, then a second query with its key",
+      "  terms in English and in Georgian, with synonyms (add `--files <path> ...` when the files are known). Read only"
      ],
      "lines": [
-      20,
-      20
+      17,
+      18
      ],
-     "sha256": "013142232fce8abf0610a5849941a22943b7dd9f1d825df38ac2dd6c30f93483",
-     "text": "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
+     "sha256": "12f03172e56f03ab8fbbb5a09cd61366a661bf44f30ea717680e6729f999e3cd",
+     "text": "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under\n  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
     }
    ]
   },
@@ -523,12 +524,12 @@
       "  The folder must never be inside this repository."
      ],
      "before": [
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule.",
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary.",
       "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
      ],
      "lines": [
-      20,
-      20
+      25,
+      25
      ],
      "sha256": "013142232fce8abf0610a5849941a22943b7dd9f1d825df38ac2dd6c30f93483",
      "text": "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
@@ -544,12 +545,12 @@
       "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
      ],
      "before": [
-      "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under",
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
+      "  3. Run graphify path \"SOURCE\" \"TARGET\" when you need to understand the relationship between two results.",
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary."
      ],
      "lines": [
-      19,
-      19
+      24,
+      24
      ],
      "sha256": "32729b0c2541be576166eaa11ac4dff132ee2c32ebbd9236a78351c136092bd2",
      "text": "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
@@ -565,15 +566,15 @@
       "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,"
      ],
      "before": [
-      "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,",
-      "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary.",
+      "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
      ],
      "lines": [
-      21,
-      21
+      25,
+      26
      ],
-     "sha256": "197a2d20cda4d04d7332fe833c984859d9a920d2592dad85e4bfb045164b47f3",
-     "text": "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
+     "sha256": "d739cfb0f720ff5e478c904a30d7c7f8866d39a90b738a5b76291682281e686c",
+     "text": "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run\n  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
     }
    ]
   },
@@ -598,45 +599,24 @@
     }
    ]
   },
-  "edge:claude_project_knowledge|references|claude_private_tier": {
-   "file": "CLAUDE.md",
-   "segments": [
-    {
-     "after": [
-      "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run",
-      "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
-     ],
-     "before": [
-      "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under",
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
-     ],
-     "lines": [
-      19,
-      19
-     ],
-     "sha256": "32729b0c2541be576166eaa11ac4dff132ee2c32ebbd9236a78351c136092bd2",
-     "text": "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
-    }
-   ]
-  },
   "edge:claude_project_knowledge|references|handoff": {
    "file": "CLAUDE.md",
    "segments": [
     {
      "after": [
-      "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,",
-      "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
+      "- Then, before any grep, search or source-file read for the task, use the graph in graphify-out/, populated by the Graph sync process above:",
+      "  1. Run graphify query \"TASK_DESCRIPTION\"."
      ],
      "before": [
-      "  terms in English and in Georgian, with synonyms (add `--files <path> ...` when the files are known). Read only",
-      "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under"
+      "  `python scripts/project_knowledge.py query \"<the task in one sentence>\"`, then a second query with its key",
+      "  terms in English and in Georgian, with synonyms (add `--files <path> ...` when the files are known). Read only"
      ],
      "lines": [
-      18,
+      17,
       18
      ],
-     "sha256": "8c93498da4df151691e0d11e4bcd65cb54633b1762dba3313fd3457664d9e5a5",
-     "text": "  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
+     "sha256": "12f03172e56f03ab8fbbb5a09cd61366a661bf44f30ea717680e6729f999e3cd",
+     "text": "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under\n  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
     }
    ]
   },
@@ -645,65 +625,23 @@
    "segments": [
     {
      "after": [
-      "  `python scripts/project_knowledge.py query \"<the task in one sentence>\"`, then a second query with its key",
-      "  terms in English and in Georgian, with synonyms (add `--files <path> ...` when the files are known). Read only"
+      "`scripts/project_knowledge.py`: each record points to the file and lines where it is written. Old chats are",
+      "never a source."
      ],
      "before": [
-      "",
-      "Rules:"
+      "## Project knowledge",
+      ""
      ],
      "lines": [
-      14,
-      14
+      9,
+      9
      ],
-     "sha256": "39eeb441a4933caa2887bfa073c0b49fcd37169fae0faaba738e489d44f4b5c8",
-     "text": "- Before starting a task, and before the first graphify query for it, run"
+     "sha256": "d1bb5bc18787acf8ffa3c49ca760efd0e6ba16c8a5fb17dd6f32431759285eef",
+     "text": "Decisions, permanent rules, failure classes, regressions, deferred work and version pins are indexed by"
     }
    ]
   },
-  "edge:docs_operations_ambiguous_words_by_meaning|conceptually_related_to|graphify_out_model_calls": {
-   "file": "CLAUDE.md",
-   "segments": [
-    {
-     "after": [
-      "",
-      "## Project knowledge"
-     ],
-     "before": [
-      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
-      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
-     ],
-     "lines": [
-      5,
-      5
-     ],
-     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
-     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
-    }
-   ]
-  },
-  "edge:graphify_out_model_calls|references|claude_model_call_caps": {
-   "file": "CLAUDE.md",
-   "segments": [
-    {
-     "after": [
-      "",
-      "## Project knowledge"
-     ],
-     "before": [
-      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
-      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
-     ],
-     "lines": [
-      5,
-      5
-     ],
-     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
-     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
-    }
-   ]
-  },
-  "edge:graphify_out_needs_update|references|graphify_out_stale_docs": {
+  "edge:claude_stale_docs_mechanism|references|claude_graphify_sync_workflow": {
    "file": "CLAUDE.md",
    "segments": [
     {
@@ -724,6 +662,90 @@
     }
    ]
   },
+  "edge:claude_stale_docs_mechanism|references|graphify_out_needs_update": {
+   "file": "CLAUDE.md",
+   "segments": [
+    {
+     "after": [
+      "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt.",
+      ""
+     ],
+     "before": [
+      "",
+      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone)."
+     ],
+     "lines": [
+      4,
+      4
+     ],
+     "sha256": "10cd06fd0d79d0f583efd6b7be604ddb6fcf661c23dca4e1091baf7c189c2242",
+     "text": "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
+    }
+   ]
+  },
+  "edge:claude_stale_docs_mechanism|references|graphify_out_stale_docs_txt": {
+   "file": "CLAUDE.md",
+   "segments": [
+    {
+     "after": [
+      "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt.",
+      ""
+     ],
+     "before": [
+      "",
+      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone)."
+     ],
+     "lines": [
+      4,
+      4
+     ],
+     "sha256": "10cd06fd0d79d0f583efd6b7be604ddb6fcf661c23dca4e1091baf7c189c2242",
+     "text": "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
+    }
+   ]
+  },
+  "edge:docs_operations_ambiguous_words_by_meaning|conceptually_related_to|graphify_out_model_calls_jsonl": {
+   "file": "CLAUDE.md",
+   "segments": [
+    {
+     "after": [
+      "",
+      "## Project knowledge"
+     ],
+     "before": [
+      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
+      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
+     ],
+     "lines": [
+      5,
+      5
+     ],
+     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
+     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
+    }
+   ]
+  },
+  "edge:nba_rumors_private|references|scripts_project_knowledge": {
+   "file": "CLAUDE.md",
+   "segments": [
+    {
+     "after": [
+      "  The folder must never be inside this repository.",
+      "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,"
+     ],
+     "before": [
+      "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,",
+      "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
+     ],
+     "lines": [
+      26,
+      26
+     ],
+     "sha256": "197a2d20cda4d04d7332fe833c984859d9a920d2592dad85e4bfb045164b47f3",
+     "text": "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
+    }
+   ]
+  },
   "node:backlog": {
    "file": "CLAUDE.md",
    "segments": [
@@ -733,19 +755,19 @@
       "  The folder must never be inside this repository."
      ],
      "before": [
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule.",
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary.",
       "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
      ],
      "lines": [
-      20,
-      20
+      25,
+      25
      ],
      "sha256": "013142232fce8abf0610a5849941a22943b7dd9f1d825df38ac2dd6c30f93483",
      "text": "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
     }
    ]
   },
-  "node:claude_check_staged": {
+  "node:claude_check_staged_rule": {
    "file": "CLAUDE.md",
    "segments": [
     {
@@ -753,15 +775,15 @@
       ""
      ],
      "before": [
-      "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,",
-      "  commit message, pull request, issue, comment or graph artifact here. Before every commit run"
+      "  The folder must never be inside this repository.",
+      "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,"
      ],
      "lines": [
-      25,
-      25
+      29,
+      30
      ],
-     "sha256": "74f23300daf6eb0b40dab33314c39c31be535e3ac144af391beb5b018c87cb72",
-     "text": "  `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed)."
+     "sha256": "1cf0cd975e0982d3577cfee82a055cc8a8d10d9ca513b6faf6041ec648f61844",
+     "text": "  commit message, pull request, issue, comment or graph artifact here. Before every commit run\n  `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed)."
     }
    ]
   },
@@ -786,6 +808,27 @@
     }
    ]
   },
+  "node:claude_graphify_model_budget": {
+   "file": "CLAUDE.md",
+   "segments": [
+    {
+     "after": [
+      "",
+      "## Project knowledge"
+     ],
+     "before": [
+      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
+      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
+     ],
+     "lines": [
+      5,
+      5
+     ],
+     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
+     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
+    }
+   ]
+  },
   "node:claude_graphify_out_dir": {
    "file": "CLAUDE.md",
    "segments": [
@@ -804,6 +847,27 @@
      ],
      "sha256": "4d24a4d5653d1cbfd150bd285ff5d90b740b40930c9efa3e5020427b05923451",
      "text": "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone)."
+    }
+   ]
+  },
+  "node:claude_graphify_query_workflow": {
+   "file": "CLAUDE.md",
+   "segments": [
+    {
+     "after": [
+      "  2. Run graphify explain \"FILE_OR_NODE\" for the most relevant result.",
+      "  3. Run graphify path \"SOURCE\" \"TARGET\" when you need to understand the relationship between two results."
+     ],
+     "before": [
+      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule.",
+      "- Then, before any grep, search or source-file read for the task, use the graph in graphify-out/, populated by the Graph sync process above:"
+     ],
+     "lines": [
+      20,
+      20
+     ],
+     "sha256": "5cf7658b2f80876f3c5c478726c115ebc5d02ab3e2be15695f21bea3bd3cdbb8",
+     "text": "  1. Run graphify query \"TASK_DESCRIPTION\"."
     }
    ]
   },
@@ -849,69 +913,6 @@
     }
    ]
   },
-  "node:claude_graphify_update_command": {
-   "file": "CLAUDE.md",
-   "segments": [
-    {
-     "after": [
-      "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt.",
-      ""
-     ],
-     "before": [
-      "",
-      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone)."
-     ],
-     "lines": [
-      4,
-      4
-     ],
-     "sha256": "10cd06fd0d79d0f583efd6b7be604ddb6fcf661c23dca4e1091baf7c189c2242",
-     "text": "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
-    }
-   ]
-  },
-  "node:claude_model_call_caps": {
-   "file": "CLAUDE.md",
-   "segments": [
-    {
-     "after": [
-      "",
-      "## Project knowledge"
-     ],
-     "before": [
-      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
-      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
-     ],
-     "lines": [
-      5,
-      5
-     ],
-     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
-     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
-    }
-   ]
-  },
-  "node:claude_monthly_budget": {
-   "file": "CLAUDE.md",
-   "segments": [
-    {
-     "after": [
-      "",
-      "## Project knowledge"
-     ],
-     "before": [
-      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
-      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
-     ],
-     "lines": [
-      5,
-      5
-     ],
-     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
-     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
-    }
-   ]
-  },
   "node:claude_pk_build": {
    "file": "CLAUDE.md",
    "segments": [
@@ -925,8 +926,8 @@
       "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
      ],
      "lines": [
-      21,
-      21
+      26,
+      26
      ],
      "sha256": "197a2d20cda4d04d7332fe833c984859d9a920d2592dad85e4bfb045164b47f3",
      "text": "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
@@ -946,8 +947,8 @@
       "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
      ],
      "lines": [
-      21,
-      21
+      26,
+      26
      ],
      "sha256": "197a2d20cda4d04d7332fe833c984859d9a920d2592dad85e4bfb045164b47f3",
      "text": "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
@@ -975,44 +976,24 @@
     }
    ]
   },
-  "node:claude_pre_commit_hook": {
-   "file": "CLAUDE.md",
-   "segments": [
-    {
-     "after": [
-      ""
-     ],
-     "before": [
-      "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,",
-      "  commit message, pull request, issue, comment or graph artifact here. Before every commit run"
-     ],
-     "lines": [
-      25,
-      25
-     ],
-     "sha256": "74f23300daf6eb0b40dab33314c39c31be535e3ac144af391beb5b018c87cb72",
-     "text": "  `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed)."
-    }
-   ]
-  },
   "node:claude_private_tier": {
    "file": "CLAUDE.md",
    "segments": [
     {
      "after": [
-      "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`.",
-      "  The folder must never be inside this repository."
+      "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run",
+      "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
      ],
      "before": [
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule.",
-      "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
+      "  3. Run graphify path \"SOURCE\" \"TARGET\" when you need to understand the relationship between two results.",
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary."
      ],
      "lines": [
-      20,
-      20
+      24,
+      24
      ],
-     "sha256": "013142232fce8abf0610a5849941a22943b7dd9f1d825df38ac2dd6c30f93483",
-     "text": "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
+     "sha256": "32729b0c2541be576166eaa11ac4dff132ee2c32ebbd9236a78351c136092bd2",
+     "text": "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
     }
    ]
   },
@@ -1029,32 +1010,32 @@
       "  The folder must never be inside this repository."
      ],
      "lines": [
-      23,
-      23
+      28,
+      28
      ],
      "sha256": "6eeae3ec2f3277413d14c9d4092d0390790a978b88044a0d7a1a810358b9ecb8",
      "text": "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,"
     }
    ]
   },
-  "node:claude_reconciliation": {
+  "node:claude_stale_docs_mechanism": {
    "file": "CLAUDE.md",
    "segments": [
     {
      "after": [
-      "",
-      "## Project knowledge"
+      "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt.",
+      ""
      ],
      "before": [
-      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).",
-      "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
+      "",
+      "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone)."
      ],
      "lines": [
-      5,
-      5
+      4,
+      4
      ],
-     "sha256": "c610e61c0545c99f9831eaaafecdcf1841c55429feff47dc5cb06ac6c96c5adf",
-     "text": "- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt."
+     "sha256": "10cd06fd0d79d0f583efd6b7be604ddb6fcf661c23dca4e1091baf7c189c2242",
+     "text": "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed."
     }
    ]
   },
@@ -1067,12 +1048,12 @@
       "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
      ],
      "before": [
-      "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under",
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
+      "  3. Run graphify path \"SOURCE\" \"TARGET\" when you need to understand the relationship between two results.",
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary."
      ],
      "lines": [
-      19,
-      19
+      24,
+      24
      ],
      "sha256": "32729b0c2541be576166eaa11ac4dff132ee2c32ebbd9236a78351c136092bd2",
      "text": "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
@@ -1088,12 +1069,12 @@
       "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
      ],
      "before": [
-      "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under",
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
+      "  3. Run graphify path \"SOURCE\" \"TARGET\" when you need to understand the relationship between two results.",
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary."
      ],
      "lines": [
-      19,
-      19
+      24,
+      24
      ],
      "sha256": "32729b0c2541be576166eaa11ac4dff132ee2c32ebbd9236a78351c136092bd2",
      "text": "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
@@ -1109,19 +1090,19 @@
       "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
      ],
      "before": [
-      "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under",
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
+      "  3. Run graphify path \"SOURCE\" \"TARGET\" when you need to understand the relationship between two results.",
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary."
      ],
      "lines": [
-      19,
-      19
+      24,
+      24
      ],
      "sha256": "32729b0c2541be576166eaa11ac4dff132ee2c32ebbd9236a78351c136092bd2",
      "text": "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
     }
    ]
   },
-  "node:graphify_out_model_calls": {
+  "node:graphify_out_model_calls_jsonl": {
    "file": "CLAUDE.md",
    "segments": [
     {
@@ -1163,7 +1144,7 @@
     }
    ]
   },
-  "node:graphify_out_stale_docs": {
+  "node:graphify_out_stale_docs_txt": {
    "file": "CLAUDE.md",
    "segments": [
     {
@@ -1189,19 +1170,19 @@
    "segments": [
     {
      "after": [
-      "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,",
-      "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
+      "- Then, before any grep, search or source-file read for the task, use the graph in graphify-out/, populated by the Graph sync process above:",
+      "  1. Run graphify query \"TASK_DESCRIPTION\"."
      ],
      "before": [
-      "  terms in English and in Georgian, with synonyms (add `--files <path> ...` when the files are known). Read only",
-      "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under"
+      "  `python scripts/project_knowledge.py query \"<the task in one sentence>\"`, then a second query with its key",
+      "  terms in English and in Georgian, with synonyms (add `--files <path> ...` when the files are known). Read only"
      ],
      "lines": [
-      18,
+      17,
       18
      ],
-     "sha256": "8c93498da4df151691e0d11e4bcd65cb54633b1762dba3313fd3457664d9e5a5",
-     "text": "  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
+     "sha256": "12f03172e56f03ab8fbbb5a09cd61366a661bf44f30ea717680e6729f999e3cd",
+     "text": "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under\n  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
     }
    ]
   },
@@ -1214,12 +1195,12 @@
       "  The folder must never be inside this repository."
      ],
      "before": [
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule.",
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary.",
       "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
      ],
      "lines": [
-      20,
-      20
+      25,
+      25
      ],
      "sha256": "013142232fce8abf0610a5849941a22943b7dd9f1d825df38ac2dd6c30f93483",
      "text": "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
@@ -1235,12 +1216,12 @@
       "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
      ],
      "before": [
-      "  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under",
-      "  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
+      "  3. Run graphify path \"SOURCE\" \"TARGET\" when you need to understand the relationship between two results.",
+      "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary."
      ],
      "lines": [
-      19,
-      19
+      24,
+      24
      ],
      "sha256": "32729b0c2541be576166eaa11ac4dff132ee2c32ebbd9236a78351c136092bd2",
      "text": "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
@@ -1429,7 +1410,7 @@
     }
    }
   },
-  "edge:claude_check_staged|references|scripts_project_knowledge": {
+  "edge:claude_check_staged_rule|references|scripts_project_knowledge": {
    "anchors": {
     "evidence": {
      "file": "CLAUDE.md",
@@ -1439,15 +1420,15 @@
         ""
        ],
        "before": [
-        "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,",
-        "  commit message, pull request, issue, comment or graph artifact here. Before every commit run"
+        "  The folder must never be inside this repository.",
+        "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,"
        ],
        "lines": [
-        25,
-        25
+        29,
+        30
        ],
-       "sha256": "74f23300daf6eb0b40dab33314c39c31be535e3ac144af391beb5b018c87cb72",
-       "text": "  `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed)."
+       "sha256": "1cf0cd975e0982d3577cfee82a055cc8a8d10d9ca513b6faf6041ec648f61844",
+       "text": "  commit message, pull request, issue, comment or graph artifact here. Before every commit run\n  `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed)."
       }
      ]
     },
@@ -1459,15 +1440,15 @@
         ""
        ],
        "before": [
-        "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,",
-        "  commit message, pull request, issue, comment or graph artifact here. Before every commit run"
+        "  The folder must never be inside this repository.",
+        "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,"
        ],
        "lines": [
-        25,
-        25
+        29,
+        30
        ],
-       "sha256": "74f23300daf6eb0b40dab33314c39c31be535e3ac144af391beb5b018c87cb72",
-       "text": "  `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed)."
+       "sha256": "1cf0cd975e0982d3577cfee82a055cc8a8d10d9ca513b6faf6041ec648f61844",
+       "text": "  commit message, pull request, issue, comment or graph artifact here. Before every commit run\n  `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed)."
       }
      ]
     },
@@ -1496,9 +1477,9 @@
     "confidence": "EXTRACTED",
     "confidence_score": 1.0,
     "relation": "references",
-    "source": "claude_check_staged",
+    "source": "claude_check_staged_rule",
     "source_file": "CLAUDE.md",
-    "source_location": "L25",
+    "source_location": "L29-L30",
     "target": "scripts_project_knowledge",
     "weight": 1.0
    },
@@ -1510,22 +1491,22 @@
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 80,
-     "community_name": "Repo Documentation and Privacy",
+     "community": 114,
+     "community_name": "Player Commons Photo Category",
      "contributor": null,
      "file_type": "concept",
-     "id": "claude_check_staged",
-     "label": "check-staged command",
-     "norm_label": "check-staged command",
+     "id": "claude_check_staged_rule",
+     "label": "Pre-commit check-staged rule",
+     "norm_label": "pre-commit check-staged rule",
      "rationale": null,
      "source_file": "CLAUDE.md",
-     "source_location": "L25",
+     "source_location": "L29-L30",
      "source_url": null
     },
     "target": {
      "_origin": "ast",
-     "community": 48,
-     "community_name": "Historical beefs for weak days",
+     "community": 42,
+     "community_name": "Niche benchmark statistics",
      "file_type": "code",
      "id": "scripts_project_knowledge",
      "label": "project_knowledge.py",
@@ -1612,8 +1593,8 @@
    "nodes": {
     "source": {
      "_origin": "ast",
-     "community": 101,
-     "community_name": "Copied Quote Marking",
+     "community": 77,
+     "community_name": "Editorial rules and style",
      "file_type": "document",
      "id": "claude_graph_sync",
      "label": "Graph sync",
@@ -1624,8 +1605,8 @@
     },
     "target": {
      "_origin": "ast",
-     "community": 33,
-     "community_name": "Graphify Knowledge Sync",
+     "community": 34,
+     "community_name": "Music and Credits Ledger",
      "file_type": "code",
      "id": "scripts_graphify_sync",
      "label": "graphify_sync.py",
@@ -1635,130 +1616,7 @@
     }
    }
   },
-  "edge:claude_graphify_sync_pull|references|scripts_graphify_sync": {
-   "anchors": {
-    "evidence": {
-     "file": "CLAUDE.md",
-     "segments": [
-      {
-       "after": [
-        "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why).",
-        ""
-       ],
-       "before": [
-        "## Graph sync",
-        ""
-       ],
-       "lines": [
-        3,
-        3
-       ],
-       "sha256": "4d24a4d5653d1cbfd150bd285ff5d90b740b40930c9efa3e5020427b05923451",
-       "text": "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone)."
-      }
-     ]
-    },
-    "source": {
-     "file": "CLAUDE.md",
-     "segments": [
-      {
-       "after": [
-        "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why).",
-        ""
-       ],
-       "before": [
-        "## Graph sync",
-        ""
-       ],
-       "lines": [
-        3,
-        3
-       ],
-       "sha256": "4d24a4d5653d1cbfd150bd285ff5d90b740b40930c9efa3e5020427b05923451",
-       "text": "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone)."
-      }
-     ]
-    },
-    "target": {
-     "file": "scripts/graphify_sync.py",
-     "segments": [
-      {
-       "after": [
-        "",
-        "  pull     copy the newest graph from origin/graphify-graph into graphify-out/ (local use;"
-       ],
-       "before": [],
-       "lines": [
-        1,
-        1
-       ],
-       "sha256": "405b97e8dbb59c67979088d15b0dabf1ec8ab1fb0ddb18833666163c5d5fef9c",
-       "text": "\"\"\"Keeps the graphify knowledge graph in step with main through the `graphify-graph` branch."
-      }
-     ]
-    }
-   },
-   "item": {
-    "_evidence": "model-quote",
-    "_origin": "semantic",
-    "confidence": "EXTRACTED",
-    "confidence_score": 1.0,
-    "relation": "references",
-    "source": "claude_graphify_sync_pull",
-    "source_file": "CLAUDE.md",
-    "source_location": "L3",
-    "target": "scripts_graphify_sync",
-    "weight": 1.0
-   },
-   "kind": "edge",
-   "mark": {
-    "basis": "restored-endpoint",
-    "commit": "3d522a9",
-    "status": "unverified"
-   },
-   "nodes": {
-    "source": {
-     "_evidence": "model-quote",
-     "_origin": "semantic",
-     "_reconcile": {
-      "basis": "restored-endpoint",
-      "status": "unverified"
-     },
-     "author": null,
-     "captured_at": null,
-     "community": 69,
-     "community_name": "CLAUDE.md graph and knowledge notes",
-     "contributor": null,
-     "file_type": "concept",
-     "id": "claude_graphify_sync_pull",
-     "label": "graphify_sync.py pull",
-     "norm_label": "graphify_sync.py pull",
-     "rationale": "Leaves the local cache and settings alone.",
-     "source_file": "CLAUDE.md",
-     "source_location": "L3",
-     "source_url": null
-    },
-    "target": {
-     "_origin": "ast",
-     "community": 33,
-     "community_name": "Graphify Knowledge Sync",
-     "file_type": "code",
-     "id": "scripts_graphify_sync",
-     "label": "graphify_sync.py",
-     "norm_label": "graphify_sync.py",
-     "source_file": "scripts/graphify_sync.py",
-     "source_location": "L1"
-    }
-   },
-   "wait": {
-    "anchors": "2e187a30aa80c11c109aa065dc1cb46c0070df128a6a5d4a7c98d5016e009be3",
-    "files": {
-     "CLAUDE.md": "c493458bc28a33b9efaa997a92fb901ab22bbd3aefec7e3fb51f9c0d8ddcfd03",
-     "scripts/graphify_sync.py": "dede6e03c4294fa902e7919848845adbd5a7c6f22fbb94c206206af80b0c4edf"
-    }
-   }
-  },
-  "edge:claude_model_call_caps|conceptually_related_to|docs_operations_ambiguous_words_by_meaning": {
+  "edge:claude_graphify_model_budget|conceptually_related_to|docs_operations_ambiguous_words_by_meaning": {
    "anchors": {
     "evidence": {
      "file": "CLAUDE.md",
@@ -1877,7 +1735,7 @@
     "confidence": "INFERRED",
     "confidence_score": 0.3,
     "relation": "conceptually_related_to",
-    "source": "claude_model_call_caps",
+    "source": "claude_graphify_model_budget",
     "source_file": "CLAUDE.md",
     "source_location": "L5",
     "target": "docs_operations_ambiguous_words_by_meaning",
@@ -1885,10 +1743,15 @@
    },
    "kind": "edge",
    "mark": {
-    "basis": "model-discovery",
-    "commit": "3d522a9",
-    "evidence": "graphify's own model calls (re-extracting changed docs, naming communities) are capped per run",
-    "status": "inferred"
+    "basis": "anchor",
+    "commit": "44bafac",
+    "mapped": {
+     "source": "model-quote"
+    },
+    "status": "inferred",
+    "was": {
+     "source": "claude_model_call_caps"
+    }
    },
    "nodes": {
     "source": {
@@ -1896,13 +1759,13 @@
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 101,
-     "community_name": "Copied Quote Marking",
+     "community": 77,
+     "community_name": "Editorial rules and style",
      "contributor": null,
      "file_type": "concept",
-     "id": "claude_model_call_caps",
-     "label": "Per-run model call caps (GRAPHIFY_EXTRACT_*, GRAPHIFY_LABEL_*)",
-     "norm_label": "per-run model call caps (graphify_extract_*, graphify_label_*)",
+     "id": "claude_graphify_model_budget",
+     "label": "Graphify model-call budget",
+     "norm_label": "graphify model-call budget",
      "rationale": null,
      "source_file": "CLAUDE.md",
      "source_location": "L5",
@@ -1912,8 +1775,8 @@
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 81,
-     "community_name": "Editorial Style and Rules",
+     "community": 78,
+     "community_name": "Own Article First Reading",
      "contributor": null,
      "file_type": "rationale",
      "id": "docs_operations_ambiguous_words_by_meaning",
@@ -1923,6 +1786,129 @@
      "source_file": "docs/OPERATIONS.md",
      "source_location": "L33-L34, L42, L46-L48, L58",
      "source_url": null
+    }
+   }
+  },
+  "edge:claude_graphify_sync_pull|references|scripts_graphify_sync": {
+   "anchors": {
+    "evidence": {
+     "file": "CLAUDE.md",
+     "segments": [
+      {
+       "after": [
+        "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why).",
+        ""
+       ],
+       "before": [
+        "## Graph sync",
+        ""
+       ],
+       "lines": [
+        3,
+        3
+       ],
+       "sha256": "4d24a4d5653d1cbfd150bd285ff5d90b740b40930c9efa3e5020427b05923451",
+       "text": "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone)."
+      }
+     ]
+    },
+    "source": {
+     "file": "CLAUDE.md",
+     "segments": [
+      {
+       "after": [
+        "- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why).",
+        ""
+       ],
+       "before": [
+        "## Graph sync",
+        ""
+       ],
+       "lines": [
+        3,
+        3
+       ],
+       "sha256": "4d24a4d5653d1cbfd150bd285ff5d90b740b40930c9efa3e5020427b05923451",
+       "text": "- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone)."
+      }
+     ]
+    },
+    "target": {
+     "file": "scripts/graphify_sync.py",
+     "segments": [
+      {
+       "after": [
+        "",
+        "  pull     copy the newest graph from origin/graphify-graph into graphify-out/ (local use;"
+       ],
+       "before": [],
+       "lines": [
+        1,
+        1
+       ],
+       "sha256": "405b97e8dbb59c67979088d15b0dabf1ec8ab1fb0ddb18833666163c5d5fef9c",
+       "text": "\"\"\"Keeps the graphify knowledge graph in step with main through the `graphify-graph` branch."
+      }
+     ]
+    }
+   },
+   "item": {
+    "_evidence": "model-quote",
+    "_origin": "semantic",
+    "confidence": "EXTRACTED",
+    "confidence_score": 1.0,
+    "relation": "references",
+    "source": "claude_graphify_sync_pull",
+    "source_file": "CLAUDE.md",
+    "source_location": "L3",
+    "target": "scripts_graphify_sync",
+    "weight": 1.0
+   },
+   "kind": "edge",
+   "mark": {
+    "basis": "restored-endpoint",
+    "commit": "44bafac",
+    "status": "unverified"
+   },
+   "nodes": {
+    "source": {
+     "_evidence": "model-quote",
+     "_origin": "semantic",
+     "_reconcile": {
+      "basis": "restored-endpoint",
+      "status": "unverified"
+     },
+     "author": null,
+     "captured_at": null,
+     "community": 69,
+     "community_name": "CLAUDE.md graph and knowledge notes",
+     "contributor": null,
+     "file_type": "concept",
+     "id": "claude_graphify_sync_pull",
+     "label": "graphify_sync.py pull",
+     "norm_label": "graphify_sync.py pull",
+     "rationale": "Leaves the local cache and settings alone.",
+     "source_file": "CLAUDE.md",
+     "source_location": "L3",
+     "source_url": null
+    },
+    "target": {
+     "_origin": "ast",
+     "community": 34,
+     "community_name": "Music and Credits Ledger",
+     "file_type": "code",
+     "id": "scripts_graphify_sync",
+     "label": "graphify_sync.py",
+     "norm_label": "graphify_sync.py",
+     "source_file": "scripts/graphify_sync.py",
+     "source_location": "L1"
+    }
+   },
+   "wait": {
+    "anchors": "2e187a30aa80c11c109aa065dc1cb46c0070df128a6a5d4a7c98d5016e009be3",
+    "files": {
+     "CLAUDE.md": "ae4719df506bc65d3763a2c72e66043dffebe1ac269237ffe957d000b957c3ab",
+     "scripts/graphify_sync.py": "dede6e03c4294fa902e7919848845adbd5a7c6f22fbb94c206206af80b0c4edf"
     }
    }
   },
@@ -1997,14 +1983,14 @@
     "relation": "references",
     "source": "claude_pk_build",
     "source_file": "CLAUDE.md",
-    "source_location": "L21",
+    "source_location": "L26",
     "target": "scripts_project_knowledge",
     "weight": 1.0
    },
    "kind": "edge",
    "mark": {
     "basis": "restored-endpoint",
-    "commit": "3d522a9",
+    "commit": "44bafac",
     "status": "unverified"
    },
    "nodes": {
@@ -2026,13 +2012,13 @@
      "norm_label": "project_knowledge.py build",
      "rationale": null,
      "source_file": "CLAUDE.md",
-     "source_location": "L21",
+     "source_location": "L26",
      "source_url": null
     },
     "target": {
      "_origin": "ast",
-     "community": 48,
-     "community_name": "Historical beefs for weak days",
+     "community": 42,
+     "community_name": "Niche benchmark statistics",
      "file_type": "code",
      "id": "scripts_project_knowledge",
      "label": "project_knowledge.py",
@@ -2044,7 +2030,7 @@
    "wait": {
     "anchors": "0d18cfe9517ec34471330184265c07876b94c4d7b03891c24ccbc08ed32028b8",
     "files": {
-     "CLAUDE.md": "c493458bc28a33b9efaa997a92fb901ab22bbd3aefec7e3fb51f9c0d8ddcfd03",
+     "CLAUDE.md": "ae4719df506bc65d3763a2c72e66043dffebe1ac269237ffe957d000b957c3ab",
      "scripts/project_knowledge.py": "19731cecd66b04c976096f1938c725719278cfdb97a0a01cbe6412dbeeff3b08"
     }
    }
@@ -2120,14 +2106,14 @@
     "relation": "references",
     "source": "claude_pk_pull",
     "source_file": "CLAUDE.md",
-    "source_location": "L21",
+    "source_location": "L26",
     "target": "scripts_project_knowledge",
     "weight": 1.0
    },
    "kind": "edge",
    "mark": {
     "basis": "restored-endpoint",
-    "commit": "3d522a9",
+    "commit": "44bafac",
     "status": "unverified"
    },
    "nodes": {
@@ -2149,13 +2135,13 @@
      "norm_label": "project_knowledge.py pull",
      "rationale": "Read-only, uses gh.",
      "source_file": "CLAUDE.md",
-     "source_location": "L21",
+     "source_location": "L26",
      "source_url": null
     },
     "target": {
      "_origin": "ast",
-     "community": 48,
-     "community_name": "Historical beefs for weak days",
+     "community": 42,
+     "community_name": "Niche benchmark statistics",
      "file_type": "code",
      "id": "scripts_project_knowledge",
      "label": "project_knowledge.py",
@@ -2167,7 +2153,7 @@
    "wait": {
     "anchors": "0d18cfe9517ec34471330184265c07876b94c4d7b03891c24ccbc08ed32028b8",
     "files": {
-     "CLAUDE.md": "c493458bc28a33b9efaa997a92fb901ab22bbd3aefec7e3fb51f9c0d8ddcfd03",
+     "CLAUDE.md": "ae4719df506bc65d3763a2c72e66043dffebe1ac269237ffe957d000b957c3ab",
      "scripts/project_knowledge.py": "19731cecd66b04c976096f1938c725719278cfdb97a0a01cbe6412dbeeff3b08"
     }
    }
@@ -2250,7 +2236,7 @@
    "kind": "edge",
    "mark": {
     "basis": "restored-endpoint",
-    "commit": "3d522a9",
+    "commit": "44bafac",
     "status": "unverified"
    },
    "nodes": {
@@ -2277,8 +2263,8 @@
     },
     "target": {
      "_origin": "ast",
-     "community": 48,
-     "community_name": "Historical beefs for weak days",
+     "community": 42,
+     "community_name": "Niche benchmark statistics",
      "file_type": "code",
      "id": "scripts_project_knowledge",
      "label": "project_knowledge.py",
@@ -2290,7 +2276,7 @@
    "wait": {
     "anchors": "b4a1723852c636e31217f7344fe1b08a4d5b4864d4f5b52f9cca0a7a28283387",
     "files": {
-     "CLAUDE.md": "c493458bc28a33b9efaa997a92fb901ab22bbd3aefec7e3fb51f9c0d8ddcfd03",
+     "CLAUDE.md": "ae4719df506bc65d3763a2c72e66043dffebe1ac269237ffe957d000b957c3ab",
      "scripts/project_knowledge.py": "19731cecd66b04c976096f1938c725719278cfdb97a0a01cbe6412dbeeff3b08"
     }
    }
@@ -2306,15 +2292,15 @@
         "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,"
        ],
        "before": [
-        "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,",
-        "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
+        "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary.",
+        "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
        ],
        "lines": [
-        21,
-        21
+        25,
+        26
        ],
-       "sha256": "197a2d20cda4d04d7332fe833c984859d9a920d2592dad85e4bfb045164b47f3",
-       "text": "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
+       "sha256": "d739cfb0f720ff5e478c904a30d7c7f8866d39a90b738a5b76291682281e686c",
+       "text": "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run\n  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
       }
      ]
     },
@@ -2323,19 +2309,19 @@
      "segments": [
       {
        "after": [
-        "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`.",
-        "  The folder must never be inside this repository."
+        "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run",
+        "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
        ],
        "before": [
-        "  \"Current state\" come from HANDOFF.md: temporary context, never a rule.",
-        "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
+        "  3. Run graphify path \"SOURCE\" \"TARGET\" when you need to understand the relationship between two results.",
+        "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary."
        ],
        "lines": [
-        20,
-        20
+        24,
+        24
        ],
-       "sha256": "013142232fce8abf0610a5849941a22943b7dd9f1d825df38ac2dd6c30f93483",
-       "text": "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
+       "sha256": "32729b0c2541be576166eaa11ac4dff132ee2c32ebbd9236a78351c136092bd2",
+       "text": "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
       }
      ]
     },
@@ -2366,7 +2352,7 @@
     "relation": "references",
     "source": "claude_private_tier",
     "source_file": "CLAUDE.md",
-    "source_location": "L21",
+    "source_location": "L25-L26",
     "target": "scripts_project_knowledge",
     "weight": 1.0
    },
@@ -2378,8 +2364,8 @@
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 80,
-     "community_name": "Repo Documentation and Privacy",
+     "community": 114,
+     "community_name": "Player Commons Photo Category",
      "contributor": null,
      "file_type": "concept",
      "id": "claude_private_tier",
@@ -2387,13 +2373,13 @@
      "norm_label": "private tier",
      "rationale": null,
      "source_file": "CLAUDE.md",
-     "source_location": "L20",
+     "source_location": "L24",
      "source_url": null
     },
     "target": {
      "_origin": "ast",
-     "community": 48,
-     "community_name": "Historical beefs for weak days",
+     "community": 42,
+     "community_name": "Niche benchmark statistics",
      "file_type": "code",
      "id": "scripts_project_knowledge",
      "label": "project_knowledge.py",
@@ -2481,7 +2467,7 @@
    "kind": "edge",
    "mark": {
     "basis": "restored-endpoint",
-    "commit": "3d522a9",
+    "commit": "44bafac",
     "status": "unverified",
     "was": {
      "source": "claude_project_knowledge"
@@ -2494,8 +2480,8 @@
       "basis": "restored-endpoint",
       "status": "unverified"
      },
-     "community": 69,
-     "community_name": "CLAUDE.md graph and knowledge notes",
+     "community": 235,
+     "community_name": "Endpoint Restore",
      "file_type": "document",
      "id": "claude_project_knowledge__restored",
      "label": "Project knowledge",
@@ -2507,8 +2493,8 @@
     },
     "target": {
      "_origin": "ast",
-     "community": 48,
-     "community_name": "Historical beefs for weak days",
+     "community": 42,
+     "community_name": "Niche benchmark statistics",
      "file_type": "code",
      "id": "scripts_project_knowledge",
      "label": "project_knowledge.py",
@@ -2520,7 +2506,7 @@
    "wait": {
     "anchors": "d02e6d71faf2c7c690722f787e5906e0eea24ff3ca31b09516707de17625206d",
     "files": {
-     "CLAUDE.md": "c493458bc28a33b9efaa997a92fb901ab22bbd3aefec7e3fb51f9c0d8ddcfd03",
+     "CLAUDE.md": "ae4719df506bc65d3763a2c72e66043dffebe1ac269237ffe957d000b957c3ab",
      "scripts/project_knowledge.py": "19731cecd66b04c976096f1938c725719278cfdb97a0a01cbe6412dbeeff3b08"
     }
    }
@@ -2532,19 +2518,19 @@
      "segments": [
       {
        "after": [
-        "  `python scripts/project_knowledge.py query \"<the task in one sentence>\"`, then a second query with its key",
-        "  terms in English and in Georgian, with synonyms (add `--files <path> ...` when the files are known). Read only"
+        "`scripts/project_knowledge.py`: each record points to the file and lines where it is written. Old chats are",
+        "never a source."
        ],
        "before": [
-        "",
-        "Rules:"
+        "## Project knowledge",
+        ""
        ],
        "lines": [
-        14,
-        14
+        9,
+        9
        ],
-       "sha256": "39eeb441a4933caa2887bfa073c0b49fcd37169fae0faaba738e489d44f4b5c8",
-       "text": "- Before starting a task, and before the first graphify query for it, run"
+       "sha256": "d1bb5bc18787acf8ffa3c49ca760efd0e6ba16c8a5fb17dd6f32431759285eef",
+       "text": "Decisions, permanent rules, failure classes, regressions, deferred work and version pins are indexed by"
       }
      ]
     },
@@ -2576,7 +2562,7 @@
     "relation": "references",
     "source": "claude_project_knowledge",
     "source_file": "CLAUDE.md",
-    "source_location": "L14",
+    "source_location": "L9",
     "target": "scripts_project_knowledge",
     "weight": 1.0
    },
@@ -2585,8 +2571,8 @@
    "nodes": {
     "source": {
      "_origin": "ast",
-     "community": 80,
-     "community_name": "Repo Documentation and Privacy",
+     "community": 77,
+     "community_name": "Editorial rules and style",
      "file_type": "document",
      "id": "claude_project_knowledge",
      "label": "Project knowledge",
@@ -2598,8 +2584,8 @@
     },
     "target": {
      "_origin": "ast",
-     "community": 48,
-     "community_name": "Historical beefs for weak days",
+     "community": 42,
+     "community_name": "Niche benchmark statistics",
      "file_type": "code",
      "id": "scripts_project_knowledge",
      "label": "project_knowledge.py",
@@ -2609,7 +2595,7 @@
     }
    }
   },
-  "edge:docs_operations_ambiguous_words_by_meaning|conceptually_related_to|graphify_out_model_calls": {
+  "edge:docs_operations_ambiguous_words_by_meaning|conceptually_related_to|graphify_out_model_calls_jsonl": {
    "anchors": {
     "evidence": {
      "file": "CLAUDE.md",
@@ -2728,7 +2714,7 @@
     "confidence": "INFERRED",
     "confidence_score": 0.3,
     "relation": "conceptually_related_to",
-    "source": "graphify_out_model_calls",
+    "source": "graphify_out_model_calls_jsonl",
     "source_file": "CLAUDE.md",
     "source_location": "L5",
     "target": "docs_operations_ambiguous_words_by_meaning",
@@ -2736,10 +2722,15 @@
    },
    "kind": "edge",
    "mark": {
-    "basis": "model-discovery",
-    "commit": "3d522a9",
-    "evidence": "graphify's own model calls (re-extracting changed docs, naming communities) are capped per run",
-    "status": "inferred"
+    "basis": "anchor",
+    "commit": "44bafac",
+    "mapped": {
+     "source": "overlap"
+    },
+    "status": "inferred",
+    "was": {
+     "source": "graphify_out_model_calls"
+    }
    },
    "nodes": {
     "source": {
@@ -2747,11 +2738,11 @@
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 101,
-     "community_name": "Copied Quote Marking",
+     "community": 77,
+     "community_name": "Editorial rules and style",
      "contributor": null,
      "file_type": "document",
-     "id": "graphify_out_model_calls",
+     "id": "graphify_out_model_calls_jsonl",
      "label": "graphify-out/model_calls.jsonl",
      "metadata": {
       "graphify_reference_stub": true
@@ -2766,8 +2757,8 @@
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 81,
-     "community_name": "Editorial Style and Rules",
+     "community": 78,
+     "community_name": "Own Article First Reading",
      "contributor": null,
      "file_type": "rationale",
      "id": "docs_operations_ambiguous_words_by_meaning",
@@ -3600,6 +3591,127 @@
      "source_file": "docs/OPERATIONS.md",
      "source_location": "L45-L46",
      "source_url": null
+    }
+   }
+  },
+  "edge:nba_rumors_private|references|scripts_project_knowledge": {
+   "anchors": {
+    "evidence": {
+     "file": "CLAUDE.md",
+     "segments": [
+      {
+       "after": [
+        "  The folder must never be inside this repository.",
+        "- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,"
+       ],
+       "before": [
+        "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,",
+        "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
+       ],
+       "lines": [
+        26,
+        26
+       ],
+       "sha256": "197a2d20cda4d04d7332fe833c984859d9a920d2592dad85e4bfb045164b47f3",
+       "text": "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`."
+      }
+     ]
+    },
+    "source": {
+     "file": "CLAUDE.md",
+     "segments": [
+      {
+       "after": [
+        "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`.",
+        "  The folder must never be inside this repository."
+       ],
+       "before": [
+        "  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary.",
+        "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
+       ],
+       "lines": [
+        25,
+        25
+       ],
+       "sha256": "013142232fce8abf0610a5849941a22943b7dd9f1d825df38ac2dd6c30f93483",
+       "text": "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
+      }
+     ]
+    },
+    "target": {
+     "file": "scripts/project_knowledge.py",
+     "segments": [
+      {
+       "after": [
+        "chats or a fresh read of the whole repository.",
+        ""
+       ],
+       "before": [],
+       "lines": [
+        1,
+        1
+       ],
+       "sha256": "ad666e59edbea927363ed6795454d8d279cf33da67c1a39a800e81e885ded754",
+       "text": "\"\"\"The project's knowledge, indexed so a new task starts from what was decided, not from old"
+      }
+     ]
+    }
+   },
+   "item": {
+    "_evidence": "model-quote",
+    "_origin": "semantic",
+    "confidence": "EXTRACTED",
+    "confidence_score": 1.0,
+    "relation": "references",
+    "source": "nba_rumors_private",
+    "source_file": "CLAUDE.md",
+    "source_location": "L26",
+    "target": "scripts_project_knowledge",
+    "weight": 1.0
+   },
+   "kind": "edge",
+   "mark": {
+    "basis": "anchor",
+    "commit": "44bafac",
+    "mapped": {
+     "source": "model-quote"
+    },
+    "status": "confirmed",
+    "was": {
+     "source": "claude_private_tier"
+    }
+   },
+   "nodes": {
+    "source": {
+     "_evidence": "model-quote",
+     "_origin": "semantic",
+     "author": null,
+     "captured_at": null,
+     "community": 114,
+     "community_name": "Player Commons Photo Category",
+     "contributor": null,
+     "file_type": "document",
+     "id": "nba_rumors_private",
+     "label": "~/.nba-rumors-private/ (private state repo)",
+     "metadata": {
+      "graphify_reference_stub": true
+     },
+     "norm_label": "~/.nba-rumors-private/ (private state repo)",
+     "rationale": null,
+     "source_file": "CLAUDE.md",
+     "source_location": "L25",
+     "source_url": null
+    },
+    "target": {
+     "_origin": "ast",
+     "community": 42,
+     "community_name": "Niche benchmark statistics",
+     "file_type": "code",
+     "id": "scripts_project_knowledge",
+     "label": "project_knowledge.py",
+     "norm_label": "project_knowledge.py",
+     "source_file": "scripts/project_knowledge.py",
+     "source_location": "L1"
     }
    }
   },
@@ -9614,7 +9726,7 @@
       }
      ]
     },
-    "graphify_out_stale_docs": {
+    "graphify_out_stale_docs_txt": {
      "file": "CLAUDE.md",
      "segments": [
       {
@@ -9662,7 +9774,7 @@
     "nodes": [
      "scripts_graphify_sync",
      "graphify_out_needs_update",
-     "graphify_out_stale_docs",
+     "graphify_out_stale_docs_txt",
      "claude_graphify_sync_workflow",
      "claude_graphify_graph_branch"
     ],
@@ -9670,15 +9782,22 @@
     "source_file": "CLAUDE.md"
    },
    "kind": "hyperedge",
-   "mark": null,
+   "mark": {
+    "basis": "anchor",
+    "commit": "44bafac",
+    "status": "confirmed",
+    "was": {
+     "graphify_out_stale_docs": "graphify_out_stale_docs_txt"
+    }
+   },
    "nodes": {
     "claude_graphify_graph_branch": {
      "_evidence": "model-quote",
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 101,
-     "community_name": "Copied Quote Marking",
+     "community": 77,
+     "community_name": "Editorial rules and style",
      "contributor": null,
      "file_type": "concept",
      "id": "claude_graphify_graph_branch",
@@ -9694,8 +9813,8 @@
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 101,
-     "community_name": "Copied Quote Marking",
+     "community": 77,
+     "community_name": "Editorial rules and style",
      "contributor": null,
      "file_type": "concept",
      "id": "claude_graphify_sync_workflow",
@@ -9711,8 +9830,8 @@
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 101,
-     "community_name": "Copied Quote Marking",
+     "community": 77,
+     "community_name": "Editorial rules and style",
      "contributor": null,
      "file_type": "document",
      "id": "graphify_out_needs_update",
@@ -9726,16 +9845,16 @@
      "source_location": "L4",
      "source_url": null
     },
-    "graphify_out_stale_docs": {
+    "graphify_out_stale_docs_txt": {
      "_evidence": "model-quote",
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 101,
-     "community_name": "Copied Quote Marking",
+     "community": 77,
+     "community_name": "Editorial rules and style",
      "contributor": null,
      "file_type": "document",
-     "id": "graphify_out_stale_docs",
+     "id": "graphify_out_stale_docs_txt",
      "label": "graphify-out/STALE_DOCS.txt",
      "metadata": {
       "graphify_reference_stub": true
@@ -9748,8 +9867,8 @@
     },
     "scripts_graphify_sync": {
      "_origin": "ast",
-     "community": 33,
-     "community_name": "Graphify Knowledge Sync",
+     "community": 34,
+     "community_name": "Music and Credits Ledger",
      "file_type": "code",
      "id": "scripts_graphify_sync",
      "label": "graphify_sync.py",
@@ -9824,7 +9943,7 @@
       }
      ]
     },
-    "graphify_out_stale_docs": {
+    "graphify_out_stale_docs_txt": {
      "file": "CLAUDE.md",
      "segments": [
       {
@@ -9874,7 +9993,7 @@
      "scripts_graphify_sync",
      "claude_graphify_out_dir",
      "graphify_out_needs_update",
-     "graphify_out_stale_docs"
+     "graphify_out_stale_docs_txt"
     ],
     "relation": "participate_in",
     "source_file": "CLAUDE.md"
@@ -9882,31 +10001,27 @@
    "kind": "hyperedge",
    "mark": {
     "basis": "restored-endpoint",
-    "commit": "3d522a9",
+    "commit": "44bafac",
     "status": "unverified",
     "was": {
      "claude_needs_update_marker": "graphify_out_needs_update",
-     "claude_stale_docs_list": "graphify_out_stale_docs"
+     "claude_stale_docs_list": "graphify_out_stale_docs_txt"
     }
    },
    "nodes": {
     "claude_graphify_out_dir": {
      "_evidence": "model-quote",
      "_origin": "semantic",
-     "_reconcile": {
-      "basis": "restored-endpoint",
-      "status": "unverified"
-     },
      "author": null,
      "captured_at": null,
-     "community": 69,
-     "community_name": "CLAUDE.md graph and knowledge notes",
+     "community": 77,
+     "community_name": "Editorial rules and style",
      "contributor": null,
      "file_type": "concept",
      "id": "claude_graphify_out_dir",
-     "label": "graphify-out/",
-     "norm_label": "graphify-out/",
-     "rationale": "Not committed to the repository; fetched locally from the graphify-graph branch.",
+     "label": "graphify-out/ directory",
+     "norm_label": "graphify-out/ directory",
+     "rationale": null,
      "source_file": "CLAUDE.md",
      "source_location": "L3",
      "source_url": null
@@ -9937,8 +10052,8 @@
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 101,
-     "community_name": "Copied Quote Marking",
+     "community": 77,
+     "community_name": "Editorial rules and style",
      "contributor": null,
      "file_type": "document",
      "id": "graphify_out_needs_update",
@@ -9952,16 +10067,16 @@
      "source_location": "L4",
      "source_url": null
     },
-    "graphify_out_stale_docs": {
+    "graphify_out_stale_docs_txt": {
      "_evidence": "model-quote",
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 101,
-     "community_name": "Copied Quote Marking",
+     "community": 77,
+     "community_name": "Editorial rules and style",
      "contributor": null,
      "file_type": "document",
-     "id": "graphify_out_stale_docs",
+     "id": "graphify_out_stale_docs_txt",
      "label": "graphify-out/STALE_DOCS.txt",
      "metadata": {
       "graphify_reference_stub": true
@@ -9974,8 +10089,8 @@
     },
     "scripts_graphify_sync": {
      "_origin": "ast",
-     "community": 33,
-     "community_name": "Graphify Knowledge Sync",
+     "community": 34,
+     "community_name": "Music and Credits Ledger",
      "file_type": "code",
      "id": "scripts_graphify_sync",
      "label": "graphify_sync.py",
@@ -9985,16 +10100,16 @@
     }
    },
    "wait": {
-    "anchors": "67de8f8b7c4723c18efdd2ea55b989b6207f52be68e77dc5cfa853c06ad7633b",
+    "anchors": "8f686659be9a6ce3e4225057a5e9ce661e85850138216159e65f314b9a556992",
     "files": {
-     "CLAUDE.md": "c493458bc28a33b9efaa997a92fb901ab22bbd3aefec7e3fb51f9c0d8ddcfd03",
+     "CLAUDE.md": "ae4719df506bc65d3763a2c72e66043dffebe1ac269237ffe957d000b957c3ab",
      "scripts/graphify_sync.py": "dede6e03c4294fa902e7919848845adbd5a7c6f22fbb94c206206af80b0c4edf"
     }
    }
   },
   "hyperedge:private_tier_flow": {
    "anchors": {
-    "claude_check_staged": {
+    "claude_check_staged_rule": {
      "file": "CLAUDE.md",
      "segments": [
       {
@@ -10014,28 +10129,7 @@
       }
      ]
     },
-    "claude_private_tier": {
-     "file": "CLAUDE.md",
-     "segments": [
-      {
-       "after": [
-        "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`.",
-        "  The folder must never be inside this repository."
-       ],
-       "before": [
-        "  \"Current state\" come from HANDOFF.md: temporary context, never a rule.",
-        "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
-       ],
-       "lines": [
-        20,
-        20
-       ],
-       "sha256": "013142232fce8abf0610a5849941a22943b7dd9f1d825df38ac2dd6c30f93483",
-       "text": "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
-      }
-     ]
-    },
-    "claude_project_knowledge": null,
+    "claude_project_knowledge__restored": null,
     "handoff": {
      "file": "CLAUDE.md",
      "segments": [
@@ -10054,6 +10148,27 @@
        ],
        "sha256": "8c93498da4df151691e0d11e4bcd65cb54633b1762dba3313fd3457664d9e5a5",
        "text": "  \"Current state\" come from HANDOFF.md: temporary context, never a rule."
+      }
+     ]
+    },
+    "nba_rumors_private": {
+     "file": "CLAUDE.md",
+     "segments": [
+      {
+       "after": [
+        "  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`.",
+        "  The folder must never be inside this repository."
+       ],
+       "before": [
+        "  \"Current state\" come from HANDOFF.md: temporary context, never a rule.",
+        "- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,"
+       ],
+       "lines": [
+        20,
+        20
+       ],
+       "sha256": "013142232fce8abf0610a5849941a22943b7dd9f1d825df38ac2dd6c30f93483",
+       "text": "  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run"
       }
      ]
     },
@@ -10083,71 +10198,67 @@
     "label": "Private tier knowledge flow",
     "nodes": [
      "scripts_project_knowledge",
-     "claude_project_knowledge",
-     "claude_private_tier",
+     "claude_project_knowledge__restored",
+     "nba_rumors_private",
      "handoff",
-     "claude_check_staged"
+     "claude_check_staged_rule"
     ],
     "relation": "participate_in",
     "source_file": "CLAUDE.md"
    },
    "kind": "hyperedge",
-   "mark": null,
+   "mark": {
+    "basis": "restored-endpoint",
+    "commit": "44bafac",
+    "status": "unverified",
+    "was": {
+     "claude_check_staged": "claude_check_staged_rule",
+     "claude_private_tier": "nba_rumors_private",
+     "claude_project_knowledge": "claude_project_knowledge__restored"
+    }
+   },
    "nodes": {
-    "claude_check_staged": {
+    "claude_check_staged_rule": {
      "_evidence": "model-quote",
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 80,
-     "community_name": "Repo Documentation and Privacy",
+     "community": 114,
+     "community_name": "Player Commons Photo Category",
      "contributor": null,
      "file_type": "concept",
-     "id": "claude_check_staged",
-     "label": "check-staged command",
-     "norm_label": "check-staged command",
+     "id": "claude_check_staged_rule",
+     "label": "Pre-commit check-staged rule",
+     "norm_label": "pre-commit check-staged rule",
      "rationale": null,
      "source_file": "CLAUDE.md",
-     "source_location": "L25",
+     "source_location": "L29-L30",
      "source_url": null
     },
-    "claude_private_tier": {
-     "_evidence": "model-quote",
-     "_origin": "semantic",
-     "author": null,
-     "captured_at": null,
-     "community": 80,
-     "community_name": "Repo Documentation and Privacy",
-     "contributor": null,
-     "file_type": "concept",
-     "id": "claude_private_tier",
-     "label": "Private tier",
-     "norm_label": "private tier",
-     "rationale": null,
-     "source_file": "CLAUDE.md",
-     "source_location": "L20",
-     "source_url": null
-    },
-    "claude_project_knowledge": {
+    "claude_project_knowledge__restored": {
      "_origin": "ast",
-     "community": 80,
-     "community_name": "Repo Documentation and Privacy",
+     "_reconcile": {
+      "basis": "restored-endpoint",
+      "status": "unverified"
+     },
+     "community": 235,
+     "community_name": "Endpoint Restore",
      "file_type": "document",
-     "id": "claude_project_knowledge",
+     "id": "claude_project_knowledge__restored",
      "label": "Project knowledge",
      "node_kind": "heading",
      "norm_label": "project knowledge",
      "rationale": "Old chats are never a source; records point to the file and lines where they are written.",
      "source_file": "CLAUDE.md",
-     "source_location": "L6"
+     "source_location": "L7"
     },
     "handoff": {
      "_evidence": "model-quote",
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 80,
-     "community_name": "Repo Documentation and Privacy",
+     "community": 77,
+     "community_name": "Editorial rules and style",
      "contributor": null,
      "file_type": "document",
      "id": "handoff",
@@ -10158,13 +10269,33 @@
      "norm_label": "handoff.md",
      "rationale": null,
      "source_file": "CLAUDE.md",
-     "source_location": "L18",
+     "source_location": "L17-L18",
+     "source_url": null
+    },
+    "nba_rumors_private": {
+     "_evidence": "model-quote",
+     "_origin": "semantic",
+     "author": null,
+     "captured_at": null,
+     "community": 114,
+     "community_name": "Player Commons Photo Category",
+     "contributor": null,
+     "file_type": "document",
+     "id": "nba_rumors_private",
+     "label": "~/.nba-rumors-private/ (private state repo)",
+     "metadata": {
+      "graphify_reference_stub": true
+     },
+     "norm_label": "~/.nba-rumors-private/ (private state repo)",
+     "rationale": null,
+     "source_file": "CLAUDE.md",
+     "source_location": "L25",
      "source_url": null
     },
     "scripts_project_knowledge": {
      "_origin": "ast",
-     "community": 48,
-     "community_name": "Historical beefs for weak days",
+     "community": 42,
+     "community_name": "Niche benchmark statistics",
      "file_type": "code",
      "id": "scripts_project_knowledge",
      "label": "project_knowledge.py",
@@ -10172,11 +10303,18 @@
      "source_file": "scripts/project_knowledge.py",
      "source_location": "L1"
     }
+   },
+   "wait": {
+    "anchors": "a8f47039f679612bdf1f65cfb0cd1bd21372511c2471168ad791287719f4eac0",
+    "files": {
+     "CLAUDE.md": "ae4719df506bc65d3763a2c72e66043dffebe1ac269237ffe957d000b957c3ab",
+     "scripts/project_knowledge.py": "19731cecd66b04c976096f1938c725719278cfdb97a0a01cbe6412dbeeff3b08"
+    }
    }
   },
   "hyperedge:project_knowledge_commands": {
    "anchors": {
-    "claude_check_staged": {
+    "claude_check_staged_rule": {
      "file": "CLAUDE.md",
      "segments": [
       {
@@ -10287,7 +10425,7 @@
      "claude_pk_query",
      "claude_pk_pull",
      "claude_pk_build",
-     "claude_check_staged",
+     "claude_check_staged_rule",
      "scripts_project_knowledge"
     ],
     "relation": "form",
@@ -10296,28 +10434,28 @@
    "kind": "hyperedge",
    "mark": {
     "basis": "restored-endpoint",
-    "commit": "3d522a9",
+    "commit": "44bafac",
     "status": "unverified",
     "was": {
-     "claude_pk_check_staged": "claude_check_staged"
+     "claude_pk_check_staged": "claude_check_staged_rule"
     }
    },
    "nodes": {
-    "claude_check_staged": {
+    "claude_check_staged_rule": {
      "_evidence": "model-quote",
      "_origin": "semantic",
      "author": null,
      "captured_at": null,
-     "community": 80,
-     "community_name": "Repo Documentation and Privacy",
+     "community": 114,
+     "community_name": "Player Commons Photo Category",
      "contributor": null,
      "file_type": "concept",
-     "id": "claude_check_staged",
-     "label": "check-staged command",
-     "norm_label": "check-staged command",
+     "id": "claude_check_staged_rule",
+     "label": "Pre-commit check-staged rule",
+     "norm_label": "pre-commit check-staged rule",
      "rationale": null,
      "source_file": "CLAUDE.md",
-     "source_location": "L25",
+     "source_location": "L29-L30",
      "source_url": null
     },
     "claude_pk_build": {
@@ -10338,7 +10476,7 @@
      "norm_label": "project_knowledge.py build",
      "rationale": null,
      "source_file": "CLAUDE.md",
-     "source_location": "L21",
+     "source_location": "L26",
      "source_url": null
     },
     "claude_pk_pull": {
@@ -10359,7 +10497,7 @@
      "norm_label": "project_knowledge.py pull",
      "rationale": "Read-only, uses gh.",
      "source_file": "CLAUDE.md",
-     "source_location": "L21",
+     "source_location": "L26",
      "source_url": null
     },
     "claude_pk_query": {
@@ -10385,8 +10523,8 @@
     },
     "scripts_project_knowledge": {
      "_origin": "ast",
-     "community": 48,
-     "community_name": "Historical beefs for weak days",
+     "community": 42,
+     "community_name": "Niche benchmark statistics",
      "file_type": "code",
      "id": "scripts_project_knowledge",
      "label": "project_knowledge.py",
@@ -10396,9 +10534,9 @@
     }
    },
    "wait": {
-    "anchors": "094e82f318059ef7cc65ed3e309abde4c3f0563c8538f2114c2b91d3f233f85a",
+    "anchors": "ef3f1a24cff693aaac9d2046b69c0b169eed0a752e392c0864e2ecb4919fe09d",
     "files": {
-     "CLAUDE.md": "c493458bc28a33b9efaa997a92fb901ab22bbd3aefec7e3fb51f9c0d8ddcfd03",
+     "CLAUDE.md": "ae4719df506bc65d3763a2c72e66043dffebe1ac269237ffe957d000b957c3ab",
      "scripts/project_knowledge.py": "19731cecd66b04c976096f1938c725719278cfdb97a0a01cbe6412dbeeff3b08"
     }
    }

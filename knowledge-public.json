@@ -1,5 +1,5 @@
 {
- "git_head": "3d522a95c69480b3b38b034669c926131bf212d4",
+ "git_head": "44bafacc405147980427f3fea5fe6c164571e37e",
  "records": {
   "public:commit:0121bc7": {
    "date": "2026-11-10",
@@ -2065,6 +2065,27 @@
    },
    "tier": "public",
    "title": "media-preview.yml: read-only re-pick of an earlier run's pictures on a branch (manual only)"
+  },
+  "public:commit:44bafac": {
+   "date": "2026-12-08",
+   "files": [
+    "CLAUDE.md"
+   ],
+   "id": "public:commit:44bafac",
+   "key": "44bafac",
+   "kind": "commit",
+   "refs": {
+    "classes": [],
+    "commits": [],
+    "decisions": [],
+    "tests": []
+   },
+   "source": {
+    "commit": "44bafacc405147980427f3fea5fe6c164571e37e",
+    "repo": "nba-rumors"
+   },
+   "tier": "public",
+   "title": "Docs: CLAUDE.md makes graphify retrieval part of the task-start workflow"
   },
   "public:commit:44c5229": {
    "date": "2026-11-05",

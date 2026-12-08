@@ -721,5 +721,54 @@ class TestSelfRepairWithoutARepository(unittest.TestCase):
         self.assertIn("start --project", out.stdout)
 
 
+class TestCloudSetupScript(unittest.TestCase):
+    """157. D115 (his answer 2026-12-09, option 1): the environment's setup script (kept as
+    scripts/cloud_setup.sh) takes the public copy of this repository only when the session has
+    none, never replaces or deletes an existing folder, and writes each session hook once."""
+
+    SCRIPT = ROOT / "scripts" / "cloud_setup.sh"
+
+    def run_in(self, folder, home):
+        git = folder / "bin"
+        git.mkdir(exist_ok=True)
+        log = folder / "calls.log"
+        for tool in ("git", "pip", "graphify"):          # no network: every outside call is a fake
+            f = git / tool
+            f.write_text(f"#!/bin/bash\necho {tool} \"$@\" >> {log}\n"
+                         + ('[ "$1" = clone ] && mkdir -p "${@: -1}/.github/workflows" && '
+                            'echo \'  GRAPHIFY_VERSION: "1.0"\' > "${@: -1}/.github/workflows/graphify-sync.yml"\n'
+                            if tool == "git" else ""))
+            f.chmod(0o755)
+        env = {**os.environ, "PATH": f"{git}:{os.environ['PATH']}", "HOME": str(home)}
+        p = subprocess.run(["bash", "-c", f"sed 's#python -m venv /tmp/civenv#true#; s#/tmp/civenv/bin/pip#pip#' "
+                            f"{self.SCRIPT} | bash"], cwd=folder, env=env, capture_output=True, text=True)
+        return p, (log.read_text() if log.exists() else "")
+
+    def test_syntax(self):
+        self.assertEqual(subprocess.run(["bash", "-n", str(self.SCRIPT)]).returncode, 0)
+
+    def test_missing_repo_is_cloned_and_hooks_written_once(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "home").mkdir()
+            for _ in range(2):
+                p, calls = self.run_in(t, t / "home")
+                self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertEqual(calls.count("git clone"), 1)
+            self.assertIn("https://github.com/0m3n1t0/nba-rumors nba-rumors", calls)
+            hooks = json.loads((t / "home" / ".claude" / "settings.json").read_text())["hooks"]
+            self.assertEqual({k: len(v) for k, v in hooks.items()}, {"SessionStart": 1, "Stop": 1, "SessionEnd": 1})
+
+    def test_existing_folder_is_left_alone(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "home").mkdir()
+            (t / "nba-rumors").write_text("not a checkout")     # even a file of that name is kept
+            p, calls = self.run_in(t, t / "home")
+            self.assertEqual(p.returncode, 0, p.stderr)
+            self.assertNotIn("git clone", calls)
+            self.assertEqual((t / "nba-rumors").read_text(), "not a checkout")
+
+
 if __name__ == "__main__":
     unittest.main()

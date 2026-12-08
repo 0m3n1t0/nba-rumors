@@ -1,7 +1,8 @@
 ## Graph sync
 
 - graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).
-- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why).
+- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why). A link left unverified because one of its ends could only be restored is the exception: it is not asked about again until the content of a file it rests on, or its evidence, changes; meanwhile it stays unverified and its doc stays listed.
+- graphify's own model calls (re-extracting changed docs, naming communities) are capped per run (`GRAPHIFY_EXTRACT_*`, `GRAPHIFY_LABEL_*`) and share the monthly budget with reconciliation (`GRAPHIFY_MODEL_MONTHLY_BUDGET_USD`); every call is in graphify-out/model_calls.jsonl. A doc that does not fit stays pending and is listed in STALE_DOCS.txt.
 
 ## Project knowledge
 

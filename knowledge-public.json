@@ -1,5 +1,5 @@
 {
- "git_head": "9e8d0ea7410e229f69b3a7d279a8596c250ca144",
+ "git_head": "74fb134df6c32c8644c308edf1309b55a7d097e0",
  "records": {
   "public:commit:0121bc7": {
    "date": "2026-11-10",
@@ -3960,6 +3960,30 @@
    },
    "tier": "public",
    "title": "D64: \"why\" alone no longer makes an article about a historic beef (his answer)"
+  },
+  "public:commit:74fb134": {
+   "date": "2026-12-08",
+   "files": [
+    "scripts/graphify_model.py",
+    "scripts/graphify_reconcile.py",
+    "tests/test_graphify_model.py",
+    "tests/test_graphify_reconcile.py"
+   ],
+   "id": "public:commit:74fb134",
+   "key": "74fb134",
+   "kind": "commit",
+   "refs": {
+    "classes": [],
+    "commits": [],
+    "decisions": [],
+    "tests": []
+   },
+   "source": {
+    "commit": "74fb134df6c32c8644c308edf1309b55a7d097e0",
+    "repo": "nba-rumors"
+   },
+   "tier": "public",
+   "title": "Graph sync: name every edge end in anchor requests; ask map only when a new node lies in the text"
   },
   "public:commit:7558ff7": {
    "date": "2026-11-08",

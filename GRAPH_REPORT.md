@@ -1,28 +1,28 @@
 # Graph Report - nba-rumors  (2026-12-08)
 
 ## Corpus Check
-- 93 files · ~256,206 words
+- 93 files · ~256,957 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 3, .onnx 1, .ttf 1)
 
 ## Summary
-- 3346 nodes · 6234 edges · 249 communities (105 shown, 144 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 242 edges (avg confidence: 0.8)
+- 3359 nodes · 6261 edges · 242 communities (101 shown, 141 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 245 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9e8d0ea7`
+- Built from commit: `74fb134d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Voice samples workflow
 - Video rendering and captions
-- re
+- fold
 - Claim compliance checks
-- Chosen stories evaluation
+- QuickEval
 - Face and image selection
-- Regression test suite
+- test_regressions.py
 - Media preview workflow
 - Claude editor pipeline
 - Calibration workflow
@@ -30,19 +30,19 @@
 - script.py
 - YouTube Shorts editing playbook
 - add_wiki_career
-- Short builder and fact sheet
+- refresh_checks
 - Stage 3 script tests
 - Graphify sync workflow
-- Graphify reconcile logic
+- graphify_reconcile.py
 - Google Trends momentum signals
 - collect_for
 - Base
-- pathlib
+- collect.yml
 - National team photo rules
 - Photo contact sheet judging
 - Diagnose workflow
 - Benchmark workflow
-- fix_text
+- mark_copied_quotes
 - graphify_model.py
 - Pipeline secrets workflow
 - Text check replay
@@ -51,7 +51,7 @@
 - Eval run cleanup
 - Graphify model and ledger
 - line_lock
-- Repair pass checks
+- re
 - Photo tagging
 - Anchor verification tests
 - RSS story collection
@@ -72,7 +72,7 @@
 - Release and token workflow
 - Claude CLI model adapter
 - Graph workspace tests
-- voice-samples.yml
+- snapshot
 - JSON answer retry tests
 - Voice model installer
 - Story test cases
@@ -82,22 +82,22 @@
 - Fix-after-read loop tests
 - Private knowledge guard
 - Official NBA results check
-- Graph reconcile mapping tests
+- between
 - Picture word judgement tests
 - Wikimedia polite requests
 - CLAUDE.md graph and knowledge notes
 - Private tier knowledge docs
 - Knowledge retrieval and briefs
 - Music licence and Short credits
-- Graph edge deletion tests
+- QualityEval
 - Overstated hook checks
 - Own-article-first source tests
 - Scene spread photo tests
 - Editorial rules and style
 - Ambiguous claim judgement
-- Dead address tests
-- Speaker-only checks
-- Wikidata career tests
+- WikipediaCareerJoinsWikidata
+- Path
+- HookTruthByParts
 - Screen-name photo tests
 - Unknown career lock tests
 - Hook scoring tool
@@ -113,9 +113,9 @@
 - Story word judgement tests
 - Chapters and edit list tools
 - inputs
-- Script stage limits
+- TestAnchorAndMapRequests
 - Publication gate
-- Article reading and similarity
+- fix_ok
 - Graphify Sync Tests
 - Copied Quote Marking
 - Fill Reason Tracking
@@ -125,13 +125,13 @@
 - Ambiguous Signal Word Judgment
 - Line's Own Person Matching
 - Video Rendering and Face Focus
-- .admit
+- down
 - Wikimedia HTTP Client
 - weekly.py
 - Text Anchor Location Tests
 - Article Sign Judgment
 - Player Commons Photo Category
-- College Days Before Draft
+- StaleWikidata
 - Fact Sheet Before Writing
 - Pre-NBA College Photos
 - Additional News Sources
@@ -139,12 +139,12 @@
 - Past Year and Team Spells
 - Audio Pause Timing
 - Receipts Short Format
-- Text Diff and Locating
+- locate_segment
 - Eval Workflow and Model Pins
 - Person and Media Rules
-- teams_of
-- eval.yml
-- test_project_knowledge.py
+- jersey_team
+- env
+- pathlib
 - Workflow Dependency Caching
 - Script Stage Gate Decisions
 - .ask
@@ -174,8 +174,8 @@
 - Quote Word Restoration
 - Smoke Test Checks
 - Case Library and Rules
-- nba_hook_score
-- test_compliance.py
+- MustKnowContext
+- Stage2
 - Invented Detail Checks
 - Eval Counts by Class
 - Evidence Piece Matching
@@ -204,51 +204,44 @@
 - Wikidata Name Matching
 - Wider Name Pictures
 - Verdict Reasons
-- TestPrivacy
-- os
+- OwnCategoryTopUps
+- SheetsOpenedAtOnce
 - names
 - Git File Reader
-- Result Stale Waiting
+- RewriteKeepsTheHookRules
 - Video Decision Record
 - Final Read Picture Rules
 - Flexible Short Length
-- Own Category Photos
-- Initials Sentence Split
+- AQuestionIsNoAnswer
+- EmptyBeats
 - Model Usage Recording
-- eval_set.py
+- EvalSetKept
 - Named Team Tenure Checks
 - Replay and Dangling Reference Checks
 - On-Record Beat Reporter Quotes
-- .records
+- OneEraRule
 - Photo Name Ownership Rules
 - Pick Sheets by Name
 - Private Report Handling
 - Writer-Critic Two-Version Drafts
 - Stated Shock Hook Rules
-- Replay on Real Runs
+- StephenASmithIsAPerson
 - Source Attribution and Truth Checks
-- unnamed_communities
 - Top-Up Team Ordering
 - Repeated Headline Detection
 - Trend Hits and Surname Checks
 - Test Settings Defaults
 - Story Shape Templates
 - Calibration Keeps Hook Parts
-- add_cta
-- short_format
 - Shared Stage Definitions
 - reddit_titles
 - AMagazineIsNoPerson
 - Project README Overview
 - FreshFightBeatsOldFeud
 - OnePageOnePerson
-- GateKnowsOwnCategory
-- NationalColoursOnlyOnNationalLines
-- NoNameBeforeItsImport
-- PodcastSources
 
 ## God Nodes (most connected - your core abstractions)
-1. `StubModel` - 68 edges
+1. `StubModel` - 71 edges
 2. `build_short()` - 65 edges
 3. `fold()` - 43 edges
 4. `replace_line()` - 39 edges
@@ -256,8 +249,8 @@
 6. `collect_for()` - 30 edges
 7. `between()` - 28 edges
 8. `_Run` - 27 edges
-9. `render()` - 27 edges
-10. `run()` - 27 edges
+9. `run()` - 27 edges
+10. `render()` - 27 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Short story structure (context line, middle of action, detail, why, take, question)` --semantically_similar_to--> `Hook rule (8-12 words, first 3-4 seconds)`  [INFERRED] [semantically similar]
@@ -285,43 +278,39 @@
 - **Graphify sync and stale-doc flow** — claude_graphify_sync_pull, scripts_graphify_sync, claude_graphify_out_dir, claude_needs_update_marker, claude_stale_docs_list [INFERRED 0.75]
 - **Project knowledge commands** — claude_pk_query, claude_pk_pull, claude_pk_build, claude_pk_check_staged, scripts_project_knowledge [INFERRED 0.80]
 
-## Communities (249 total, 144 thin omitted)
+## Communities (242 total, 141 thin omitted)
 
 ### Community 0 - "Voice samples workflow"
-Cohesion: 0.09
-Nodes (23): bed_score(), decode(), features(), measure_library(), beat_times(), coverage(), cut_off(), duration_of() (+15 more)
+Cohesion: 0.05
+Nodes (43): jobs, samples, name, on, workflow_dispatch, permissions, contents, runs-on (+35 more)
 
 ### Community 1 - "Video rendering and captions"
 Cohesion: 0.05
 Nodes (39): ass_time(), captions(), credit_of(), cta_card(), end_card_at(), engage_line(), face_focus(), focus_of() (+31 more)
 
-### Community 2 - "re"
+### Community 2 - "fold"
 Cohesion: 0.06
-Nodes (31): commons_videos(), fold(), full_name_in_title(), group_of(), his_by_title(), his_own(), jersey_team(), licence_ok() (+23 more)
+Nodes (26): college_photo(), fold(), full_name_in_title(), group_of(), his_own(), line_scope(), lock_allows(), look_alike_name() (+18 more)
 
 ### Community 3 - "Claim compliance checks"
-Cohesion: 0.06
-Nodes (42): ambiguous_deciders(), attributed_anywhere(), bare_claims(), check_claims(), check_fabrication(), check_headline(), check_originality(), check_social_proof() (+34 more)
-
-### Community 4 - "Chosen stories evaluation"
-Cohesion: 0.05
-Nodes (8): ChosenStoriesEval, HookTruthByParts, OnlyAHeadlineIsSkipped, QualityEval, make(), QuickEval, run(), spy()
+Cohesion: 0.07
+Nodes (35): ambiguous_deciders(), attributed_anywhere(), bare_claims(), check_claims(), check_fabrication(), check_headline(), check_originality(), check_social_proof() (+27 more)
 
 ### Community 5 - "Face and image selection"
-Cohesion: 0.07
-Nodes (30): candidates(), college_faces(), count_scene(), count_scenes(), download(), event_of(), fill_empty(), next_face() (+22 more)
+Cohesion: 0.06
+Nodes (30): college_faces(), count_scene(), count_scenes(), event_of(), fill_empty(), next_face(), next_spare(), pick_face() (+22 more)
 
-### Community 6 - "Regression test suite"
+### Community 6 - "test_regressions.py"
 Cohesion: 0.04
-Nodes (16): AptPackagesCached, AQuestionIsNoAnswer, EmptyBeats, EvalSetKept, HookNamesPeople, MustKnowContext, OneEraRule, OneWhoRule (+8 more)
+Nodes (14): AptPackagesCached, GateKnowsOwnCategory, HisOwnCategoryIsHim, HookNamesPeople, Initials, NationalColoursOnlyOnNationalLines, NoNameBeforeItsImport, OneWhoRule (+6 more)
 
 ### Community 7 - "Media preview workflow"
-Cohesion: 0.05
-Nodes (40): concurrency, cancel-in-progress, group, env, CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_CODE_VERSION, CLAUDE_MODEL, CLAUDE_MODEL_LIGHT (+32 more)
+Cohesion: 0.04
+Nodes (43): concurrency, cancel-in-progress, group, env, CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_CODE_VERSION, CLAUDE_MODEL, CLAUDE_MODEL_LIGHT (+35 more)
 
 ### Community 8 - "Claude editor pipeline"
-Cohesion: 0.09
-Nodes (24): ask_claude(), build_input(), check_limit(), check_model(), fold(), formats_on(), headline_people(), history_note() (+16 more)
+Cohesion: 0.07
+Nodes (28): ask_claude(), build_input(), check_limit(), check_model(), fold(), formats_on(), headline_people(), history_note() (+20 more)
 
 ### Community 9 - "Calibration workflow"
 Cohesion: 0.05
@@ -332,20 +321,20 @@ Cohesion: 0.11
 Nodes (17): apply_cuts(), main(), pcm(), shift(), silence_cut(), sound_end(), chapters_for(), main() (+9 more)
 
 ### Community 11 - "script.py"
-Cohesion: 0.05
-Nodes (32): near_miss(), score_line(), score_parts(), short_score(), ask_claude(), _ask_once(), check_limit(), check_title_truth() (+24 more)
+Cohesion: 0.04
+Nodes (47): add_cta(), ask_claude(), build_short(), check_limit(), check_title_truth(), closeness(), words(), closest() (+39 more)
 
 ### Community 12 - "YouTube Shorts editing playbook"
 Cohesion: 0.08
 Nodes (36): 21 Hook Formulas (hooks.json), chapters.py (validated chapters), deadair.py (edit decision list), hookscore.py (5-property hook panel), retention.py (where viewers left, and why), Six Dependency-free Python Tools, swipe.py (outliers by own-channel multiple), title.py (title + thumbnail linter) (+28 more)
 
 ### Community 13 - "add_wiki_career"
-Cohesion: 0.13
-Nodes (9): add_wiki_career(), _coach_present(), nbay_year(), wiki_career(), team_name(), wiki_coach_since(), wiki_coach_team(), wiki_coached() (+1 more)
+Cohesion: 0.11
+Nodes (11): add_wiki_career(), _coach_present(), nbay_year(), spell_years(), wiki_career(), team_name(), wiki_coach_since(), wiki_coach_team() (+3 more)
 
-### Community 14 - "Short builder and fact sheet"
-Cohesion: 0.05
-Nodes (24): refresh_checks(), ambiguous_speech_lines(), ambiguous_time_lines(), ambiguous_titles(), build_short(), facts_block(), judged_people(), judged_short() (+16 more)
+### Community 14 - "refresh_checks"
+Cohesion: 0.14
+Nodes (7): refresh_checks(), ambiguous_speech_lines(), ambiguous_time_lines(), ambiguous_titles(), judged_short(), judged_time_lines(), short_questions()
 
 ### Community 15 - "Stage 3 script tests"
 Cohesion: 0.05
@@ -355,25 +344,25 @@ Nodes (3): Stage3, fake(), down()
 Cohesion: 0.04
 Nodes (45): concurrency, cancel-in-progress, group, env, CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_CODE_VERSION, DISABLE_AUTOUPDATER, GIT_AUTHOR_EMAIL (+37 more)
 
-### Community 17 - "Graphify reconcile logic"
-Cohesion: 0.12
-Nodes (21): cautious(), check(), dangling(), digest(), edge_key(), ends_of(), file_reader(), files_of() (+13 more)
+### Community 17 - "graphify_reconcile.py"
+Cohesion: 0.13
+Nodes (14): cautious(), changed_lines(), digest(), ends_of(), file_reader(), files_of(), fingerprint(), make_anchor() (+6 more)
 
 ### Community 18 - "Google Trends momentum signals"
-Cohesion: 0.16
-Nodes (15): google_trends(), judge_signals(), judged(), main(), mentions(), nba_text(), noise(), reddit_heat() (+7 more)
+Cohesion: 0.15
+Nodes (16): google_trends(), judge_signals(), judged(), main(), mentions(), nba_text(), noise(), reddit_heat() (+8 more)
 
 ### Community 19 - "collect_for"
-Cohesion: 0.05
-Nodes (26): ask_claude(), beat_seconds(), collect_for(), contact_sheet(), fresh_first(), hook_text(), line_men(), log_claude_usage() (+18 more)
+Cohesion: 0.06
+Nodes (26): ask_claude(), beat_seconds(), check_model(), collect_for(), contact_sheet(), fresh_first(), hook_text(), line_men() (+18 more)
 
 ### Community 20 - "Base"
-Cohesion: 0.23
-Nodes (3): Base, TestGeorgianAndUnicode, TestRetrieval
-
-### Community 21 - "pathlib"
 Cohesion: 0.09
-Nodes (15): concurrency, cancel-in-progress, group, name, on, workflow_dispatch, permissions, contents (+7 more)
+Nodes (8): Base, git(), make_public_repo(), TestGeorgianAndUnicode, TestIncremental, TestIndex, TestPrivacy, TestRetrieval
+
+### Community 21 - "collect.yml"
+Cohesion: 0.10
+Nodes (16): concurrency, cancel-in-progress, group, jobs, pipeline, name, on, workflow_dispatch (+8 more)
 
 ### Community 22 - "National team photo rules"
 Cohesion: 0.12
@@ -391,53 +380,53 @@ Nodes (30): runs-on, steps, timeout-minutes, NAMES, OPENVERSE_CLIENT_ID, OPENVER
 Cohesion: 0.07
 Nodes (28): runs-on, steps, timeout-minutes, env, CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_CODE_VERSION, CLAUDE_MODEL, DISABLE_AUTOUPDATER (+20 more)
 
-### Community 26 - "fix_text"
-Cohesion: 0.25
-Nodes (4): fix_text(), mark_copied_quotes(), names_of(), new_names_at_exit()
+### Community 26 - "mark_copied_quotes"
+Cohesion: 0.33
+Nodes (3): mark_copied_quotes(), names_of(), new_names_at_exit()
 
 ### Community 27 - "graphify_model.py"
-Cohesion: 0.14
-Nodes (11): from_env(), graphify_caps(), label_calls(), ledger_summary(), meter_env(), monthly_budget(), preflight(), read_ledger() (+3 more)
+Cohesion: 0.08
+Nodes (20): cost_of(), estimate(), from_env(), graphify_caps(), graphify_cli_model(), GraphifyMeter, label_calls(), ledger_summary() (+12 more)
 
 ### Community 28 - "Pipeline secrets workflow"
-Cohesion: 0.06
-Nodes (31): BALLDONTLIE_API_KEY, CLAUDE_CODE_OAUTH_TOKEN, OPENVERSE_CLIENT_ID, OPENVERSE_CLIENT_SECRET, PIXABAY_API_KEY, SAVE_RUN_REPORT, WIKIMEDIA_TOKEN, YT_CLIENT_SECRET (+23 more)
+Cohesion: 0.07
+Nodes (27): BALLDONTLIE_API_KEY, CLAUDE_CODE_OAUTH_TOKEN, OPENVERSE_CLIENT_ID, OPENVERSE_CLIENT_SECRET, PIXABAY_API_KEY, SAVE_RUN_REPORT, WIKIMEDIA_TOKEN, YT_CLIENT_SECRET (+19 more)
 
 ### Community 29 - "Text check replay"
 Cohesion: 0.11
-Nodes (14): text_findings(), checked_receipt(), missing_inside(), quote_check(), quote_match(), quoted_in_sources(), quotes_in(), quotes_outside_marks() (+6 more)
+Nodes (14): fix_text(), checked_receipt(), missing_inside(), quote_check(), quote_match(), quoted_in_sources(), quotes_in(), quotes_outside_marks() (+6 more)
 
 ### Community 30 - "Meaning library tests"
 Cohesion: 0.11
 Nodes (8): D96MeaningLibrary, LibraryShape, load(), lookup_failed(), P1WhoLibrary, P2UniformLibrary, Q1HookPartsLibrary, Snapshot
 
 ### Community 31 - "Quality eval set"
-Cohesion: 0.22
-Nodes (10): confirmed(), doubt_is_error(), judge(), lines_of(), load(), main(), picture_line(), read() (+2 more)
+Cohesion: 0.16
+Nodes (12): confirmed(), doubt_is_error(), judge(), lines_of(), load(), main(), picture_line(), read() (+4 more)
 
 ### Community 32 - "Eval run cleanup"
-Cohesion: 0.18
-Nodes (13): class_counts(), classes_of(), clean_work(), keep(), limit_hit(), load(), main(), collected() (+5 more)
+Cohesion: 0.10
+Nodes (19): class_counts(), classes_of(), clean_work(), _Done, editor_format(), git(), keep(), Limit (+11 more)
 
 ### Community 33 - "Graphify model and ledger"
-Cohesion: 0.20
-Nodes (12): counts(), drop_semantic(), fetch(), git(), graphify(), is_semantic(), pending_docs(), publish() (+4 more)
+Cohesion: 0.16
+Nodes (14): community_names(), counts(), drop_semantic(), fetch(), git(), graphify(), is_semantic(), pending_docs() (+6 more)
 
 ### Community 34 - "line_lock"
-Cohesion: 0.22
-Nodes (6): is_speech_line(), judged_man(), _line_key(), line_lock(), locks_line(), screen_players()
-
-### Community 35 - "Repair pass checks"
 Cohesion: 0.12
-Nodes (12): fix_ok(), banned_check(), check_hook_truth(), fact_check(), first_words(), hook_part_faults(), _norm(), numbers() (+4 more)
+Nodes (11): is_speech_line(), judged_man(), _line_key(), line_lock(), locks_line(), name_words_ok(), outside_speaker(), people_names() (+3 more)
+
+### Community 35 - "re"
+Cohesion: 0.11
+Nodes (16): check_hook_truth(), clash_count(), _clause_words(), hook_flaws(), hook_part_faults(), hook_repeats(), nba_hook_score(), _norm() (+8 more)
 
 ### Community 36 - "Photo tagging"
 Cohesion: 0.09
 Nodes (19): pref(), _apply(), _cache(), fetch_thumbs(), fill_ok(), fill_rank(), group_photo(), hoops() (+11 more)
 
 ### Community 37 - "Anchor verification tests"
-Cohesion: 0.15
-Nodes (3): StubModel, TestDeletionAndHyperedges, TestShortHeadingsAndInferred
+Cohesion: 0.12
+Nodes (4): StubModel, TestDeletionAndHyperedges, TestShortHeadingsAndInferred, TestSyncReport
 
 ### Community 38 - "RSS story collection"
 Cohesion: 0.16
@@ -448,31 +437,31 @@ Cohesion: 0.22
 Nodes (9): env, CHANNEL, CLAUDE_CODE_VERSION, CLAUDE_MODEL, CLAUDE_MODEL_LIGHT, DISABLE_AUTOUPDATER, MUSIC_UNDER_DB, NBA_FORMATS (+1 more)
 
 ### Community 40 - "Hook readiness checks"
-Cohesion: 0.15
-Nodes (7): bare_opinion(), borrowed_take(), content_words(), gives_reason(), retention_check(), stage_of(), weak_payoff()
+Cohesion: 0.10
+Nodes (11): bare_opinion(), borrowed_take(), content_words(), dangling_refs(), gives_reason(), loops_back(), re_asked(), repair_needed() (+3 more)
 
 ### Community 41 - "Graph failure and repeat tests"
-Cohesion: 0.14
-Nodes (4): replace_line(), TestFailureAndRepeat, TestGraphifyBudgets, TestSyncReport
+Cohesion: 0.16
+Nodes (4): replace_line(), TestFailureAndRepeat, cli(), TestGraphifyBudgets
 
 ### Community 42 - "Niche benchmark statistics"
-Cohesion: 0.22
-Nodes (10): drama(), judge_titles(), main(), off_niche(), pct(), save_niche(), seconds(), youtube() (+2 more)
+Cohesion: 0.16
+Nodes (11): drama(), judge_titles(), main(), off_niche(), pct(), save_niche(), seconds(), load_csv() (+3 more)
 
 ### Community 43 - "get"
-Cohesion: 0.06
-Nodes (27): keep(), ask(), caption(), main(), members(), birth_year(), category_files(), about() (+19 more)
+Cohesion: 0.10
+Nodes (18): keep(), ask(), caption(), main(), members(), category_files(), about(), files_in() (+10 more)
 
 ### Community 44 - "media.py"
-Cohesion: 0.06
-Nodes (24): check_limit(), era_allowed(), file_hash(), flickr_id(), is_person_desc(), item_key(), keep_case(), line_scope() (+16 more)
+Cohesion: 0.08
+Nodes (25): birth_year(), check_limit(), clean(), commons_photos(), commons_trusted(), commons_videos(), flickr_photos(), keep_case() (+17 more)
 
 ### Community 45 - "Project knowledge indexing"
-Cohesion: 0.20
-Nodes (7): entries(), first_id(), keyed(), paragraphs(), parse_private(), parse_public_file(), sections()
+Cohesion: 0.17
+Nodes (10): digest(), entries(), first_id(), keyed(), paragraphs(), parse_private(), parse_public_file(), rebuild() (+2 more)
 
 ### Community 46 - "Anchor placement tests"
-Cohesion: 0.29
+Cohesion: 0.30
 Nodes (4): anchor_text(), read(), location(), _Run
 
 ### Community 47 - "Quote finding and mapping"
@@ -488,16 +477,16 @@ Cohesion: 0.11
 Nodes (7): CategoryParentsProveIt, get(), _fake_media_get(), _fake_meta_judge(), Footage, MediaCase, _photo()
 
 ### Community 50 - "Graphify extraction regression tests"
-Cohesion: 0.11
+Cohesion: 0.10
 Nodes (7): base_text(), haiku_edits(), label_quotes(), load_graph(), renamed(), TestHaikuReplay, TestQuotes
 
 ### Community 51 - "Claude call budget"
 Cohesion: 0.18
-Nodes (4): block(), ClaudeCliModel, cost_of(), resolve_claude()
+Nodes (3): block(), ClaudeCliModel, resolve_claude()
 
 ### Community 52 - "Formatting edit tests"
 Cohesion: 0.16
-Nodes (5): Base, TestFormatting, TestPartialExtraction, TestScope, TestTheFive
+Nodes (6): Base, insert_after(), TestFormatting, TestPartialExtraction, TestScope, TestTheFive
 
 ### Community 53 - "Release and token workflow"
 Cohesion: 0.06
@@ -507,25 +496,21 @@ Nodes (34): concurrency, cancel-in-progress, group, env, CHANNEL, CLAUDE_CODE_OA
 Cohesion: 0.15
 Nodes (4): load_store(), Model, ModelUnavailable, ReconcileError
 
-### Community 55 - "Graph workspace tests"
-Cohesion: 0.16
-Nodes (3): delete_lines(), TestCommunityNames, Workspace
-
-### Community 56 - "voice-samples.yml"
-Cohesion: 0.10
-Nodes (20): jobs, samples, name, on, workflow_dispatch, permissions, contents, runs-on (+12 more)
+### Community 56 - "snapshot"
+Cohesion: 0.20
+Nodes (10): check(), dangling(), edge_key(), hyperedges(), links(), provenance(), same_spans(), snapshot() (+2 more)
 
 ### Community 58 - "Voice model installer"
-Cohesion: 0.31
-Nodes (5): download(), installed(), main(), pip_install(), proper_name()
+Cohesion: 0.15
+Nodes (11): concurrency, cancel-in-progress, group, name, permissions, contents, download(), installed() (+3 more)
+
+### Community 59 - "Story test cases"
+Cohesion: 0.16
+Nodes (3): short(), src(), Story
 
 ### Community 60 - "TestGraphifyMeter"
-Cohesion: 0.07
-Nodes (9): Base, TestCall, TestCliContract, TestGraphifyMeter, init(), TestGraphifyPlan, flaky(), ReadingAndQuestions (+1 more)
-
-### Community 61 - "Current team and photo era"
-Cohesion: 0.12
-Nodes (3): CurrentTeam, PhotoEra, StaleWikidata
+Cohesion: 0.08
+Nodes (8): Base, TestCall, TestGraphifyMeter, init(), TestGraphifyPlan, flaky(), ReadingAndQuestions, fetch()
 
 ### Community 64 - "Private knowledge guard"
 Cohesion: 0.18
@@ -535,9 +520,9 @@ Nodes (9): check_public(), check_staged(), git(), guard_private(), main(), norm(
 Cohesion: 0.28
 Nodes (9): annotate(), confirm(), _get(), recent_games(), record(), season_of(), team_games(), teams() (+1 more)
 
-### Community 66 - "Graph reconcile mapping tests"
+### Community 66 - "between"
 Cohesion: 0.16
-Nodes (5): insert_after(), reasons(), restored(), TestCliMapping, cli()
+Nodes (7): between(), delete_lines(), reasons(), restored(), TestCliMapping, TestObsoleteAndNew, triples()
 
 ### Community 69 - "CLAUDE.md graph and knowledge notes"
 Cohesion: 0.15
@@ -548,36 +533,44 @@ Cohesion: 0.14
 Nodes (14): BACKLOG.md (private), Current state, DECISIONS.md (private), DEFERRED.md (private), FAILURE_CLASSES.md (private), HANDOFF.md (private), project_knowledge.py build, project_knowledge.py pull (+6 more)
 
 ### Community 71 - "Knowledge retrieval and briefs"
-Cohesion: 0.21
+Cohesion: 0.19
 Nodes (5): family(), Knowledge, read_lines(), stems(), words()
 
 ### Community 72 - "Music licence and Short credits"
-Cohesion: 0.09
-Nodes (14): career_teams(), career_unknown(), credits(), flickr_licence(), library_track(), load_json(), main(), music_kept() (+6 more)
+Cohesion: 0.10
+Nodes (14): career_teams(), career_unknown(), credits(), file_hash(), flickr_licence(), load_json(), main(), music_kept() (+6 more)
 
-### Community 73 - "Graph edge deletion tests"
-Cohesion: 0.29
-Nodes (3): between(), TestObsoleteAndNew, triples()
+### Community 73 - "QualityEval"
+Cohesion: 0.14
+Nodes (3): OnlyAHeadlineIsSkipped, QualityEval, make()
 
 ### Community 77 - "Editorial rules and style"
 Cohesion: 0.21
 Nodes (10): Article signals: official, fan reaction, accused response, reconciliation (D96), Fact sheet (D82): verbatim facts/quotes/attributions, Hook rule (8-12 words, first 3-4 seconds), Strategist -> writer -> critic editor, Stage 3: scripts, hooks and titles, Trusted sources (D29) and unsourced claim repair (D95), Words I never use (stock openers, catchphrases, AI filler), Short story structure (context line, middle of action, detail, why, take, question) (+2 more)
 
 ### Community 78 - "Ambiguous claim judgement"
-Cohesion: 0.29
-Nodes (4): attributed_in(), hook_order_key(), mark_bare_reports(), truth_order()
+Cohesion: 0.15
+Nodes (7): gate_statuses(), attributed_in(), hook_order_key(), judge_ambiguous(), judged_attributions(), mark_bare_reports(), truth_order()
+
+### Community 79 - "WikipediaCareerJoinsWikidata"
+Cohesion: 0.05
+Nodes (7): CollegeDaysBeforeTheDraft, DeadAddressOnce, get(), OnlyTheSpeaker, fake(), RetiredPlaysForNobody, WikipediaCareerJoinsWikidata
+
+### Community 80 - "Path"
+Cohesion: 0.17
+Nodes (8): candidates(), download(), frames_of(), image_ok(), library_track(), photo_window(), pick_music(), sheet_names()
 
 ### Community 84 - "Hook scoring tool"
 Cohesion: 0.24
 Nodes (9): band(), brevity(), classify(), curiosity(), main(), report(), score(), specificity() (+1 more)
 
 ### Community 85 - "env"
-Cohesion: 0.08
-Nodes (25): BALLDONTLIE_API_KEY, CLAUDE_CODE_OAUTH_TOKEN, EVAL_BASE, EVAL_FROM, EVAL_LABEL, EVAL_STORIES, NBA_FORMATS, OPENVERSE_CLIENT_ID (+17 more)
+Cohesion: 0.07
+Nodes (29): BALLDONTLIE_API_KEY, CLAUDE_CODE_OAUTH_TOKEN, EVAL_BASE, EVAL_FROM, EVAL_LABEL, EVAL_STORIES, NBA_FORMATS, OPENVERSE_CLIENT_ID (+21 more)
 
 ### Community 86 - "Project knowledge build"
-Cohesion: 0.18
-Nodes (11): build_private(), build_public(), check_records(), decision_ids(), digest(), load(), parse_commits(), public_files() (+3 more)
+Cohesion: 0.20
+Nodes (8): build_private(), build_public(), check_records(), decision_ids(), load(), parse_commits(), public_files(), write()
 
 ### Community 87 - "Fix-after-read script"
 Cohesion: 0.29
@@ -588,40 +581,32 @@ Cohesion: 0.23
 Nodes (5): check(), fixed_track(), main(), pictures(), prepare()
 
 ### Community 89 - "Channel state persistence"
-Cohesion: 0.19
-Nodes (7): git(), save(), bundle_run(), copy_tree(), git(), restore(), save()
+Cohesion: 0.29
+Nodes (5): bundle_run(), copy_tree(), git(), restore(), save()
 
 ### Community 91 - "Smoke workflow"
 Cohesion: 0.18
 Nodes (11): WIKIMEDIA_TOKEN, jobs, smoke, runs-on, steps, timeout-minutes, continue-on-error, env (+3 more)
 
 ### Community 95 - "Chapters and edit list tools"
-Cohesion: 0.17
-Nodes (13): check_model(), check_model(), keywords(), main(), mmss(), load(), main(), norm() (+5 more)
+Cohesion: 0.29
+Nodes (7): keywords(), main(), mmss(), load(), main(), norm(), parse_ts()
 
 ### Community 96 - "inputs"
 Cohesion: 0.09
 Nodes (23): default, description, required, default, description, required, default, description (+15 more)
 
-### Community 97 - "Script stage limits"
-Cohesion: 0.22
-Nodes (4): _Done, editor_format(), Limit, make_script()
-
 ### Community 98 - "Publication gate"
 Cohesion: 0.31
 Nodes (6): check_music(), check_visuals(), full_name_in(), group_of(), licence_accepted(), music_record()
 
-### Community 99 - "Article reading and similarity"
-Cohesion: 0.20
-Nodes (5): closeness(), words(), decode_google(), gather_sources(), read_article()
+### Community 99 - "fix_ok"
+Cohesion: 0.24
+Nodes (6): fix_ok(), banned_check(), first_words(), fix_hook_detail(), one_question(), rewrite_keeps_hook_rules()
 
 ### Community 108 - "Video Rendering and Face Focus"
 Cohesion: 0.22
 Nodes (8): render.py face_focus (face-aware crops/captions/motion), YuNet face detector model (face_detection_yunet_2023mar.onnx), Audience signals name-matching (D86, D87), Smoke test smoke.yml (D77), Stage 1/1b: headline collection and audience signals, Stage 5: video assembly (MP4), Anton Font - SIL Open Font License 1.1, Core dependencies (feedparser, trafilatura, google-api, pillow, googlenewsdecoder, opencv-python-headless)
-
-### Community 109 - ".admit"
-Cohesion: 0.13
-Nodes (8): estimate(), graphify_cli_model(), GraphifyMeter, plan_extraction(), priced(), result_event(), run_graphify(), worst_case()
 
 ### Community 110 - "Wikimedia HTTP Client"
 Cohesion: 0.33
@@ -629,15 +614,11 @@ Nodes (4): fetch(), headers(), is_wiki(), _retry_after()
 
 ### Community 111 - "weekly.py"
 Cohesion: 0.21
-Nodes (9): channel_videos(), comments(), creds(), main(), retention(), safe_claude(), service(), load_csv() (+1 more)
+Nodes (10): build(), evergreen_topic(), load(), channel_videos(), comments(), creds(), main(), retention() (+2 more)
 
 ### Community 114 - "Player Commons Photo Category"
 Cohesion: 0.33
 Nodes (4): Category, spy(), no_wikidata(), fake()
-
-### Community 123 - "Text Diff and Locating"
-Cohesion: 0.25
-Nodes (3): changed_lines(), locate(), locate_segment()
 
 ### Community 124 - "Eval Workflow and Model Pins"
 Cohesion: 0.25
@@ -647,17 +628,17 @@ Nodes (8): Quality eval workflow eval.yml (23 stories), Article must be readable
 Cohesion: 0.25
 Nodes (8): Line's own person rule (D91, D92, D94), Media sources: Wikimedia Commons, Openverse, Flickr, Pixabay; no YouTube frames, Player's own Commons category (D79), Story person identification via Wikipedia (D73 suffixes), Photo tagger and photo_tags.json, Stage 4c: images and clips, Team/era rule for photos (jersey, pre-NBA, national team), Format: Shorts 25-35s (60-80 words), faceless licensed media, no logos
 
-### Community 126 - "teams_of"
-Cohesion: 0.14
-Nodes (8): college_photo(), national_photo(), photo_era_of(), photo_team(), named(), pre_nba_by_day(), team_words(), teams_of()
+### Community 126 - "jersey_team"
+Cohesion: 0.17
+Nodes (6): era_allowed(), jersey_team(), national_photo(), photo_era_of(), team_fits(), topup_ok()
 
-### Community 127 - "eval.yml"
-Cohesion: 0.11
-Nodes (18): concurrency, cancel-in-progress, group, env, CHANNEL, CLAUDE_CODE_VERSION, CLAUDE_MODEL, CLAUDE_MODEL_LIGHT (+10 more)
+### Community 127 - "env"
+Cohesion: 0.25
+Nodes (8): env, CHANNEL, CLAUDE_CODE_VERSION, CLAUDE_MODEL, CLAUDE_MODEL_LIGHT, DISABLE_AUTOUPDATER, MUSIC_UNDER_DB, SHORTS_PER_RUN
 
-### Community 128 - "test_project_knowledge.py"
-Cohesion: 0.26
-Nodes (4): git(), make_public_repo(), TestIncremental, TestThisRepository
+### Community 128 - "pathlib"
+Cohesion: 0.10
+Nodes (5): _ask_once(), check_model(), safe_text(), TestCliContract, TestThisRepository
 
 ### Community 129 - "Workflow Dependency Caching"
 Cohesion: 0.25
@@ -666,6 +647,10 @@ Nodes (8): with, cache, key, path, python-version, repository, restore-keys, tok
 ### Community 130 - "Script Stage Gate Decisions"
 Cohesion: 0.32
 Nodes (5): check_editorial(), check_final_read(), check_technical(), decide(), probe()
+
+### Community 131 - ".ask"
+Cohesion: 0.17
+Nodes (4): OneJsonOrAskAgain, run(), run(), spy()
 
 ### Community 143 - "Pipeline Run Order and Ops"
 Cohesion: 0.33
@@ -676,16 +661,12 @@ Cohesion: 0.29
 Nodes (6): concurrency, cancel-in-progress, group, name, permissions, contents
 
 ### Community 153 - "replay.py"
-Cohesion: 0.33
-Nodes (4): members(), replay(), spoken_of(), then_findings()
+Cohesion: 0.18
+Nodes (8): members(), picture_findings(), replay(), spoken_of(), text_findings(), then_findings(), fact_check(), numbers()
 
 ### Community 157 - "Case Library and Rules"
 Cohesion: 0.33
 Nodes (5): Case library tests/cases/ (p1_who, p2_uniform, e1_choice, f1_facts, d96_p_words, s1_style), FAILURE_CLASSES.md (P1, P2, P3, F1, F2, S1, E1, Q1, R1), Stage 6: publication gate (PASS/REVIEW/REJECT, 13 checks), Exact quotes; 12+ copied words gives REVIEW, Hook/title truth check against sources (D91 stricter side)
-
-### Community 158 - "nba_hook_score"
-Cohesion: 0.22
-Nodes (5): clash_count(), hook_flaws(), hook_rank(), is_statement(), nba_hook_score()
 
 ### Community 172 - "surname_of"
 Cohesion: 0.29
@@ -703,29 +684,25 @@ Nodes (3): names(), momentum(), topic_keys()
 Cohesion: 0.50
 Nodes (3): git_reader(), read(), split_lines()
 
-### Community 199 - "eval_set.py"
-Cohesion: 0.53
-Nodes (3): build(), evergreen_topic(), load()
-
 ## Knowledge Gaps
-- **37 isolated node(s):** `Smoke test smoke.yml (D77)`, `Anton Font - SIL Open Font License 1.1`, `Chapter Boundaries by Vocabulary Shift Across Pauses`, `YouTube Chapter Rules (00:00 first, >=3, >=10s each)`, `Comment Triage: Questions, Corrections, Praise, Bait` (+32 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1544 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **144 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **37 isolated node(s):** `/graphify --update`, `pre-commit hook`, `Indexed record types`, `Private state repo`, `BACKLOG.md (private)` (+32 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1548 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **141 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Stage3` connect `Stage 3 script tests` to `test_compliance.py`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
-- **What connects `Smoke test smoke.yml (D77)`, `Anton Font - SIL Open Font License 1.1`, `Chapter Boundaries by Vocabulary Shift Across Pauses` to the rest of the system?**
+- **Why does `Stage3` connect `Stage 3 script tests` to `pathlib`?**
+  _High betweenness centrality (0.031) - this node is a cross-community bridge._
+- **What connects `/graphify --update`, `pre-commit hook`, `Indexed record types` to the rest of the system?**
   _37 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Voice samples workflow` be split into smaller, more focused modules?**
-  _Cohesion score 0.09216255442670537 - nodes in this community are weakly interconnected._
-- **Why does `HookTruthByParts` connect `Chosen stories evaluation` to `Regression test suite`?**
-  _High betweenness centrality (0.034) - this node is a cross-community bridge._
+  _Cohesion score 0.05403348554033485 - nodes in this community are weakly interconnected._
+- **Why does `StubModel` connect `Anchor verification tests` to `TestAnchorAndMapRequests`, `between`, `Graph failure and repeat tests`, `Graphify extraction regression tests`, `Formatting edit tests`, `Graph workspace tests`?**
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
 - **Should `Video rendering and captions` be split into smaller, more focused modules?**
   _Cohesion score 0.054987212276214836 - nodes in this community are weakly interconnected._
-- **Why does `jobs` connect `Pipeline secrets workflow` to `pathlib`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
-- **Should `re` be split into smaller, more focused modules?**
-  _Cohesion score 0.06170598911070781 - nodes in this community are weakly interconnected._
+- **Should `fold` be split into smaller, more focused modules?**
+  _Cohesion score 0.06037414965986394 - nodes in this community are weakly interconnected._
+- **Should `Claim compliance checks` be split into smaller, more focused modules?**
+  _Cohesion score 0.06830601092896176 - nodes in this community are weakly interconnected._

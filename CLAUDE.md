@@ -16,6 +16,11 @@ Rules:
   terms in English and in Georgian, with synonyms (add `--files <path> ...` when the files are known). Read only
   the lines each record's `read` points to, and follow every standing rule the answer lists. Records under
   "Current state" come from HANDOFF.md: temporary context, never a rule.
+- Then, before any grep, search or source-file read for the task, use the graph in graphify-out/, populated by the Graph sync process above:
+  1. Run graphify query "TASK_DESCRIPTION".
+  2. Run graphify explain "FILE_OR_NODE" for the most relevant result.
+  3. Run graphify path "SOURCE" "TARGET" when you need to understand the relationship between two results.
+  Read only the source lines identified by Project Knowledge and Graphify. Open more of a file only when necessary.
 - The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,
   BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run
   `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`.

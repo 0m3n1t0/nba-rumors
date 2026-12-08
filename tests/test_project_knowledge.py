@@ -550,5 +550,64 @@ class TestThisRepository(unittest.TestCase):
         self.assertEqual(recs["public:commit:fe89f4a"]["refs"]["decisions"], ["D108"])
 
 
+class TestStopWarnsOnUnpushed(unittest.TestCase):
+    """153. D113 (his answer 2026-12-08, class R1): the Stop hook warns at the end of every reply
+    while a private change is not written back to the state repo (a changed file, a FILE.remote);
+    the Georgian hook's own answer, a block included, is kept; a clean copy says nothing."""
+
+    HOOK = ROOT / "scripts" / "session_hooks.py"
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="stop-warn-"))
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        (self.dir / "HANDOFF.md").write_bytes(b"secret state line\n")
+        pk.save_pulled(self.dir, {"HANDOFF.md": pk.blob_sha(b"secret state line\n")})
+
+    def georgian(self, output):               # a stand-in for the state repo's georgian_only.py
+        (self.dir / "hooks").mkdir(exist_ok=True)
+        (self.dir / "hooks" / "georgian_only.py").write_text(
+            f"import sys\nsys.stdin.read()\nsys.stdout.write({output!r})\n", encoding="utf-8")
+
+    def stop(self, cloud=True):
+        env = dict(os.environ, NBA_RUMORS_PRIVATE_DIR=str(self.dir), CLAUDE_CODE_REMOTE="true" if cloud else "")
+        p = subprocess.run([sys.executable, str(self.HOOK), "stop"], input=b'{"hook_event_name": "Stop"}',
+                           capture_output=True, env=env, cwd=ROOT)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return p.stdout.decode("utf-8")
+
+    def test_a_clean_copy_says_nothing(self):
+        self.georgian("")
+        self.assertEqual(self.stop(), "")
+
+    def test_a_changed_file_is_named_never_its_text(self):
+        self.georgian("")
+        (self.dir / "HANDOFF.md").write_bytes(b"secret state line 2\n")
+        msg = json.loads(self.stop())["systemMessage"]
+        self.assertIn("HANDOFF.md", msg)
+        self.assertIn("project_knowledge.py push", msg)
+        self.assertNotIn("secret", msg)
+
+    def test_a_conflict_copy_is_named(self):
+        self.georgian("")
+        (self.dir / "DECISIONS.md.remote").write_bytes(b"x\n")
+        self.assertIn("DECISIONS.md.remote", json.loads(self.stop())["systemMessage"])
+
+    def test_the_georgian_block_is_kept_beside_the_warning(self):
+        self.georgian('{"decision": "block", "reason": "STOP: English"}')
+        (self.dir / "HANDOFF.md").write_bytes(b"changed\n")
+        answer = json.loads(self.stop())
+        self.assertEqual((answer["decision"], answer["reason"]), ("block", "STOP: English"))
+        self.assertIn("HANDOFF.md", answer["systemMessage"])
+
+    def test_the_georgian_block_alone_is_passed_on_unchanged(self):
+        self.georgian('{"decision": "block", "reason": "STOP: English"}')
+        self.assertEqual(self.stop(), '{"decision": "block", "reason": "STOP: English"}')
+
+    def test_outside_the_cloud_the_warning_still_comes(self):
+        self.georgian('{"decision": "block", "reason": "never run here"}')
+        (self.dir / "HANDOFF.md").write_bytes(b"changed\n")
+        self.assertEqual(list(json.loads(self.stop(cloud=False))), ["systemMessage"])
+
+
 if __name__ == "__main__":
     unittest.main()

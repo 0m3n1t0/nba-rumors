@@ -7,7 +7,8 @@
          `project_knowledge.py check-staged`). In a cloud session also the state repo's own
          hooks: pre-push-tests.sh as git's pre-push hook, and georgian_only.py for `stop`.
   stop   Stop: in a cloud session, runs the state repo's georgian_only.py (pulled by `start`
-         into the private folder); elsewhere nothing (there it is set up in ~/.claude).
+         into the private folder; elsewhere it is set up in ~/.claude). In every session it also
+         warns (systemMessage, D113) while a private change is not written back yet.
   end    SessionEnd: deletes the private working copy (project_knowledge.py clean), unless a
          change in it is not written back yet.
 
@@ -120,14 +121,47 @@ def start():
     print("Session start: " + "; ".join(done) + "." + "".join(f"\nWARNING: {n}" for n in notes))
 
 
+def unpushed_warning(priv):
+    """D113 (his answer 2026-12-08): the private files changed in the working copy and not written
+    back to the state repo yet, and the conflict copies still to merge, said at the end of every
+    reply while they last; None when there are none. Only the file names, never their text."""
+    try:
+        changed, conflicts = pk.unpushed(priv) if priv.is_dir() else ([], [])
+    except (OSError, ValueError):
+        return None
+    if not (changed or conflicts):
+        return None
+    parts = []
+    if changed:
+        parts.append("შეცვლილია და GitHub-ზე ჯერ არ არის: " + ", ".join(changed)
+                     + " (python scripts/project_knowledge.py push -m \"...\")")
+    if conflicts:
+        parts.append("შესარწყმელია: " + ", ".join(conflicts))
+    return f"გაფრთხილება - პირადი ასლი {priv}: " + "; ".join(parts)
+
+
 def stop():
-    hook = private_dir() / "hooks" / "georgian_only.py"
-    if not cloud() or not hook.is_file():
-        return
-    p = subprocess.run([sys.executable, str(hook)], input=sys.stdin.buffer.read(), capture_output=True)
-    sys.stdout.buffer.write(p.stdout)
-    sys.stderr.buffer.write(p.stderr)
-    sys.exit(p.returncode)
+    """Stop: in a cloud session the state repo's georgian_only.py (pulled by `start`); in every
+    session the D113 warning on private changes not written back, as a systemMessage beside the
+    Georgian hook's own answer (its block, when it blocks, is kept as it is)."""
+    priv = private_dir()
+    hook = priv / "hooks" / "georgian_only.py"
+    out, err, code = b"", b"", 0
+    if cloud() and hook.is_file():
+        p = subprocess.run([sys.executable, str(hook)], input=sys.stdin.buffer.read(), capture_output=True)
+        out, err, code = p.stdout, p.stderr, p.returncode
+    warning = unpushed_warning(priv)
+    if warning and code == 0:
+        try:
+            answer = json.loads(out) if out.strip() else {}
+        except ValueError:
+            answer = None                   # not JSON: the Georgian hook's output is passed on unchanged
+        if isinstance(answer, dict):
+            answer["systemMessage"] = warning
+            out = json.dumps(answer, ensure_ascii=False).encode("utf-8")
+    sys.stdout.buffer.write(out)
+    sys.stderr.buffer.write(err)
+    sys.exit(code)
 
 
 def end():

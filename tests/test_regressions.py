@@ -216,6 +216,10 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 153. D113 (his answer 2026-12-08, class R1): the Stop hook warns (systemMessage) at the end of
+     every reply while a private file is changed and not written back, or a FILE.remote waits;
+     the Georgian hook's block is kept; only file names, never their text
+     (tests/test_project_knowledge.py TestStopWarnsOnUnpushed).
  152. Class R1 (his answer 2026-12-08): no test calls a model. In a Claude Code on the web session
      the CLI is signed in, so `claude -p` answered for real (ten Sonnet calls a suite run) and
      test_gate_and_repair went with that day's verdict; tests/clean_env.py ends every

@@ -18,6 +18,12 @@
            graphify-out/model_calls.jsonl, which travels with the graph so the month adds up).
            More pending docs than GRAPHIFY_MAX_DOCS_PER_RUN: none is extracted that run. The public knowledge index
            (project_knowledge.py, knowledge-public.json) is rebuilt in the same run.
+           graphify's own calls are metered (graphify_model.GraphifyMeter, the same ledger):
+           extraction only when every call it plans fits GRAPHIFY_EXTRACT_MAX_CALLS and
+           GRAPHIFY_EXTRACT_BUDGET_USD and the month (else the docs stay pending); community names
+           within GRAPHIFY_LABEL_MAX_CALLS and GRAPHIFY_LABEL_BUDGET_USD. An extraction that leaves
+           any of its docs pending is undone as a whole. Only names the model gave are kept as
+           names; a community named by graphify's fallback is asked again on a later run.
   seed     once: in a fresh clone of main (LF line endings, as on the CI) that holds the
            current graph, stamp the manifest against this checkout, then publish
   publish  commit graphify-out/'s portable files to graphify-graph and push it; refused when
@@ -33,8 +39,10 @@ import os
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
+import graphify_model as gm
 import graphify_reconcile as reconcile
 import project_knowledge as knowledge
 
@@ -42,9 +50,11 @@ BRANCH = "graphify-graph"
 OUT = Path("graphify-out")
 PORTABLE = ["graph.json", "manifest.json", ".graphify_labels.json", "GRAPH_REPORT.md",
             "evidence.json", "knowledge-public.json", "model_calls.jsonl", "needs_update", "STALE_DOCS.txt"]
-LEDGER = "model_calls.jsonl"     # every model call reconcile made (public docs only; no text)
+LEDGER = "model_calls.jsonl"     # every model call reconcile and graphify made (public docs only; no text)
+LABELS = ".graphify_labels.json"
 FLAGS = ["needs_update", "STALE_DOCS.txt"]
 SEMANTIC = ("document", "paper", "image")
+EXTRACT, LABEL = gm.GRAPHIFY_KINDS
 
 
 def git(*args, data=None):
@@ -65,9 +75,14 @@ def fetch():
     return git("rev-parse", ref).decode().strip()
 
 
-def graphify(*args):
+def graphify(*args, meter=None):
+    """`graphify <args>`; with meter (graphify_model.meter_env), in graphify_model's process so
+    every claude call it makes is admitted and logged there first."""
     print("$ graphify", *args, flush=True)
-    return subprocess.run([sys.executable, "-m", "graphify", *args]).returncode
+    if meter is None:
+        return subprocess.run([sys.executable, "-m", "graphify", *args]).returncode
+    return subprocess.run([sys.executable, str(Path(gm.__file__).resolve()), "graphify", *args],
+                          env={**os.environ, **meter}).returncode
 
 
 def counts():
@@ -120,6 +135,87 @@ def drop_semantic(docs):
     path.write_text(json.dumps(g, ensure_ascii=False), encoding="utf-8")
 
 
+def extract_meter(docs, run, purpose):
+    """The meter for extracting these docs this run, or why they are not extracted: every call
+    graphify plans has to fit, worst case, before the first one starts. No estimate, no call."""
+    from graphify.detect import IMAGE_EXTENSIONS
+
+    max_calls, budget = gm.graphify_caps(EXTRACT)
+    present = [d for d in docs if Path(d).exists()]
+    try:
+        worst = gm.plan_extraction(present)
+    except Exception as exc:
+        return f"no cost estimate ({exc})"
+    why = gm.preflight(OUT / LEDGER, EXTRACT, worst, max_calls, budget, gm.monthly_budget(), run)
+    images = sum(1 for d in present if Path(d).suffix.lower() in IMAGE_EXTENSIONS)
+    return why or gm.meter_env(EXTRACT, OUT / LEDGER, run, purpose, max_calls, budget, gm.monthly_budget(), images)
+
+
+def community_names():
+    """The communities in graph.json, their saved names, and the name graphify's fallback gives
+    each (cluster.label_communities_by_hub on the graph built as `graphify label` builds it)."""
+    from graphify.build import build_from_json
+    from graphify.cluster import label_communities_by_hub
+
+    raw = json.loads((OUT / "graph.json").read_text(encoding="utf-8"))
+    communities = {}
+    for n in raw["nodes"]:
+        if n.get("community") is not None:
+            communities.setdefault(int(n["community"]), []).append(n["id"])
+    hub = label_communities_by_hub(build_from_json(raw, directed=bool(raw.get("directed", False))), communities)
+    path = OUT / LABELS
+    saved = {int(k): v for k, v in json.loads(path.read_text(encoding="utf-8")).items()} if path.is_file() else {}
+    return communities, saved, hub
+
+
+def unnamed_communities():
+    """Marks every community without a name from the model ("Community N", no name, or the
+    fallback's name) with the placeholder graphify's --missing-only asks for. Returns them."""
+    communities, saved, hub = community_names()
+    unnamed = sorted(c for c in communities if saved.get(c) in (None, f"Community {c}", hub.get(c)))
+    names = {**{c: v for c, v in saved.items() if c in communities}, **{c: f"Community {c}" for c in unnamed}}
+    if communities:
+        (OUT / LABELS).write_text(json.dumps({str(c): names[c] for c in sorted(names)}, ensure_ascii=False),
+                                  encoding="utf-8")
+    return unnamed
+
+
+def relationships():
+    """What labeling must never change: the node ids, and the links (with their tier, _origin)
+    and hyperedges, as graphify_reconcile sees them."""
+    g = json.loads((OUT / "graph.json").read_text(encoding="utf-8"))
+    keep = ("relation", "confidence", "confidence_score", "source_file", "_origin", "_reconcile")
+    return (sorted(n["id"] for n in g["nodes"]),
+            sorted(json.dumps([reconcile.edge_key(e), [e.get(k) for k in keep]], sort_keys=True) for e in reconcile.links(g)),
+            sorted(json.dumps([h.get("id"), sorted(h.get("nodes", [])), h.get("relation")]) for h in reconcile.hyperedges(g)))
+
+
+def label(run, purpose):
+    """Names the communities the model has not named yet, within the label caps (none when even
+    one call would not fit: graphify still rewrites the report, with fallback names). A name the
+    model did not give is not kept as one, so a later run asks again; a labeling run that changed
+    a relationship is undone. Returns a line for the summary."""
+    asked = unnamed_communities()
+    calls = gm.label_calls(len(asked), OUT / LEDGER, run)
+    _, budget = gm.graphify_caps(LABEL)
+    before = {n: (OUT / n).read_bytes() for n in ("graph.json", "GRAPH_REPORT.md", LABELS) if (OUT / n).is_file()}
+    rels = relationships()
+    code = graphify("label", ".", "--missing-only", "--backend", "claude-cli",
+                    meter=gm.meter_env(LABEL, OUT / LEDGER, run, purpose, calls, budget, gm.monthly_budget()))
+    undone = relationships() != rels
+    if undone:
+        for n, data in before.items():
+            (OUT / n).write_bytes(data)
+    left = unnamed_communities()
+    line = (f"Community names: {len(asked)} without a name from the model, {calls} call(s) allowed, "
+            f"{len(left)} still without one (asked again on a later run)")
+    if code != 0:
+        line += f"; graphify label exited {code}"
+    if undone:
+        line += "; labeling changed relationships and was undone"
+    return line
+
+
 def pull():
     tip = fetch()
     if tip is None:
@@ -159,24 +255,45 @@ def update(model=None):
         sys.exit("graphify update failed")
     docs = pending_docs()
     extracted = []
+    notes = []
+    run = getattr(model, "run", None) or f"{time.strftime('%Y%m%dT%H%M%S', time.gmtime())}-{uuid.uuid4().hex[:8]}"
+    purpose = getattr(model, "purpose", None) or f"graphify-sync {os.environ.get('GITHUB_SHA', 'local')[:7]}"
     limit = int(os.environ.get("GRAPHIFY_MAX_DOCS_PER_RUN") or 0)
     over = bool(limit) and len(docs) > limit
+    meter = extract_meter(docs, run, purpose) if docs and not over else None
     if over:
         # graphify extracts every pending doc in one go: past the limit, none this run (the
         # model is not called); they stay pending and are listed. /graphify --update does them.
         print(f"::warning::{len(docs)} docs to re-extract, more than GRAPHIFY_MAX_DOCS_PER_RUN={limit}: "
               "none is extracted this run")
+    elif isinstance(meter, str):
+        # Over the extraction caps (or no estimate): no call; the docs stay pending.
+        print(f"::warning::{len(docs)} doc(s) not extracted this run: {meter}")
+        notes.append(f"Extraction not started: {meter}; all left pending")
     elif docs:
         print("Docs to re-extract with Claude:", *docs, sep="\n  ")
         saved = {n: (OUT / n).read_bytes() for n in PORTABLE if (OUT / n).is_file() and n != LEDGER}
         drop_semantic(docs)
-        if graphify("extract", ".", "--backend", "claude-cli") == 0:
-            graphify("label", ".", "--missing-only", "--backend", "claude-cli")
+        code = graphify("extract", ".", "--backend", "claude-cli", meter=meter)
+        # A doc is extracted when graphify stamped it, not because graphify exited 0: an answer it
+        # did not accept (truncated, hollow, a refused call) leaves the doc pending, with its old
+        # nodes already dropped. Then the whole attempt goes back, as for a failed one.
+        partial = [d for d in docs if d in pending_docs()] if code == 0 else []
+        if code == 0 and not partial:
             extracted = docs
+            notes.append(label(run, purpose))
         else:
-            # Back to the graph before the attempt: the old nodes stay, the docs stay pending.
+            # Back to the graph before the attempt: the old nodes stay, the docs stay pending
+            # (a portable file the attempt created goes too).
+            for n in PORTABLE:
+                if n != LEDGER and n not in saved:
+                    (OUT / n).unlink(missing_ok=True)
             for n, data in saved.items():
                 (OUT / n).write_bytes(data)
+            if partial:
+                print(f"::warning::graphify extract left {len(partial)} of {len(docs)} doc(s) pending "
+                      f"({', '.join(partial)}): the extraction was undone")
+                notes.append(f"Extraction incomplete ({', '.join(partial)} not accepted): undone, all left pending")
 
     # Still pending after the attempt: not extracted (failed run, or an answer graphify did not
     # accept). Reconciliation status is reported apart from this.
@@ -218,13 +335,22 @@ def update(model=None):
              *result.lines()]
     if over:
         lines.append(f"Over the limit of {limit} docs a run: none extracted, all left pending")
+    lines += notes
+    spent = lambda s: max(s["cost_reported_usd"], s["cost_estimated_usd"])
+    for kind in gm.GRAPHIFY_KINDS:
+        s = gm.ledger_summary(OUT / LEDGER, run=run, kinds=(kind,))
+        if s["calls_made"] or s["refused"]:
+            max_calls, budget = gm.graphify_caps(kind)
+            lines.append(f"{kind}: {s['calls_made']} call(s) of {max_calls}, ${spent(s):.4f} of ${budget:.2f} "
+                         f"(CLI-reported ${s['cost_reported_usd']:.4f}, estimated ${s['cost_estimated_usd']:.4f}; "
+                         f"{s['input_tokens'] + s['cache_creation_input_tokens'] + s['cache_read_input_tokens']} "
+                         f"input / {s['output_tokens']} output tokens), {s['refused']} refused")
     if getattr(model, "run", None):
-        import graphify_model
-        run = graphify_model.ledger_summary(model.ledger, run=model.run)
-        month = graphify_model.ledger_summary(model.ledger, month=time.strftime("%Y-%m", time.gmtime()))
-        lines.append(f"Model {model.model}: this run {run['calls_made']} call(s) of {model.max_calls}, "
-                     f"${max(run['cost_reported_usd'], run['cost_estimated_usd']):.4f} of ${model.budget:.2f}; "
-                     f"this month ${max(month['cost_reported_usd'], month['cost_estimated_usd']):.4f}"
+        r = gm.ledger_summary(model.ledger, run=model.run, kinds="reconcile")
+        month = gm.ledger_summary(model.ledger, month=time.strftime("%Y-%m", time.gmtime()))
+        lines.append(f"Model {model.model}: this run {r['calls_made']} call(s) of {model.max_calls}, "
+                     f"${spent(r):.4f} of ${model.budget:.2f}; "
+                     f"this month (every kind) ${spent(month):.4f}"
                      + (f" of ${model.monthly:.2f}" if model.monthly is not None else ""))
     lines += [f"Not re-extracted (retried next run): {f}" for f in not_extracted]
     lines += [f"Still to verify (retried next run): {d} ({', '.join(sorted(why))})"
@@ -286,7 +412,6 @@ if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in commands:
         sys.exit(f"usage: python {sys.argv[0]} {{{'|'.join(commands)}}}")
     if sys.argv[1] == "update" and os.environ.get("GRAPHIFY_RECONCILE_MODEL") == "claude-cli":
-        import graphify_model
-        update(model=graphify_model.from_env(OUT / LEDGER, f"graphify-sync {os.environ.get('GITHUB_SHA', 'local')[:7]}"))
+        update(model=gm.from_env(OUT / LEDGER, f"graphify-sync {os.environ.get('GITHUB_SHA', 'local')[:7]}"))
     else:
         commands[sys.argv[1]]()

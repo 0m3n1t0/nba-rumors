@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -144,26 +145,43 @@ class FakeGraphify:
              cli=True: as graphify's claude-cli backend, no doc node or edge gets a
              source_location; where each node really is goes to `truth` (for StubModel).
              replay={"nodes", "edges", "hyperedges"}: that extraction instead (a real one).
+             partial=(docs): graphify exits 0 but did not accept these (a truncated or refused
+             call): they get no nodes and stay pending.
+    label    with communities=True, extract puts every node in its file's community and label
+             names them as `graphify label --missing-only` does: a community without a saved
+             name or with "Community N" gets a model name, or graphify's fallback (the hub's
+             name) for those in label_fail; label_breaks (a bug the sync must undo): True or
+             "link" drops a link, "node" adds a node, "origin" changes a link's _origin.
+    Every call is kept in `calls` with the meter environment it was given.
     """
 
     def __init__(self, ws, changed, renames=None, extra=None, fail_extract=False, truncated=(),
-                 cli=False, drop=(), replay=None):
+                 cli=False, drop=(), replay=None, partial=(), communities=False, label_fail=(),
+                 label_breaks=False):
         self.ws, self.changed = ws, sorted(changed)
         self.renames, self.extra, self.drop = renames or {}, extra or [], set(drop)
         self.fail_extract, self.truncated = fail_extract, sorted(truncated)
-        self.cli, self.replay = cli, replay
+        self.cli, self.replay, self.partial = cli, replay, sorted(partial)
+        self.communities, self.label_fail, self.label_breaks = communities, set(label_fail), label_breaks
         self.truth = getattr(ws, "truth", {})          # kept by the workspace across runs
         self.updated = self.extracted = False
         self.before = None
+        self.calls, self.asked = [], None
 
     def pending(self):
+        """As graphify reads the manifest: a doc extracted this run is stamped in manifest.json
+        (by this instance), so a rollback of the manifest makes it pending again."""
         if not self.updated:
             return list(self.changed)
+        live = [d for d in self.changed if d not in self.ws.deleted]
         if not self.extracted:
-            return [d for d in self.changed if d not in self.ws.deleted]
-        return list(self.truncated)
+            return live
+        path = self.ws.out("manifest.json")
+        stamped = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        return sorted({d for d in live if stamped.get(d) != id(self)} | set(self.truncated) | set(self.partial))
 
-    def __call__(self, *args):
+    def __call__(self, *args, meter=None):
+        self.calls.append((args[0], meter))
         if args[0] == "update":
             self.before = self.ws.graph()
             self.prune()
@@ -172,10 +190,36 @@ class FakeGraphify:
         if args[0] == "extract":
             if self.fail_extract:
                 return 1
-            self.extract([d for d in self.changed if d not in self.ws.deleted])
+            self.extract([d for d in self.changed if d not in self.ws.deleted and d not in self.partial])
             self.extracted = True
             return 0
+        if args[0] == "label":
+            self.label()
         return 0
+
+    def label(self):
+        from graphify.build import build_from_json
+        from graphify.cluster import label_communities_by_hub
+        g = self.ws.graph()
+        communities = {}
+        for n in g["nodes"]:
+            if n.get("community") is not None:
+                communities.setdefault(n["community"], []).append(n["id"])
+        hub = label_communities_by_hub(build_from_json(g, directed=bool(g.get("directed"))), communities)
+        path = self.ws.out(sync.LABELS)
+        saved = {int(k): v for k, v in json.loads(path.read_text(encoding="utf-8")).items()} if path.is_file() else {}
+        self.asked = sorted(c for c in communities if saved.get(c) in (None, f"Community {c}"))
+        names = {c: saved.get(c, hub[c]) for c in communities}
+        names.update({c: hub[c] if c in self.label_fail else f"Model name {c}" for c in self.asked})
+        path.write_text(json.dumps({str(c): v for c, v in names.items()}), encoding="utf-8")
+        if self.label_breaks:
+            if self.label_breaks == "node":
+                g["nodes"].append({"id": "label_added_node", "label": "Added", "source_file": VOICE, "community": 0})
+            elif self.label_breaks == "origin":
+                g["links"][0]["_origin"] = "ast" if g["links"][0].get("_origin") != "ast" else "semantic"
+            else:
+                g["links"] = g["links"][1:]
+            self.ws.out("graph.json").write_text(json.dumps(g, ensure_ascii=False), encoding="utf-8")
 
     def write(self, merged):
         g = self.ws.graph()
@@ -259,6 +303,15 @@ class FakeGraphify:
         self.write(merged)
         for d in docs:
             self.ws.extracted_text[d] = self.ws.lines(d)
+        path = self.ws.out("manifest.json")
+        stamped = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        path.write_text(json.dumps({**stamped, **{d: id(self) for d in docs}}), encoding="utf-8")
+        if self.communities:
+            g = self.ws.graph()
+            files = sorted({n.get("source_file") or "" for n in g["nodes"]})
+            for n in g["nodes"]:
+                n["community"] = files.index(n.get("source_file") or "")
+            self.ws.out("graph.json").write_text(json.dumps(g, ensure_ascii=False), encoding="utf-8")
 
 
 class Workspace:
@@ -329,6 +382,7 @@ class Workspace:
             if d not in self.deleted:
                 self.remember(d)
         fake = FakeGraphify(self, changed, **fake_args)
+        self.fake = fake
         model = model if model is not None else StubModel()
         if isinstance(model, StubModel):
             model.truth = fake.truth
@@ -1172,6 +1226,168 @@ class TestSyncReport(Base):
         self.assertIn("Docs re-extracted with Claude: 0 of 1", self.ws.log)
         self.assertIn("Not re-extracted (retried next run): voice.md", self.ws.log)
         self.assertIn("could not be re-extracted", self.ws.log)
+
+
+class TestPartialExtraction(Base):
+    """R1: graphify exits 0 but did not accept one of the docs (a truncated, hollow or refused
+    call); its old nodes are already dropped. That is not an extraction."""
+
+    def test_a_doc_graphify_did_not_accept_undoes_the_extraction(self):
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        self.ws.edit(OPS, lambda t: t + "\n")
+        before = self.ws.portable()
+        model = StubModel(verify=True)
+        self.ws.update(model, partial=(OPS,))
+        g = self.ws.graph()
+        self.assertFiveKeepProvenance(g)
+        self.assertEqual(between(g, VOICE, OPS), between(self.original, VOICE, OPS))
+        self.assertEqual({n["id"] for n in g["nodes"]}, {n["id"] for n in self.original["nodes"]})
+        self.assertEqual(self.ws.stale(), {VOICE, OPS})
+        self.assertIn("Docs re-extracted with Claude: 0 of 2", self.ws.log)
+        self.assertIn(f"Extraction incomplete ({OPS} not accepted): undone", self.ws.log)
+        self.assertNotIn("label", [c for c, _ in self.ws.fake.calls])
+        self.assertEqual(self.ws.out("manifest.json").is_file(), "manifest.json" in before)
+        self.assertEqual(model.calls, [])
+
+    def test_the_next_run_extracts_them(self):
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        self.ws.update(StubModel(), partial=(VOICE,))
+        self.assertEqual(self.ws.stale(), {VOICE})
+        self.ws.update(StubModel(), changed=[VOICE])
+        self.assertEqual(self.ws.stale(), set())
+        self.assertFiveKeepProvenance(self.ws.graph())
+
+
+class TestGraphifyBudgets(Base):
+    def ledger(self, *rows):
+        self.ws.out(sync.LEDGER).write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+    def test_extract_and_label_run_metered(self):
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        self.ws.update(StubModel())
+        meters = dict(self.ws.fake.calls)
+        self.assertIsNone(meters["update"])
+        ext, lab = meters["extract"], meters["label"]
+        self.assertEqual((ext["GRAPHIFY_METER_KIND"], ext["GRAPHIFY_METER_MAX_CALLS"], ext["GRAPHIFY_METER_BUDGET_USD"]),
+                         ("graphify-extract", "4", "0.1"))
+        self.assertEqual((ext["GRAPHIFY_MAX_RETRY_DEPTH"], ext["PYTHONHASHSEED"]), ("0", "0"))
+        self.assertIn("--tools ''", ext["GRAPHIFY_CLAUDE_CLI_ARGS"])
+        self.assertEqual(lab["GRAPHIFY_METER_KIND"], "graphify-label")
+        self.assertEqual(ext["GRAPHIFY_METER_RUN"], lab["GRAPHIFY_METER_RUN"])
+
+    def test_over_the_extraction_budget_nothing_starts(self):
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        model = StubModel()
+        with mock.patch.dict(os.environ, {"GRAPHIFY_EXTRACT_BUDGET_USD": "0.001"}):
+            self.ws.update(model)
+        self.assertEqual([c for c, _ in self.ws.fake.calls], ["update"])
+        self.assertIn("Extraction not started: worst case $", self.ws.log)
+        self.assertEqual(self.ws.stale(), {VOICE})
+        self.assertFiveKeepProvenance(self.ws.graph())
+        self.assertEqual(model.calls, [])
+
+    def test_over_the_call_cap_nothing_starts(self):
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        self.ws.edit(OPS, lambda t: t + "\n")
+        with mock.patch.dict(os.environ, {"GRAPHIFY_EXTRACT_MAX_CALLS": "0"}):
+            self.ws.update(StubModel())
+        self.assertIn("Extraction not started: 1 call(s) planned, cap 0", self.ws.log)   # graphify packs both into one
+        self.assertEqual(self.ws.stale(), {VOICE, OPS})
+        self.assertEqual([c for c, _ in self.ws.fake.calls], ["update"])
+
+    def test_a_spent_month_stops_extraction_and_counts_every_kind(self):
+        month = time.strftime("%Y-%m-%dT00:00:00Z", time.gmtime())
+        self.ledger({"utc": month, "time": month, "run": "earlier", "kind": "verify", "made": True, "cost_reported_usd": 0.60},
+                    {"utc": month, "time": month, "run": "earlier", "kind": "graphify-label", "made": True,
+                     "cost_estimated_usd": 0.39})
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        self.ws.update(StubModel())
+        self.assertIn("over what is left of the $1.00 a month", self.ws.log)
+        self.assertEqual(self.ws.stale(), {VOICE})
+        self.assertEqual(len(self.ws.out(sync.LEDGER).read_text(encoding="utf-8").splitlines()), 2)
+
+    def test_no_estimate_no_call(self):
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        with mock.patch.object(sync.gm, "plan_extraction", side_effect=ValueError("no estimate for x.pdf")):
+            self.ws.update(StubModel())
+        self.assertIn("Extraction not started: no cost estimate (no estimate for x.pdf)", self.ws.log)
+        self.assertEqual(self.ws.stale(), {VOICE})
+
+
+class TestCommunityNames(Base):
+    def names(self):
+        return {int(k): v for k, v in json.loads(self.ws.out(sync.LABELS).read_text(encoding="utf-8")).items()}
+
+    def test_fallback_names_are_not_kept_and_are_asked_again(self):
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        self.ws.update(StubModel(), communities=True, label_fail={0, 1})
+        first, names = self.ws.fake.asked, self.names()
+        self.assertTrue({0, 1} <= set(first))
+        self.assertEqual((names[0], names[1]), ("Community 0", "Community 1"))
+        named = [c for c in first if c not in (0, 1)]
+        self.assertTrue(all(names[c] == f"Model name {c}" for c in named))
+        self.assertIn("Community names: ", self.ws.log)
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " y"))
+        self.ws.update(StubModel(), communities=True)
+        self.assertEqual(self.ws.fake.asked, [0, 1])              # only the two without a model name
+        self.assertEqual((self.names()[0], self.names()[1]), ("Model name 0", "Model name 1"))
+
+    def test_a_fallback_name_saved_by_graphify_is_asked_again(self):
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        self.ws.update(StubModel(), communities=True)
+        _, saved, hub = self.in_ws(sync.community_names)
+        names = {**saved, 2: hub[2]}                                # graphify's reuse saved a hub name
+        self.ws.out(sync.LABELS).write_text(json.dumps({str(c): v for c, v in names.items()}), encoding="utf-8")
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " y"))
+        self.ws.update(StubModel(), communities=True)
+        self.assertEqual(self.ws.fake.asked, [2])
+
+    def test_failed_labeling_changes_no_relationship(self):
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        self.ws.update(StubModel(), communities=True, label_fail=set(range(100)))
+        self.assertFiveKeepProvenance(self.ws.graph())
+        self.assertTrue(all(v == f"Community {c}" for c, v in self.names().items()))
+
+    def test_labeling_that_changes_a_relationship_is_undone(self):
+        self.ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        self.ws.update(StubModel(), communities=True, label_breaks=True)
+        self.assertIn("labeling changed relationships and was undone", self.ws.log)
+        self.assertFiveKeepProvenance(self.ws.graph())
+        same = Workspace()                                          # the same run with a well-behaved label
+        self.addCleanup(same.cleanup)
+        same.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        same.update(StubModel(), communities=True)
+        self.assertEqual(self.in_ws(sync.relationships), self.in_ws(sync.relationships, same))
+        self.assertTrue(all(v == f"Community {c}" for c, v in self.names().items()))
+
+    def test_labeling_that_changes_a_node_or_a_link_tier_is_undone(self):
+        same = Workspace()                                          # the same run with a well-behaved label
+        self.addCleanup(same.cleanup)
+        same.edit(VOICE, replace_line(13, lambda l: l + " x"))
+        same.update(StubModel(), communities=True)
+        expected = {n: same.out(n).read_bytes() for n in ("graph.json", "GRAPH_REPORT.md", sync.LABELS) if same.out(n).is_file()}
+        self.assertNotIn("undone", same.log)
+        for breaks in ("node", "origin"):
+            with self.subTest(breaks=breaks):
+                ws = Workspace()
+                self.addCleanup(ws.cleanup)
+                ws.edit(VOICE, replace_line(13, lambda l: l + " x"))
+                ws.update(StubModel(), communities=True, label_breaks=breaks)
+                self.assertIn("labeling changed relationships and was undone", ws.log)
+                self.assertEqual(self.in_ws(sync.relationships, ws), self.in_ws(sync.relationships, same))
+                self.assertNotIn("label_added_node", {n["id"] for n in ws.graph()["nodes"]})
+                self.assertFiveKeepProvenance(ws.graph())
+                names = json.loads(ws.out(sync.LABELS).read_text(encoding="utf-8"))
+                self.assertTrue(all(v == f"Community {c}" for c, v in names.items()))   # the model's names went too
+                self.assertEqual(ws.out("GRAPH_REPORT.md").is_file(), "GRAPH_REPORT.md" in expected)
+
+    def in_ws(self, fn, ws=None):
+        cwd = os.getcwd()
+        os.chdir((ws or self.ws).dir)
+        try:
+            return fn()
+        finally:
+            os.chdir(cwd)
 
 
 HAIKU = Path(__file__).resolve().parent / "fixtures" / "graphify_haiku_voice.json"

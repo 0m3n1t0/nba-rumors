@@ -16,7 +16,9 @@ name: graphify-sync
 # GRAPHIFY_MODEL_FIRST_RUN_MAX_CALLS on the first run, GRAPHIFY_MODEL_MAX_CALLS after,
 # GRAPHIFY_MODEL_BUDGET_USD a run and GRAPHIFY_MODEL_MONTHLY_BUDGET_USD a month; each call is in
 # graphify-out/model_calls.jsonl on graphify-graph. More than GRAPHIFY_MAX_DOCS_PER_RUN changed
-# docs: none is extracted that run (they stay listed in STALE_DOCS.txt).
+# docs: none is extracted that run (they stay listed in STALE_DOCS.txt). graphify's own calls
+# (extracting docs, naming communities) are admitted one by one against GRAPHIFY_EXTRACT_* and
+# GRAPHIFY_LABEL_* and the same month, and logged in the same ledger (graphify_model.GraphifyMeter).
 
 on:
   push:
@@ -51,6 +53,10 @@ env:
   GRAPHIFY_MODEL_BUDGET_USD: "0.10"
   GRAPHIFY_MODEL_MONTHLY_BUDGET_USD: "1.00"
   GRAPHIFY_MAX_DOCS_PER_RUN: "5"
+  GRAPHIFY_EXTRACT_MAX_CALLS: "4"                # graphify extract: calls and USD a run
+  GRAPHIFY_EXTRACT_BUDGET_USD: "0.10"
+  GRAPHIFY_LABEL_MAX_CALLS: "2"                  # graphify label: calls and USD a run
+  GRAPHIFY_LABEL_BUDGET_USD: "0.05"
 
 jobs:
   sync:
@@ -68,14 +74,18 @@ jobs:
       - name: Install graphify
         run: pip install "graphifyy==$GRAPHIFY_VERSION"
 
-      - name: Tests of the graph tooling (no model calls)
-        run: python -m unittest tests.test_graphify_reconcile tests.test_graphify_model tests.test_project_knowledge
-
       - name: Install Claude Code (for docs that changed)
         run: |
           curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/claude" --version
+
+      # After the install: the CLI contract test checks every option the calls pass against
+      # `claude --help` of the pinned version (only --version and --help; no model call).
+      - name: Tests of the graph tooling (no model calls)
+        env:
+          GRAPHIFY_CONTRACT_VERSION: ${{ env.CLAUDE_CODE_VERSION }}
+        run: python -m unittest tests.test_graphify_reconcile tests.test_graphify_model tests.test_project_knowledge
 
       - name: Restore the graph from graphify-graph
         run: python scripts/graphify_sync.py pull

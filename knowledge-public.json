@@ -1,5 +1,5 @@
 {
- "git_head": "74fb134df6c32c8644c308edf1309b55a7d097e0",
+ "git_head": "bf3eec45b1257b3039a74af13b10b972e122ec49",
  "records": {
   "public:commit:0121bc7": {
    "date": "2026-11-10",
@@ -6186,6 +6186,29 @@
    },
    "tier": "public",
    "title": "Final read: the narrator's own opinion is never a quote (his answer)"
+  },
+  "public:commit:bf3eec4": {
+   "date": "2026-12-08",
+   "files": [
+    "scripts/graphify_reconcile.py",
+    "scripts/graphify_sync.py",
+    "tests/test_graphify_reconcile.py"
+   ],
+   "id": "public:commit:bf3eec4",
+   "key": "bf3eec4",
+   "kind": "commit",
+   "refs": {
+    "classes": [],
+    "commits": [],
+    "decisions": [],
+    "tests": []
+   },
+   "source": {
+    "commit": "bf3eec45b1257b3039a74af13b10b972e122ec49",
+    "repo": "nba-rumors"
+   },
+   "tier": "public",
+   "title": "Graph sync: unverified links on a restored endpoint wait for a document change"
   },
   "public:commit:c1e8ab3": {
    "date": "2026-11-09",

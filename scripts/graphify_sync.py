@@ -1,0 +1,292 @@
+"""Keeps the graphify knowledge graph in step with main through the `graphify-graph` branch.
+
+  pull     copy the newest graph from origin/graphify-graph into graphify-out/ (local use;
+           the CI restores it the same way)
+  update   CI: bring graphify-out/ up to date with the checkout. Code is re-read by AST
+           and deleted files are pruned (`graphify update`, no LLM); changed docs are
+           re-extracted with the claude-cli backend. A doc that could not be re-extracted is
+           listed in STALE_DOCS.txt next to a needs_update flag (and a warning on the run),
+           never left stale silently, and is tried again on the next run.
+           A doc is extracted on its own, so the links and hyperedges it shares with other
+           files are carried through by graphify_reconcile.py: kept while their evidence
+           text is still there, removed when it is gone, kept as unverified (and the doc
+           listed in STALE_DOCS.txt) when it changed and nothing confirmed it yet. A failed
+           reconciliation leaves graphify-out/ exactly as it was before the run.
+           The model reconcile asks is off unless GRAPHIFY_RECONCILE_MODEL=claude-cli
+           (graphify_model.py; caps: GRAPHIFY_MODEL_FIRST_RUN_MAX_CALLS, GRAPHIFY_MODEL_MAX_CALLS,
+           GRAPHIFY_MODEL_BUDGET_USD a run, GRAPHIFY_MODEL_MONTHLY_BUDGET_USD; every call in
+           graphify-out/model_calls.jsonl, which travels with the graph so the month adds up).
+           More pending docs than GRAPHIFY_MAX_DOCS_PER_RUN: none is extracted that run. The public knowledge index
+           (project_knowledge.py, knowledge-public.json) is rebuilt in the same run.
+  seed     once: in a fresh clone of main (LF line endings, as on the CI) that holds the
+           current graph, stamp the manifest against this checkout, then publish
+  publish  commit graphify-out/'s portable files to graphify-graph and push it; refused when
+           a file carries private knowledge (a private record always; the private files'
+           text too when GRAPHIFY_PRIVATE_DIR points at them)
+
+Only the portable files travel. The local cache, graph.html and the machine-specific
+.graphify_root / .graphify_python stay where they are; the private knowledge index never
+lives under graphify-out/.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import graphify_reconcile as reconcile
+import project_knowledge as knowledge
+
+BRANCH = "graphify-graph"
+OUT = Path("graphify-out")
+PORTABLE = ["graph.json", "manifest.json", ".graphify_labels.json", "GRAPH_REPORT.md",
+            "evidence.json", "knowledge-public.json", "model_calls.jsonl", "needs_update", "STALE_DOCS.txt"]
+LEDGER = "model_calls.jsonl"     # every model call reconcile made (public docs only; no text)
+FLAGS = ["needs_update", "STALE_DOCS.txt"]
+SEMANTIC = ("document", "paper", "image")
+
+
+def git(*args, data=None):
+    return subprocess.run(["git", *args], input=data, capture_output=True, check=True).stdout
+
+
+def remote():
+    return os.environ.get("GRAPHIFY_REMOTE", "origin")
+
+
+def fetch():
+    """The branch tip, or None while the branch does not exist yet."""
+    ref = f"refs/remotes/{remote()}/{BRANCH}"
+    try:
+        git("fetch", "--quiet", remote(), f"+refs/heads/{BRANCH}:{ref}")
+    except subprocess.CalledProcessError:
+        return None
+    return git("rev-parse", ref).decode().strip()
+
+
+def graphify(*args):
+    print("$ graphify", *args, flush=True)
+    return subprocess.run([sys.executable, "-m", "graphify", *args]).returncode
+
+
+def counts():
+    g = json.loads((OUT / "graph.json").read_text(encoding="utf-8"))
+    return len(g["nodes"]), len(g.get("links", g.get("edges", [])))
+
+
+def is_semantic(path):
+    from graphify.detect import DOC_EXTENSIONS, IMAGE_EXTENSIONS, PAPER_EXTENSIONS
+    return Path(path).suffix.lower() in DOC_EXTENSIONS | PAPER_EXTENSIONS | IMAGE_EXTENSIONS
+
+
+def pending_docs():
+    """Docs, papers and images whose content differs from the manifest, or that were deleted."""
+    from graphify.detect import detect_incremental
+    from graphify.paths import out_path
+    from graphify.watch import _read_build_excludes, _read_build_gitignore
+
+    r = detect_incremental(Path("."), extra_excludes=_read_build_excludes(out_path()),
+                           gitignore=_read_build_gitignore(out_path()))
+    found = [f for t in SEMANTIC for f in r.get("new_files", {}).get(t, [])]
+    found += [f for f in r.get("deleted_files", []) if is_semantic(f)]
+    root = Path(".").resolve()
+    rel = lambda f: Path(f).resolve().relative_to(root).as_posix() if Path(f).is_absolute() else Path(f).as_posix()
+    return sorted({rel(f) for f in found})
+
+
+def drop_semantic(docs):
+    """Removes the old LLM-extracted nodes of the docs about to be re-extracted.
+
+    graphify refuses a re-extraction that yields fewer nodes for a file than the graph holds
+    (its guard against a truncated LLM answer). A doc that lost a section, or a model that
+    groups the same text into fewer concepts, trips it on every run, so the doc would stay
+    stale for good. These docs are re-extracted anyway, so their old nodes go first. A
+    truncated answer is still caught: graphify leaves such a file unstamped, so it stays
+    pending and is flagged. Their links and hyperedges to other files go with them;
+    reconcile puts back the ones that still hold.
+    """
+    from graphify.build import _is_ast_tier
+
+    path = OUT / "graph.json"
+    g = json.loads(path.read_text(encoding="utf-8"))
+    gone = {n["id"] for n in g["nodes"] if n.get("source_file") in docs and not _is_ast_tier(n)}
+    g["nodes"] = [n for n in g["nodes"] if n["id"] not in gone]
+    key = "links" if "links" in g else "edges"
+    g[key] = [l for l in g[key] if l["source"] not in gone and l["target"] not in gone]
+    for holder in (g, g.get("graph") or {}):
+        if "hyperedges" in holder:
+            holder["hyperedges"] = [h for h in holder["hyperedges"] if not gone & set(h.get("nodes", []))]
+    path.write_text(json.dumps(g, ensure_ascii=False), encoding="utf-8")
+
+
+def pull():
+    tip = fetch()
+    if tip is None:
+        sys.exit(f"no {BRANCH} branch on {remote()} yet: seed it first (see the docstring)")
+    names = set(git("ls-tree", "--name-only", tip).decode().split())
+    OUT.mkdir(exist_ok=True)
+    for name in PORTABLE:
+        if name in names:
+            (OUT / name).write_bytes(git("show", f"{tip}:{name}"))
+        elif name in FLAGS:
+            (OUT / name).unlink(missing_ok=True)
+    nodes, edges = counts()
+    print(f"graphify-out/ now holds {BRANCH} @ {tip[:7]}: {nodes} nodes, {edges} edges")
+    if (OUT / "needs_update").exists():
+        print("Some docs are not re-extracted yet (STALE_DOCS.txt): run /graphify --update for them.")
+    if (OUT / "graph.html").exists():
+        print("graph.html is from the older graph: `graphify export html` redraws it.")
+
+
+def update(model=None):
+    if not (OUT / "graph.json").exists():
+        sys.exit("no graph to update: restore it with `pull` first")
+    before = counts()
+    changed = pending_docs()
+    start = {n: (OUT / n).read_bytes() for n in PORTABLE if (OUT / n).is_file()}
+
+    # The cross-file relationships of the changed and deleted docs, with their evidence,
+    # before graphify drops them.
+    graph = json.loads((OUT / "graph.json").read_text(encoding="utf-8"))
+    store = reconcile.load_store(OUT)
+    baseline = reconcile.git_reader(graph.get("built_at_commit"))
+    plan = reconcile.snapshot(graph, changed, store, baseline)
+    deleted = [d for d in changed if not Path(d).exists()]
+
+    # Code, and the nodes of deleted files, by AST; no LLM.
+    if graphify("update", ".") != 0:
+        sys.exit("graphify update failed")
+    docs = pending_docs()
+    extracted = []
+    limit = int(os.environ.get("GRAPHIFY_MAX_DOCS_PER_RUN") or 0)
+    over = bool(limit) and len(docs) > limit
+    if over:
+        # graphify extracts every pending doc in one go: past the limit, none this run (the
+        # model is not called); they stay pending and are listed. /graphify --update does them.
+        print(f"::warning::{len(docs)} docs to re-extract, more than GRAPHIFY_MAX_DOCS_PER_RUN={limit}: "
+              "none is extracted this run")
+    elif docs:
+        print("Docs to re-extract with Claude:", *docs, sep="\n  ")
+        saved = {n: (OUT / n).read_bytes() for n in PORTABLE if (OUT / n).is_file() and n != LEDGER}
+        drop_semantic(docs)
+        if graphify("extract", ".", "--backend", "claude-cli") == 0:
+            graphify("label", ".", "--missing-only", "--backend", "claude-cli")
+            extracted = docs
+        else:
+            # Back to the graph before the attempt: the old nodes stay, the docs stay pending.
+            for n, data in saved.items():
+                (OUT / n).write_bytes(data)
+
+    # Still pending after the attempt: not extracted (failed run, or an answer graphify did not
+    # accept). Reconciliation status is reported apart from this.
+    not_extracted = pending_docs() if docs else []
+    try:
+        result = reconcile.run(OUT, plan, store, extracted=extracted, deleted=deleted,
+                               unsynced=[d for d in not_extracted if d not in extracted], model=model,
+                               baseline=baseline, commit=os.environ.get("GITHUB_SHA", "")[:7])
+        knowledge.build_public(".", OUT)
+    except Exception as exc:
+        # All or nothing: the code update and the extraction go back too, so the docs stay
+        # pending and the next run starts from the same graph. The ledger of model calls stays:
+        # the calls were made and count against the budgets.
+        for n in PORTABLE:
+            if n != LEDGER:
+                (OUT / n).unlink(missing_ok=True)
+        for n, data in start.items():
+            if n != LEDGER:
+                (OUT / n).write_bytes(data)
+        sys.exit(f"relationship reconciliation failed; graphify-out/ is as it was before this run: {exc}")
+    waiting = {d: why for d, why in sorted(result.reasons.items()) if d not in not_extracted}
+    stale = sorted(set(not_extracted) | set(waiting))
+    for name in FLAGS:
+        (OUT / name).unlink(missing_ok=True)
+    if stale:
+        (OUT / "STALE_DOCS.txt").write_text("\n".join(stale) + "\n", encoding="utf-8")
+        (OUT / "needs_update").write_text("1", encoding="utf-8")
+    if not_extracted:
+        print(f"::warning::{len(not_extracted)} doc(s) could not be re-extracted and are marked stale: "
+              + ", ".join(not_extracted))
+    if waiting:
+        print(f"::warning::{len(waiting)} doc(s) have relationships or evidence still to verify and "
+              "are marked stale: " + ", ".join(waiting))
+
+    after = counts()
+    lines = [f"Graph: {before[0]} -> {after[0]} nodes, {before[1]} -> {after[1]} edges",
+             f"Docs changed or deleted: {len(changed)}" + (f" ({', '.join(changed)})" if changed else ""),
+             f"Docs re-extracted with Claude: {len([d for d in extracted if d not in not_extracted])} of {len(docs)}",
+             *result.lines()]
+    if over:
+        lines.append(f"Over the limit of {limit} docs a run: none extracted, all left pending")
+    if getattr(model, "run", None):
+        import graphify_model
+        run = graphify_model.ledger_summary(model.ledger, run=model.run)
+        month = graphify_model.ledger_summary(model.ledger, month=time.strftime("%Y-%m", time.gmtime()))
+        lines.append(f"Model {model.model}: this run {run['calls_made']} call(s) of {model.max_calls}, "
+                     f"${max(run['cost_reported_usd'], run['cost_estimated_usd']):.4f} of ${model.budget:.2f}; "
+                     f"this month ${max(month['cost_reported_usd'], month['cost_estimated_usd']):.4f}"
+                     + (f" of ${model.monthly:.2f}" if model.monthly is not None else ""))
+    lines += [f"Not re-extracted (retried next run): {f}" for f in not_extracted]
+    lines += [f"Still to verify (retried next run): {d} ({', '.join(sorted(why))})"
+              for d, why in waiting.items()]
+    print(*lines, sep="\n")
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+            fh.write("### graphify\n" + "".join(f"- {l}\n" for l in lines))
+    return result
+
+
+def seed():
+    # The manifest hashes file bytes, so one written on a CRLF checkout reads every file
+    # as changed on the CI's LF checkout. Stamp it again against this checkout (the same
+    # commit the graph was built from, so the graph itself is unchanged).
+    from graphify.cli import _stamped_manifest_files
+    from graphify.detect import detect, save_manifest
+    from graphify.paths import out_path
+    from graphify.watch import _read_build_excludes, _read_build_gitignore
+
+    if git("status", "--porcelain", "--", ".", ":!graphify-out").strip():
+        sys.exit("the checkout has changes: seed from a clean clone of the commit the graph was built from")
+    root = Path(".").resolve()
+    corpus = detect(root, extra_excludes=_read_build_excludes(out_path()),
+                    gitignore=_read_build_gitignore(out_path()))["files"]
+    graph = json.loads((OUT / "graph.json").read_text(encoding="utf-8"))
+    stamped = _stamped_manifest_files(corpus, graph, root)
+    save_manifest(stamped, root=str(root), scan_corpus={f for fl in corpus.values() for f in fl})
+    print("manifest stamped against this checkout")
+    publish()
+
+
+def publish():
+    # The manifest hashes file bytes: one stamped on a CRLF checkout makes the CI read every
+    # file as changed and re-extract every doc with Claude.
+    if subprocess.run(["git", "config", "--get", "core.autocrlf"], capture_output=True, text=True).stdout.strip() == "true":
+        sys.exit("refusing to publish from a CRLF checkout (core.autocrlf=true): "
+                 "use a clone made with `git clone -c core.autocrlf=false`")
+    names = [n for n in PORTABLE if (OUT / n).is_file()]
+    problems = knowledge.check_public([OUT / n for n in names], os.environ.get("GRAPHIFY_PRIVATE_DIR"), ".")
+    if problems:
+        sys.exit("refusing to publish private knowledge to a public branch:\n  " + "\n  ".join(problems))
+    entries = [f"100644 blob {git('hash-object', '-w', '--no-filters', str(OUT / n)).decode().strip()}\t{n}"
+               for n in names]
+    tree = git("mktree", data=("\n".join(entries) + "\n").encode()).decode().strip()
+    tip = fetch()
+    if tip and git("rev-parse", f"{tip}^{{tree}}").decode().strip() == tree:
+        print(f"{BRANCH} already holds this graph: nothing to publish")
+        return
+    source = os.environ.get("GITHUB_SHA") or git("rev-parse", "HEAD").decode().strip()
+    commit = git("commit-tree", tree, *(["-p", tip] if tip else []),
+                 "-m", f"graphify: graph of {source[:7]}").decode().strip()
+    git("push", "--quiet", remote(), f"{commit}:refs/heads/{BRANCH}")
+    print(f"published {commit[:7]} to {BRANCH} ({', '.join(names)})")
+
+
+if __name__ == "__main__":
+    commands = {"pull": pull, "update": update, "seed": seed, "publish": publish}
+    if len(sys.argv) != 2 or sys.argv[1] not in commands:
+        sys.exit(f"usage: python {sys.argv[0]} {{{'|'.join(commands)}}}")
+    if sys.argv[1] == "update" and os.environ.get("GRAPHIFY_RECONCILE_MODEL") == "claude-cli":
+        import graphify_model
+        update(model=graphify_model.from_env(OUT / LEDGER, f"graphify-sync {os.environ.get('GITHUB_SHA', 'local')[:7]}"))
+    else:
+        commands[sys.argv[1]]()

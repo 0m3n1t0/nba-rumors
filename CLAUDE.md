@@ -1,0 +1,24 @@
+## Graph sync
+
+- graphify-out/ is not committed. After every push to main the `graphify-sync` workflow updates the graph on the `graphify-graph` branch. At the start of a session, run `python scripts/graphify_sync.py pull` to fetch it into graphify-out/ (it leaves the local cache and settings alone).
+- If graphify-out/needs_update exists, the docs listed in graphify-out/STALE_DOCS.txt either could not be re-extracted on GitHub yet (run `/graphify --update` for them before relying on their part of the graph) or still have cross-document links or evidence to verify (the next sync retries them; its run summary says which and why).
+
+## Project knowledge
+
+Decisions, permanent rules, failure classes, regressions, deferred work and version pins are indexed by
+`scripts/project_knowledge.py`: each record points to the file and lines where it is written. Old chats are
+never a source.
+
+Rules:
+- Before starting a task, and before the first graphify query for it, run
+  `python scripts/project_knowledge.py query "<the task in one sentence>"`, then a second query with its key
+  terms in English and in Georgian, with synonyms (add `--files <path> ...` when the files are known). Read only
+  the lines each record's `read` points to, and follow every standing rule the answer lists. Records under
+  "Current state" come from HANDOFF.md: temporary context, never a rule.
+- The private tier (the private state repo's PROJECT.md, DECISIONS.md, DEFERRED.md, FAILURE_CLASSES.md,
+  BACKLOG.md, CLAUDE.md and HANDOFF.md) lives only in `~/.nba-rumors-private/`. At the start of a session run
+  `python scripts/project_knowledge.py pull` (read-only, with gh), then `python scripts/project_knowledge.py build`.
+  The folder must never be inside this repository.
+- This repository and its graphify-graph branch are public. Never copy text from the private files into a file,
+  commit message, pull request, issue, comment or graph artifact here. Before every commit run
+  `python scripts/project_knowledge.py check-staged` (the pre-commit hook runs it when it is installed).

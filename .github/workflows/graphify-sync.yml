@@ -1,0 +1,94 @@
+name: graphify-sync
+
+# Keeps the graphify knowledge graph current after every push to main that touches code or docs
+# (browser edits from Claude.ai included). The graph lives on its own branch, graphify-graph;
+# locally `python scripts/graphify_sync.py pull` fetches it into graphify-out/.
+#
+# No loop and no NBA Rumors run can start from here: this workflow pushes only to graphify-graph
+# (it never pushes to main), and a push made with GITHUB_TOKEN starts no workflow at all.
+#
+# Public only: this repository and graphify-graph are public. The private state repo's knowledge
+# never comes here: no STATE_REPO_TOKEN, no checkout of it, no artifacts; the private knowledge
+# index is built on the owner's machine only (scripts/project_knowledge.py), and `publish`
+# refuses any file that carries a private record.
+#
+# Model calls (reconciling cross-document links, graphify_model.py, Claude Haiku): at most
+# GRAPHIFY_MODEL_FIRST_RUN_MAX_CALLS on the first run, GRAPHIFY_MODEL_MAX_CALLS after,
+# GRAPHIFY_MODEL_BUDGET_USD a run and GRAPHIFY_MODEL_MONTHLY_BUDGET_USD a month; each call is in
+# graphify-out/model_calls.jsonl on graphify-graph. More than GRAPHIFY_MAX_DOCS_PER_RUN changed
+# docs: none is extracted that run (they stay listed in STALE_DOCS.txt).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**.py"
+      - "**.md"
+      - "**.txt"
+      - "**.yml"
+      - "**.yaml"
+      - "**.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write    # push to graphify-graph only
+
+# One sync at a time; a waiting run is safe to replace, because each run diffs the
+# checkout against the graph's manifest, not against the previous commit.
+concurrency:
+  group: graphify-sync
+  cancel-in-progress: false
+
+env:
+  GRAPHIFY_VERSION: "0.9.124"                    # the graphify version the graph tooling is tested with
+  CLAUDE_CODE_VERSION: "2.1.322"                 # same pin as the NBA Rumors workflows
+  DISABLE_AUTOUPDATER: "1"
+  GRAPHIFY_CLAUDE_CLI_MODEL: claude-haiku-5-5    # doc extraction is light work
+  GRAPHIFY_NO_TIPS: "1"
+  GRAPHIFY_RECONCILE_MODEL: claude-cli           # graphify_model.py: claude-haiku-5-5 (pinned there)
+  GRAPHIFY_MODEL_FIRST_RUN_MAX_CALLS: "4"        # the owner's caps, 2026-12-08
+  GRAPHIFY_MODEL_MAX_CALLS: "12"
+  GRAPHIFY_MODEL_BUDGET_USD: "0.10"
+  GRAPHIFY_MODEL_MONTHLY_BUDGET_USD: "1.00"
+  GRAPHIFY_MAX_DOCS_PER_RUN: "5"
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0     # the whole history: the public knowledge index links decisions to commits
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install graphify
+        run: pip install "graphifyy==$GRAPHIFY_VERSION"
+
+      - name: Tests of the graph tooling (no model calls)
+        run: python -m unittest tests.test_graphify_reconcile tests.test_graphify_model tests.test_project_knowledge
+
+      - name: Install Claude Code (for docs that changed)
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/claude" --version
+
+      - name: Restore the graph from graphify-graph
+        run: python scripts/graphify_sync.py pull
+
+      - name: Update the graph (code by AST; changed docs with Claude)
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python scripts/graphify_sync.py update
+
+      - name: Publish to graphify-graph
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: python scripts/graphify_sync.py publish

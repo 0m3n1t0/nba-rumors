@@ -1,5 +1,5 @@
 {
- "git_head": "bf3eec45b1257b3039a74af13b10b972e122ec49",
+ "git_head": "3d522a95c69480b3b38b034669c926131bf212d4",
  "records": {
   "public:commit:0121bc7": {
    "date": "2026-11-10",
@@ -1865,6 +1865,27 @@
    },
    "tier": "public",
    "title": "Audit 4: the second picture search keeps tagged people to their tag shortlist"
+  },
+  "public:commit:3d522a9": {
+   "date": "2026-12-08",
+   "files": [
+    "CLAUDE.md"
+   ],
+   "id": "public:commit:3d522a9",
+   "key": "3d522a9",
+   "kind": "commit",
+   "refs": {
+    "classes": [],
+    "commits": [],
+    "decisions": [],
+    "tests": []
+   },
+   "source": {
+    "commit": "3d522a95c69480b3b38b034669c926131bf212d4",
+    "repo": "nba-rumors"
+   },
+   "tier": "public",
+   "title": "Docs: CLAUDE.md notes graphify's own call caps, the shared monthly budget and deferred retries"
   },
   "public:commit:3dffd7b": {
    "date": "2026-11-05",

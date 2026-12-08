@@ -1,5 +1,5 @@
 {
- "git_head": "f07566f559d130b658996cd2b0db5f05eabf3be1",
+ "git_head": "9e8d0ea7410e229f69b3a7d279a8596c250ca144",
  "records": {
   "public:commit:0121bc7": {
    "date": "2026-11-10",
@@ -5284,6 +5284,31 @@
    "tier": "public",
    "title": "Weekly plan and competitor scan 2026-11-08"
   },
+  "public:commit:9e8d0ea": {
+   "date": "2026-12-08",
+   "files": [
+    ".github/workflows/graphify-sync.yml",
+    "scripts/graphify_model.py",
+    "scripts/graphify_sync.py",
+    "tests/test_graphify_model.py",
+    "tests/test_graphify_reconcile.py"
+   ],
+   "id": "public:commit:9e8d0ea",
+   "key": "9e8d0ea",
+   "kind": "commit",
+   "refs": {
+    "classes": [],
+    "commits": [],
+    "decisions": [],
+    "tests": []
+   },
+   "source": {
+    "commit": "9e8d0ea7410e229f69b3a7d279a8596c250ca144",
+    "repo": "nba-rumors"
+   },
+   "tier": "public",
+   "title": "Graph sync: meter graphify's own model calls; keep partial extractions out of the graph"
+  },
   "public:commit:9eec15d": {
    "date": "2026-11-18",
    "files": [
@@ -8717,8 +8742,8 @@
    "source": {
     "file": ".github/workflows/graphify-sync.yml",
     "lines": [
-     44,
-     44
+     46,
+     46
     ],
     "repo": "nba-rumors",
     "sha256": "6475695a6f3f56270b591d20bb5dd3bbc9290a12fbf9abc6641d0acd3e13aa0c"
@@ -8741,8 +8766,8 @@
    "source": {
     "file": ".github/workflows/graphify-sync.yml",
     "lines": [
-     46,
-     46
+     48,
+     48
     ],
     "repo": "nba-rumors",
     "sha256": "81dc6ec67c5f32408cb2f6dcb07523b162468833c13359d391662564061a1a8e"
@@ -8765,8 +8790,8 @@
    "source": {
     "file": ".github/workflows/graphify-sync.yml",
     "lines": [
-     43,
-     43
+     45,
+     45
     ],
     "repo": "nba-rumors",
     "sha256": "22c509a6783fb06cfa449979c3d2dd594ce73620b0107cb2e2b9f7797d70c8b7"
@@ -8789,8 +8814,8 @@
    "source": {
     "file": ".github/workflows/graphify-sync.yml",
     "lines": [
-     66,
-     66
+     72,
+     72
     ],
     "repo": "nba-rumors",
     "sha256": "a340af9b61fe70561254cf3db2ce79c9a39a1ddc366ce7633d13528ee6c6244a"
@@ -16428,7 +16453,7 @@
     "public:pin:.github/workflows/graphify-sync.yml:GRAPHIFY_CLAUDE_CLI_MODEL",
     "public:pin:.github/workflows/graphify-sync.yml:python-version"
    ],
-   "sha256": "0035a858aad11e6e5fb76c2410b10f4b46edcee6658fcaabaa66ea7ba106cfae"
+   "sha256": "fafd591f45f6c050edc8762cd8013095081408d2017c1fce3d27995404517f62"
   },
   ".github/workflows/media-preview.yml": {
    "records": [

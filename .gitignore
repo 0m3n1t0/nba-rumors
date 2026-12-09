@@ -10,7 +10,3 @@ music_library/
 # the weekly plan and competitor scan: kept in the private state repository (restored at the
 # start of every run), never in this public repository
 plan/
-# graphify knowledge graph and its caches: pulled or rebuilt (scripts/graphify_sync.py), never committed
-graphify-out/
-# the private knowledge index: it lives in ~/.nba-rumors-private/, never here (scripts/project_knowledge.py)
-knowledge-private.json

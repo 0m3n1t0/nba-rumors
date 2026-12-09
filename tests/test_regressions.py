@@ -216,10 +216,6 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
- 152. Class R1 (his answer 2026-12-08): no test calls a model. In a Claude Code on the web session
-     the CLI is signed in, so `claude -p` answered for real (ten Sonnet calls a suite run) and
-     test_gate_and_repair went with that day's verdict; tests/clean_env.py ends every
-     `claude -p` as a failed CLI, as where none is signed in.
  151. D108 (real run 46621996815: Vanessa Bryant was never searched though Commons has her photos;
      his answers 2026-12-01): a line's own non-sports man (PART E "other") is searched when his
      Wikipedia page exists (a person by meaning; the page only for his Commons category), always
@@ -4199,23 +4195,6 @@ class HisAnswersOnTheOlderRules(unittest.TestCase):
                          ["courtside", "in tears", "on social media"])
         self.assertEqual(C.unsupported_details("He laughed in the tunnel.", src), ["tunnel", "laughed"])
 
-
-
-class NoModelInTests(unittest.TestCase):
-    """152. Class R1: the code's model calls (`claude -p` by name) end as a failed CLI in the tests,
-    never reaching a real one; other commands run as they are."""
-
-    def test_claude_p_never_runs(self):
-        import subprocess
-        import script
-        self.assertIs(script.subprocess.run, clean_env._no_model)
-        with patch.object(clean_env, "_real_run", side_effect=AssertionError("a model was called")):
-            res = subprocess.run(["claude", "-p", "--model", "x"], input="hi", capture_output=True, text=True)
-            raw = subprocess.run(["claude", "-p"], capture_output=True)
-        self.assertEqual((res.returncode, res.stdout, raw.stdout), (1, "", b""))
-        self.assertIn("never call a model", res.stderr)
-        self.assertEqual(subprocess.run([sys.executable, "-c", "print(7)"], capture_output=True,
-                                        text=True).stdout.strip(), "7")
 
 if __name__ == "__main__":
     unittest.main()

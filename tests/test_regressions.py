@@ -216,6 +216,12 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 158. D116 (class R1, 2026-12-09: in the new Claude Code cloud environment the CLI is signed in,
+     so test_gate_and_repair followed a real model's verdict and failed there only; his answers):
+     no test calls a real model; tests/clean_env.py replaces only `subprocess.run(["claude", "-p",
+     ...])` with a mock that by default behaves as where no CLI is installed (the GitHub Actions
+     Safety tests), model_answers() gives an answer when a test needs one; production unchanged.
+     (152-157 are taken by the unmerged d109-titles and the archived branch; never reused.)
  151. D108 (real run 46621996815: Vanessa Bryant was never searched though Commons has her photos;
      his answers 2026-12-01): a line's own non-sports man (PART E "other") is searched when his
      Wikipedia page exists (a person by meaning; the page only for his Commons category), always
@@ -8868,3 +8874,59 @@ class NonSportsLineManSearched(unittest.TestCase):
         self.assertIn("A NON-SPORTS person", m.PICK_PROMPT)
         self.assertIn("A NON-SPORTS person", photo_tags.PICK_PROMPT)
         m.NON_SPORTS.clear()
+
+
+class NoRealModelInTests(unittest.TestCase):
+    """158. D116 (class R1): the code's model calls never reach a real model in the tests, and the
+    result is the same whether or not a Claude CLI is installed and signed in."""
+
+    def test_every_model_call_is_mocked(self):
+        import subprocess
+        import editor
+        import media
+        import script
+        import skills
+        for mod in (script, editor, media, skills):
+            self.assertIs(mod.subprocess.run, clean_env._run, mod.__name__)
+        n = len(clean_env.MODEL_CALLS)
+        with patch.object(clean_env, "_real_run", side_effect=AssertionError("a real model was called")):
+            with self.assertRaises(FileNotFoundError):
+                subprocess.run(["claude", "-p", "--model", "x"], input="hi", capture_output=True, text=True)
+        self.assertEqual(len(clean_env.MODEL_CALLS), n + 1)
+        self.assertEqual(subprocess.run([sys.executable, "-c", "print(7)"], capture_output=True,
+                                        text=True).stdout.strip(), "7")    # other commands run for real
+
+    def test_production_code_unchanged(self):
+        import inspect
+        import script
+        src = inspect.getsource(script._ask_once)
+        self.assertIn('["claude", "-p", "--model"', src)
+        self.assertNotIn("clean_env", src)
+
+    def test_the_answer_is_the_tests_own(self):
+        # the real case: test_gate_and_repair's sentence; no CLI -> the stricter side (as on GitHub);
+        # a test-given answer "it is a report" -> no "sounds like a fact"; never a real model
+        import json
+        import subprocess
+        import script
+        cl = [{"text": "The Kings want a guard before February", "status": "RUMOR", "source": 1}]
+        beats = [{"say": "The Kings want a guard before February.", "stage": "setup"},
+                 {"say": "I think the Lakers blink first, because Reaves is their second scorer.", "stage": "payoff"},
+                 {"say": "So does LeBron keep his guard?", "stage": "exit"}]
+        hook = "Did LeBron's Lakers just shop Austin Reaves?"
+
+        def says_report(args, *a, **kw):
+            res = {"words": [1], "speech": [], "now": [], "short": {}, "people": []}
+            return subprocess.CompletedProcess(args, 0, json.dumps({"result": json.dumps(res)}), "")
+        with patch.object(clean_env, "_real_run", side_effect=AssertionError("a real model was called")), \
+                patch.object(script, "log_claude_usage", lambda *a, **k: None):
+            script._attribution_seen.clear()
+            no_cli = script.repair_needed(hook, beats, {}, None, cl)
+            script._attribution_seen.clear()
+            with clean_env.model_answers(says_report):
+                answered = script.repair_needed(hook, beats, {}, None, cl)
+            script._attribution_seen.clear()
+        self.assertTrue(any("sounds like a fact" in p for p in no_cli), no_cli)
+        self.assertFalse(any("sounds like a fact" in p for p in answered), answered)
+        self.assertIsNone(clean_env._answer)
+

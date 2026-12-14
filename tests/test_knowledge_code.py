@@ -187,6 +187,21 @@ class Publish(unittest.TestCase):
         code, out = self.r.publish(self.r.built(graph(self.r.work, ["src/a.py", "src/b.py"], 5)))  # 7 = 30%
         self.assertEqual(code, 0, out)
 
+    def test_an_older_commit_never_replaces_a_newer_graph(self):
+        old_commit_graph = self.r.built(graph(self.r.work, ["src/a.py", "src/b.py"], 1))
+        old = self.r.tmp / "old.json"
+        old.write_text(old_commit_graph.read_text())
+        old_sha = sh(self.r.work, "rev-parse", "HEAD")
+        (self.r.work / "src/c.py").write_text("y = 2\n")
+        self.r.commit("newer code")
+        self.r.publish(self.r.built(graph(self.r.work, ["src/a.py", "src/b.py", "src/c.py"], 2)))
+        newer = self.r.head("knowledge-code")
+        sh(self.r.work, "checkout", "-q", old_sha)                   # a late run of the older commit
+        code, out = self.r.publish(old)
+        self.assertEqual(code, 0, out)
+        self.assertIn("not older than this commit", out)
+        self.assertEqual(self.r.head("knowledge-code"), newer)
+
     def test_a_failed_build_publishes_nothing(self):
         self.r.publish(self.r.built(graph(self.r.work, ["src/a.py", "src/b.py"])))
         first = self.r.head("knowledge-code")
@@ -264,6 +279,7 @@ class Workflows(unittest.TestCase):
         self.assertNotIn("graphify update", p)
         self.assertNotIn("pip install", p)
         self.assertIn("cancel-in-progress: false", p)
+        self.assertIn("          fetch-depth: 0\n", p)                     # the ancestry check needs history
         self.assertIn("TARGET: ${{ github.ref == 'refs/heads/main' && 'knowledge-code' || 'knowledge-code-test' }}", p)
 
     def test_triggers_and_no_secrets(self):

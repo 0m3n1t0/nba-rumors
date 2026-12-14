@@ -7,7 +7,8 @@
 # Two jobs: "build" runs Graphify with a READ-ONLY token and checks the graph; "publish" never
 # runs Graphify and only runs scripts/knowledge_code.py, which writes nothing but the target
 # branch (main and every other branch refused), makes no commit when the graph is the same,
-# refuses a graph that lost more than 30% of its nodes, never force-pushes, and on any failure
+# refuses a graph that lost more than 30% of its nodes, never replaces a graph with one of an
+# older commit (a late run), never force-pushes, and on any failure
 # keeps the old graph (the reason is in this log). No private data: this workflow reads only
 # this public repository.
 name: knowledge-code
@@ -74,7 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 1
+          fetch-depth: 0
       - uses: actions/download-artifact@v7
         with:
           name: code-graph

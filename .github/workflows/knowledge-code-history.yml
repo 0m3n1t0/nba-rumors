@@ -1,0 +1,32 @@
+# ONE-OFF MEASUREMENT (D118 stage 4b, his condition 2026-12-09/14: verify the 30% node-loss limit
+# on historical data before relying on it). Lives only on branch measure/4b-history; never merged.
+# Read-only token, no secrets, writes nothing to the repository: it builds the code graph
+# (Graphify 0.9.129, --no-cluster, the same install as knowledge-code.yml) for every commit of
+# main that changed code, and prints the node counts and the change between neighbours.
+name: knowledge-code-history
+
+on:
+  push:
+    branches: ["measure/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Install Graphify 0.9.129 (hashes checked)
+        run: python -m pip install --require-hashes --only-binary=:all: --no-deps -r requirements-graphify.txt
+      - name: Build the graph of every code commit of main
+        env:
+          PYTHONHASHSEED: "0"
+        run: python3 scripts/knowledge_code_history.py

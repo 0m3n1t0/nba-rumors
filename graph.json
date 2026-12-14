@@ -28581,6 +28581,16 @@
    "relation": "contains",
    "source": "scripts_live_test_marker",
    "source_file": "scripts/live_test_marker.py",
+   "source_location": "L12",
+   "target": "scripts_live_test_marker_live_c",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "scripts_live_test_marker",
+   "source_file": "scripts/live_test_marker.py",
    "source_location": "L4",
    "target": "scripts_live_test_marker_live_a",
    "weight": 1.0
@@ -56936,6 +56946,15 @@
    "label": "live_b()",
    "source_file": "scripts/live_test_marker.py",
    "source_location": "L8"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "scripts_live_test_marker_live_c",
+   "label": "live_c()",
+   "source_file": "scripts/live_test_marker.py",
+   "source_location": "L12"
   },
   {
    "_callable": true,

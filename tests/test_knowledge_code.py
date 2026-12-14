@@ -13,7 +13,11 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))      # also when run by name
+import clean_env  # noqa: E402,F401  (every test file imports it first: D90d, D116)
+
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 import knowledge_code as kc  # noqa: E402
 

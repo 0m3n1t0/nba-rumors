@@ -12,7 +12,8 @@ Graphify. It has two commands, one per job of .github/workflows/knowledge-code.y
   publish  (publish job, write token, no Graphify): compares that graph with the one on the
            target branch: the same graph (the commit number aside) makes NO commit; a graph that
            lost more than 30% of the published graph's nodes is refused (his answer 5,
-           2026-12-09); otherwise ONE commit whose tree holds only graph.json and manifest.json,
+           2026-12-09); a graph of a commit that is not newer than the published graph's commit
+           (an older run finishing late) makes no commit; otherwise ONE commit whose tree holds only graph.json and manifest.json,
            its parent the branch's last commit, pushed without force (3 tries when the branch
            moved).
 Only two target branches exist: knowledge-code (from main) and knowledge-code-test (from the
@@ -195,6 +196,13 @@ def publish(repo, remote, branch, graph_path, log=print):
             if old["graph.json"] == files["graph.json"]:
                 log(f"knowledge-code: the graph on {branch} is already this one ({head[:12]}); no commit")
                 return "unchanged", head
+            ours = json.loads(files["manifest.json"])["source_commit"]
+            theirs = json.loads(old["manifest.json"]).get("source_commit", "")
+            if theirs and theirs != ours and git(repo, "merge-base", "--is-ancestor", theirs, ours,
+                                                 check=False).returncode != 0:
+                log(f"knowledge-code: the graph on {branch} is of {theirs[:12]}, not older than this "
+                    f"commit {ours[:12]}; no commit")
+                return "older", head
             before = len(json.loads(old["graph.json"])["nodes"])
             if len(g["nodes"]) < before * (1 - MAX_NODE_LOSS):
                 raise Refused(f"the new graph has {len(g['nodes'])} nodes, the published one {before}: "

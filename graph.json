@@ -5926,6 +5926,17 @@
    "confidence": "EXTRACTED",
    "context": "call",
    "relation": "calls",
+   "source": "scripts_live_test_marker_live_b",
+   "source_file": "scripts/live_test_marker.py",
+   "source_location": "L9",
+   "target": "scripts_live_test_marker_live_a",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
    "source": "src_audio_qc_main",
    "source_file": "src/audio_qc.py",
    "source_location": "L117",
@@ -28550,6 +28561,16 @@
    "source_file": "scripts/live_test_marker.py",
    "source_location": "L4",
    "target": "scripts_live_test_marker_live_a",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "scripts_live_test_marker",
+   "source_file": "scripts/live_test_marker.py",
+   "source_location": "L8",
+   "target": "scripts_live_test_marker_live_b",
    "weight": 1.0
   },
   {
@@ -56826,6 +56847,15 @@
    "label": "live_a()",
    "source_file": "scripts/live_test_marker.py",
    "source_location": "L4"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "scripts_live_test_marker_live_b",
+   "label": "live_b()",
+   "source_file": "scripts/live_test_marker.py",
+   "source_location": "L8"
   },
   {
    "_callable": true,

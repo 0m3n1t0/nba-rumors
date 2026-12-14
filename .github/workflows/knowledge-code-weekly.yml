@@ -1,0 +1,19 @@
+# knowledge-code-weekly (D118 stage 4b, his answers 2026-12-09/10): every Monday 04:17 Tbilisi
+# (00:17 UTC; Tbilisi is UTC+4 all year) the code graph is rebuilt by the same workflow
+# (knowledge-code.yml): a stale graph is updated, a current one makes no commit, a failure keeps
+# the old graph. A separate file, so that GitHub disabling a schedule after 60 days without
+# activity in this public repository cannot disable knowledge-code.yml itself.
+name: knowledge-code-weekly
+
+on:
+  schedule:
+    - cron: "17 0 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  graph:
+    permissions:
+      contents: write
+    uses: ./.github/workflows/knowledge-code.yml

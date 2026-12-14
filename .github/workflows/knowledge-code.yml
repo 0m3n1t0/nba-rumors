@@ -1,0 +1,84 @@
+# knowledge-code (D118 stage 4b, his yes 2026-12-14): the code graph of this repository, made by
+# Graphify 0.9.129 (pinned with hashes in requirements-graphify.txt; "update . --force
+# --no-cluster": tree-sitter only, no model, no secret) and published to its own branch:
+#   push to main touching code    -> branch knowledge-code
+#   push to knowledge-test/**      -> branch knowledge-code-test (the test channel)
+#   run by hand on main, or called by knowledge-code-weekly.yml -> knowledge-code
+# Two jobs: "build" runs Graphify with a READ-ONLY token and checks the graph; "publish" never
+# runs Graphify and only runs scripts/knowledge_code.py, which writes nothing but the target
+# branch (main and every other branch refused), makes no commit when the graph is the same,
+# refuses a graph that lost more than 30% of its nodes, never replaces a graph with one of an
+# older commit (a late run), never force-pushes, and on any failure
+# keeps the old graph (the reason is in this log). No private data: this workflow reads only
+# this public repository.
+name: knowledge-code
+
+on:
+  push:
+    branches: [main, "knowledge-test/**"]
+    paths:
+      - "**.py"
+      - ".github/workflows/**"
+      - requirements-graphify.txt
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Install Graphify 0.9.129 (hashes checked)
+        run: "python -m pip install --require-hashes --only-binary=:all: --no-deps -r requirements-graphify.txt"
+      - name: Build the graph twice (no model)
+        env:
+          PYTHONHASHSEED: "0"
+        run: |
+          graphify update . --force --no-cluster
+          mv graphify-out/graph.json "$RUNNER_TEMP/first.json"
+          rm -rf graphify-out
+          graphify update . --force --no-cluster
+          mv graphify-out/graph.json "$RUNNER_TEMP/second.json"
+          rm -rf graphify-out
+      - name: Check the graph
+        run: python3 scripts/knowledge_code.py check --graph "$RUNNER_TEMP/first.json" --again "$RUNNER_TEMP/second.json" --out "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: code-graph
+          path: ${{ runner.temp }}/out/graph.json
+          retention-days: 3
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: knowledge-code-${{ github.ref == 'refs/heads/main' && 'main' || 'test' }}
+      cancel-in-progress: false
+    env:
+      TARGET: ${{ github.ref == 'refs/heads/main' && 'knowledge-code' || 'knowledge-code-test' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v7
+        with:
+          name: code-graph
+          path: ${{ runner.temp }}/graph
+      - name: Publish the graph (no Graphify here)
+        run: python3 scripts/knowledge_code.py publish --graph "$RUNNER_TEMP/graph/graph.json" --branch "$TARGET"

@@ -7,3 +7,7 @@ def live_a():
 
 def live_b():
     return live_a()
+
+
+def live_c():
+    return 3

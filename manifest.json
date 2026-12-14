@@ -1,0 +1,9 @@
+{
+ "files": 77,
+ "graphify": "0.9.129",
+ "links": 5119,
+ "nodes": 2879,
+ "options": "update . --force --no-cluster",
+ "schema": 1,
+ "source_commit": "f2cc65dd8df06bd6a6e5ca5166f4665506c9a020"
+}

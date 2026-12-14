@@ -28546,6 +28546,16 @@
    "_origin": "ast",
    "confidence": "EXTRACTED",
    "relation": "contains",
+   "source": "scripts_live_test_marker",
+   "source_file": "scripts/live_test_marker.py",
+   "source_location": "L4",
+   "target": "scripts_live_test_marker_live_a",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
    "source": "src_audio_qc",
    "source_file": "src/audio_qc.py",
    "source_location": "L105",
@@ -56807,6 +56817,15 @@
    "label": "tracked()",
    "source_file": "scripts/knowledge_code.py",
    "source_location": "L93"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "scripts_live_test_marker_live_a",
+   "label": "live_a()",
+   "source_file": "scripts/live_test_marker.py",
+   "source_location": "L4"
   },
   {
    "_callable": true,

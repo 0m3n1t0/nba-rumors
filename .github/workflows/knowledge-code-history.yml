@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install Graphify 0.9.129 (hashes checked)
-        run: python -m pip install --require-hashes --only-binary=:all: --no-deps -r requirements-graphify.txt
+        run: "python -m pip install --require-hashes --only-binary=:all: --no-deps -r requirements-graphify.txt"
       - name: Build the graph of every code commit of main
         env:
           PYTHONHASHSEED: "0"

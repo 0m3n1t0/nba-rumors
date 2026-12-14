@@ -278,6 +278,16 @@ class Workflows(unittest.TestCase):
                          ["actions/checkout@v5", "actions/download-artifact@v7", "actions/setup-python@v6",
                           "actions/upload-artifact@v6"])
 
+    def test_every_plain_value_is_valid_yaml(self):
+        """A plain YAML value may not hold ": " (2026-12-14: an unquoted "--only-binary=:all: ..."
+        made GitHub refuse the whole workflow file); such a value must be quoted."""
+        for text in (WF, WEEKLY):
+            for line in text.split("\n"):
+                m = re.match(r"^\s*(?:- )?[A-Za-z_-]+: (.*)$", line)
+                if m and not line.lstrip().startswith("#") and m.group(1)[:1] not in ('"', "'", "|", ">"):
+                    self.assertNotIn(": ", m.group(1), line)
+                    self.assertFalse(m.group(1).endswith(":"), line)
+
     def test_weekly(self):
         self.assertIn('  schedule:\n    - cron: "17 0 * * 1"\n', WEEKLY)
         self.assertIn("    uses: ./.github/workflows/knowledge-code.yml\n", WEEKLY)

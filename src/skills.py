@@ -67,6 +67,11 @@ def log_claude_usage(stdout: str, where: str) -> None:
                "out": u.get("output_tokens") or 0, "seconds": round((env.get("duration_ms") or 0) / 1000)}
         # D85 (his yes 2026-11-19): which exact model the alias ("sonnet", "haiku") ran, so it can be
         # pinned; printed once per model per process (the eval keeps no usage file)
+        # D124 P0 (decision 19, his answers 2026-12-15): the three parts that "in" sums, kept apart;
+        # every earlier field keeps its meaning. The same lines in editor, script, media and skills.
+        row.update({"input_tokens": u.get("input_tokens") or 0,
+                    "cache_read_tokens": u.get("cache_read_input_tokens") or 0,
+                    "cache_write_tokens": u.get("cache_creation_input_tokens") or 0})
         row["models"] = sorted(env.get("modelUsage") or {})
         for m in row["models"]:
             if m not in SEEN_MODELS:

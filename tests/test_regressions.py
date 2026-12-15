@@ -222,7 +222,9 @@ the "Safety tests" step before anything is installed or made.
      cache_write_tokens, every earlier field as before ("in" = their sum); src/pairwise.py, the
      offline blind comparison (both orders, a flip = a tie, ties out of the share, Wilson 95%),
      used only by calib.py, never calls a model by itself; a pair's optional Story Card
-     ("context") is printed once, after the items, shared by both orders (his answer 2026-12-15).
+     ("context") is printed once, after the items, shared by both orders (his answer 2026-12-15);
+     a person may answer "unsure" on evidence and promise only: no win, no loss, no flip, counted
+     apart per dimension; old answer sheets read as before (his answer 2026-12-15).
  158. D116 (class R1, 2026-12-09: in the new Claude Code cloud environment the CLI is signed in,
      so test_gate_and_repair followed a real model's verdict and failed there only; his answers):
      no test calls a real model; tests/clean_env.py replaces only `subprocess.run(["claude", "-p",
@@ -9139,13 +9141,86 @@ class V2MeasurementInstruments(unittest.TestCase):
         text, _ = pairwise.form(self.PAIRS)
         self.assertNotIn("Story card", text)
         self.assertEqual(text, "\n".join(["# Blind comparison", "",
-                         "For each item answer A, B or tie on every dimension, in the answer sheet.", "",
+                         "For each item answer A, B or tie on every dimension, in the answer sheet. On evidence "
+                         "and promise only, answer unsure when what you have is not enough to judge (never a guess).", "",
                          "## p1#xy", "", "**A:** old one", "", "**B:** new one", "",
                          "## p2#xy", "", "**A:** new two", "", "**B:** old two", "",
                          "## p1#yx", "", "**A:** new one", "", "**B:** old one", "",
                          "## p2#yx", "", "**A:** old two", "", "**B:** new two", ""]))
         blank = [dict(self.PAIRS[0], context="  "), self.PAIRS[1]]
         self.assertEqual(pairwise.form(blank)[0], text)
+
+    def test_unsure_only_on_evidence_and_promise(self):
+        # his answer 2026-12-15: a fourth answer "unsure" on evidence and promise only
+        import pairwise
+        ok = dict(self.all_("A"), evidence="unsure", promise="unsure")
+        self.assertEqual(pairwise.read_sheet({"i": ok})["i"]["evidence"], "unsure")
+        for d in pairwise.CREATIVE:
+            self.assertIsNone(pairwise.read_sheet({"i": dict(self.all_("A"), **{d: "unsure"})})["i"], d)
+        self.assertIsNone(pairwise.parse_judge(json.dumps({d: {"answer": "unsure"} if d == "evidence" else
+                                                           {"answer": "A"} for d in pairwise.DIMENSIONS})))
+        self.assertIn("unsure", pairwise.form(self.PAIRS)[0])
+
+    def test_unsure_is_no_win_no_loss_no_flip(self):
+        import pairwise
+        v, w = self.all_("tie"), self.all_("tie")
+        v["evidence"], w["evidence"] = "unsure", "B"        # x first: unsure; y first: B = x
+        v["promise"], w["promise"] = "A", "B"               # promise: x both times
+        r = pairwise.pair_result(self.PAIRS[0], v, w)
+        self.assertEqual((r["winner"], r["by"], r["flips"], r["verdicts"]), ("x", "promise", 0, 6))
+        self.assertEqual(r["dims"]["evidence"], "unsure")
+        v["promise"] = w["promise"] = "unsure"
+        r = pairwise.pair_result(self.PAIRS[0], v, w)
+        self.assertEqual((r["winner"], r["by"], r["flips"], r["verdicts"]), ("tie", "level", 0, 5))
+        # creative wins are untouched by an unsure tie-breaker
+        v, w = self.all_("B"), self.all_("A")
+        v["evidence"] = "unsure"
+        r = pairwise.pair_result(self.PAIRS[0], v, w)
+        self.assertEqual((r["winner"], r["by"], r["flips"]), ("y", "creative", 0))
+
+    def test_unsure_counted_apart_and_share_unchanged(self):
+        import pairwise
+        pairs = [{"id": f"p{i}", "x": {"side": "v1", "text": "a"}, "y": {"side": "v2", "text": "b"}}
+                 for i in range(12)]
+
+        def verdicts(evidence):
+            out = {}
+            for i in range(12):
+                one, two = ((self.all_("B"), self.all_("A")) if i < 6 else (self.all_("A"), self.all_("B"))
+                            if i < 10 else (self.all_("tie"), self.all_("tie")))
+                one, two = dict(one), dict(two)
+                if i in (0, 7):
+                    one["evidence"] = evidence
+                    two["promise"] = evidence
+                out[f"p{i}#xy"], out[f"p{i}#yx"] = one, two
+            return out
+        sure = pairwise.score(pairs, verdicts("tie"), "v2")
+        unsure = pairwise.score(pairs, verdicts("unsure"), "v2")
+        for k in ("wins", "losses", "ties", "unreadable", "n", "win_share", "interval95", "meets_60"):
+            self.assertEqual(sure[k], unsure[k], k)
+        self.assertEqual((unsure["wins"], unsure["n"], unsure["interval95"]), (6, 10, (0.3127, 0.8318)))
+        self.assertEqual(unsure["unsure"], {"evidence": 2, "promise": 2})
+        self.assertEqual(sure["unsure"], {"evidence": 0, "promise": 0})
+        self.assertEqual((sure["verdicts"], unsure["verdicts"]), (84, 80))
+        self.assertEqual(unsure["flips"], 0)
+
+    def test_old_sheets_read_as_before(self):
+        # a sheet filled before "unsure" existed: same verdicts, same result, zero unsure
+        import pairwise
+        old_sheet = {"p1#xy": self.all_("B"), "p1#yx": self.all_("A"),
+                     "p2#xy": dict(self.all_("tie"), evidence="A"), "p2#yx": dict(self.all_("tie"), evidence="B"),
+                     "p9#xy": dict(self.all_("A"), promise=None)}
+        got = pairwise.read_sheet(old_sheet)
+        self.assertEqual(got["p1#xy"], self.all_("B"))
+        self.assertIsNone(got["p9#xy"])
+        r = pairwise.score(self.PAIRS, got, "v2")
+        self.assertEqual({k: r[k] for k in ("wins", "losses", "ties", "unreadable", "flips", "verdicts", "n",
+                                            "win_share", "interval95", "meets_60", "flip_rate", "flip_ok")},
+                         {"wins": 2, "losses": 0, "ties": 0, "unreadable": 0, "flips": 0, "verdicts": 14, "n": 2,
+                          "win_share": 1.0, "interval95": (0.3424, 1.0), "meets_60": True, "flip_rate": 0.0,
+                          "flip_ok": True})
+        self.assertEqual(r["unsure"], {"evidence": 0, "promise": 0})
+        self.assertEqual(list(pairwise.form(self.PAIRS)[1]["p1#xy"]), list(pairwise.DIMENSIONS))
 
     def test_agreement(self):
         import pairwise

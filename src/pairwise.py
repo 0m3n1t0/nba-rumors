@@ -28,6 +28,16 @@ CREATIVE = ("curiosity", "emotion", "specificity", "originality", "identity")
 TIE_BREAK = ("evidence", "promise")
 DIMENSIONS = CREATIVE + TIE_BREAK
 ANSWERS = ("A", "B", "tie")
+# D124 P0 (his answer 2026-12-15): on evidence and promise only, a person may answer "unsure" when
+# the Story Card is not enough to judge (never a guess). It is no win, no loss and no flip, and it
+# is left out of the flip rate's count of verdicts; the five creative dimensions, the win share,
+# the Wilson interval and the 60% criterion are computed as before.
+UNSURE = "unsure"
+UNSURE_DIMS = TIE_BREAK
+
+
+def answers_for(dim: str) -> tuple[str, ...]:
+    return ANSWERS + (UNSURE,) if dim in UNSURE_DIMS else ANSWERS
 WIN_SHARE = 0.60      # decision 10 (his clarification: an initial criterion)
 FLIP_MAX = 0.15       # decision 10
 Z95 = 1.959964        # Wilson 95% (his answer 6a)
@@ -105,9 +115,9 @@ def judge(shown_list: list[dict], ask) -> dict:
 
 
 def _to_side(answer: str, order: str) -> str:
-    """A/B/tie of one presentation -> x/y/tie of the pair."""
-    if answer == "tie":
-        return "tie"
+    """A/B/tie of one presentation -> x/y/tie of the pair (unsure stays unsure)."""
+    if answer in ("tie", UNSURE):
+        return answer
     return {"xy": {"A": "x", "B": "y"}, "yx": {"A": "y", "B": "x"}}[order][answer]
 
 
@@ -118,9 +128,13 @@ def pair_result(pair: dict, v_xy: dict | None, v_yx: dict | None) -> dict:
         return {"winner": "y" if fails["x"] else "x", "by": "gate", "dims": {}, "flips": 0, "verdicts": 0}
     if v_xy is None or v_yx is None:
         return {"winner": None, "by": "unreadable", "dims": {}, "flips": 0, "verdicts": 0}
-    dims, flips = {}, 0
+    dims, flips, judged = {}, 0, 0
     for d in DIMENSIONS:
         one, two = _to_side(v_xy[d], "xy"), _to_side(v_yx[d], "yx")
+        if UNSURE in (one, two):      # either order unsure: no side, no flip, not a judged verdict
+            dims[d] = UNSURE
+            continue
+        judged += 1
         if one != two:
             flips += 1
             dims[d] = "tie"
@@ -129,11 +143,11 @@ def pair_result(pair: dict, v_xy: dict | None, v_yx: dict | None) -> dict:
     wins = {s: sum(dims[d] == s for d in CREATIVE) for s in ("x", "y")}
     if wins["x"] != wins["y"]:
         return {"winner": max(wins, key=wins.get), "by": "creative", "dims": dims, "flips": flips,
-                "verdicts": len(DIMENSIONS)}
+                "verdicts": judged}
     for d in TIE_BREAK:
         if dims[d] in ("x", "y"):
-            return {"winner": dims[d], "by": d, "dims": dims, "flips": flips, "verdicts": len(DIMENSIONS)}
-    return {"winner": "tie", "by": "level", "dims": dims, "flips": flips, "verdicts": len(DIMENSIONS)}
+            return {"winner": dims[d], "by": d, "dims": dims, "flips": flips, "verdicts": judged}
+    return {"winner": "tie", "by": "level", "dims": dims, "flips": flips, "verdicts": judged}
 
 
 def wilson(wins: int, n: int, z: float = Z95) -> tuple[float, float] | None:
@@ -149,8 +163,13 @@ def wilson(wins: int, n: int, z: float = Z95) -> tuple[float, float] | None:
 def score(pairs: list[dict], verdicts: dict, side: str) -> dict:
     """Wins, ties and losses of `side` (e.g. "v2"), its win share without ties (his answer 6b), the
     Wilson 95% interval (6a), the sample size, and the position-flip rate."""
-    res = {"wins": 0, "losses": 0, "ties": 0, "unreadable": 0, "flips": 0, "verdicts": 0, "pairs": {}}
+    res = {"wins": 0, "losses": 0, "ties": 0, "unreadable": 0, "flips": 0, "verdicts": 0, "pairs": {},
+           "unsure": {d: 0 for d in UNSURE_DIMS}}     # "unsure" answers per dimension (his answer)
     for p in pairs:
+        for order in ("xy", "yx"):
+            v = verdicts.get(f"{p['id']}#{order}") or {}
+            for d in UNSURE_DIMS:
+                res["unsure"][d] += v.get(d) == UNSURE
         r = pair_result(p, verdicts.get(f"{p['id']}#xy"), verdicts.get(f"{p['id']}#yx"))
         res["pairs"][p["id"]] = r
         res["flips"] += r["flips"]
@@ -191,7 +210,8 @@ def agreement(one: dict, two: dict) -> dict:
 
 def form(pairs: list[dict]) -> tuple[str, dict]:
     """The blind form for a person: a Markdown page with every presentation, and an empty answer
-    sheet {presentation id: {dimension: null}} to fill with "A", "B" or "tie". The sides are not in
+    sheet {presentation id: {dimension: null}} to fill with "A", "B" or "tie" ("unsure" too on
+    evidence and promise). The sides are not in
     it; the caller keeps the pairs file (the key) apart, in the private repository."""
     shown = presentations(pairs)
     # D124 P0 (his answer 2026-12-15, Story Card): a pair's optional "context" is the same for both
@@ -199,7 +219,8 @@ def form(pairs: list[dict]) -> tuple[str, dict]:
     # a pair without context gives the form exactly as before
     cards = {p["id"]: str(p["context"]).strip() for p in pairs if str(p.get("context") or "").strip()}
     lines = ["# Blind comparison", "",
-             "For each item answer A, B or tie on every dimension, in the answer sheet.", ""]
+             "For each item answer A, B or tie on every dimension, in the answer sheet. On evidence and "
+             "promise only, answer unsure when what you have is not enough to judge (never a guess).", ""]
     for s in shown:
         lines += [f"## {s['id']}", ""]
         if s["pair"] in cards:
@@ -214,10 +235,12 @@ def form(pairs: list[dict]) -> tuple[str, dict]:
 
 
 def read_sheet(sheet: dict) -> dict:
-    """A filled answer sheet -> verdicts; an item with any empty or wrong answer stays None."""
+    """A filled answer sheet -> verdicts; an item with any empty or wrong answer stays None
+    ("unsure" is right only on evidence and promise). A sheet filled before "unsure" existed is
+    read exactly as before."""
     out = {}
     for pid, row in sheet.items():
-        ok = isinstance(row, dict) and all(row.get(d) in ANSWERS for d in DIMENSIONS)
+        ok = isinstance(row, dict) and all(row.get(d) in answers_for(d) for d in DIMENSIONS)
         out[pid] = {d: row[d] for d in DIMENSIONS} if ok else None
     return out
 

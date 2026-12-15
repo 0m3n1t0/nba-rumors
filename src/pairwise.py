@@ -194,10 +194,21 @@ def form(pairs: list[dict]) -> tuple[str, dict]:
     sheet {presentation id: {dimension: null}} to fill with "A", "B" or "tie". The sides are not in
     it; the caller keeps the pairs file (the key) apart, in the private repository."""
     shown = presentations(pairs)
+    # D124 P0 (his answer 2026-12-15, Story Card): a pair's optional "context" is the same for both
+    # versions, so it is printed ONCE, after the items, and both orders of the pair point to it;
+    # a pair without context gives the form exactly as before
+    cards = {p["id"]: str(p["context"]).strip() for p in pairs if str(p.get("context") or "").strip()}
     lines = ["# Blind comparison", "",
              "For each item answer A, B or tie on every dimension, in the answer sheet.", ""]
     for s in shown:
-        lines += [f"## {s['id']}", "", "**A:** " + s["a"], "", "**B:** " + s["b"], ""]
+        lines += [f"## {s['id']}", ""]
+        if s["pair"] in cards:
+            lines += [f"Story card: {s['pair']} (below)", ""]
+        lines += ["**A:** " + s["a"], "", "**B:** " + s["b"], ""]
+    if cards:
+        lines += ["# Story cards", ""]
+        for pid in [p["id"] for p in pairs if p["id"] in cards]:
+            lines += [f"## Story card {pid}", "", cards[pid], ""]
     sheet = {s["id"]: {d: None for d in DIMENSIONS} for s in shown}
     return "\n".join(lines), sheet
 

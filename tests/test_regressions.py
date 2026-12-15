@@ -221,7 +221,8 @@ the "Safety tests" step before anything is installed or made.
      log_claude_usage copies (editor, script, media, skills) add input_tokens, cache_read_tokens,
      cache_write_tokens, every earlier field as before ("in" = their sum); src/pairwise.py, the
      offline blind comparison (both orders, a flip = a tie, ties out of the share, Wilson 95%),
-     used only by calib.py, never calls a model by itself.
+     used only by calib.py, never calls a model by itself; a pair's optional Story Card
+     ("context") is printed once, after the items, shared by both orders (his answer 2026-12-15).
  158. D116 (class R1, 2026-12-09: in the new Claude Code cloud environment the CLI is signed in,
      so test_gate_and_repair followed a real model's verdict and failed there only; his answers):
      no test calls a real model; tests/clean_env.py replaces only `subprocess.run(["claude", "-p",
@@ -9111,6 +9112,40 @@ class V2MeasurementInstruments(unittest.TestCase):
         import inspect
         self.assertNotIn("subprocess", inspect.getsource(pairwise))
         self.assertNotIn("ask_claude", inspect.getsource(pairwise))
+
+    def test_story_card_once_per_pair_and_blind(self):
+        # his answer 2026-12-15: one Story Card per pair, shared by both orders, naming no side
+        import pairwise
+        pairs = [dict(self.PAIRS[0], context="CARD-ONE headline\nspoken text"),
+                 dict(self.PAIRS[1], context="CARD-TWO headline")]
+        text, sheet = pairwise.form(pairs)
+        self.assertEqual(text.count("CARD-ONE headline\nspoken text"), 1)
+        self.assertEqual(text.count("CARD-TWO headline"), 1)
+        self.assertEqual(text.count("Story card: p1 (below)"), 2)       # both orders point to it
+        self.assertEqual(text.count("Story card: p2 (below)"), 2)
+        cards = text.split("# Story cards", 1)[1]
+        self.assertLess(cards.index("## Story card p1"), cards.index("## Story card p2"))
+        for word in ("v1", "v2", "old one", "new one", "old two", "new two"):
+            self.assertNotIn(word, cards)                                  # no side, no version text
+        self.assertTrue(text.index("## p2#yx") < text.index("# Story cards"))  # after every item
+        self.assertEqual(len(sheet), 4)
+        self.assertEqual(set(next(iter(sheet.values()))), set(pairwise.DIMENSIONS))
+        # the card is the pair's, never the side's: swapping x and y gives the same card text
+        swapped = [dict(p, x=p["y"], y=p["x"]) for p in pairs]
+        self.assertEqual(pairwise.form(swapped)[0].split("# Story cards", 1)[1], cards)
+
+    def test_no_context_gives_the_form_as_before(self):
+        import pairwise
+        text, _ = pairwise.form(self.PAIRS)
+        self.assertNotIn("Story card", text)
+        self.assertEqual(text, "\n".join(["# Blind comparison", "",
+                         "For each item answer A, B or tie on every dimension, in the answer sheet.", "",
+                         "## p1#xy", "", "**A:** old one", "", "**B:** new one", "",
+                         "## p2#xy", "", "**A:** new two", "", "**B:** old two", "",
+                         "## p1#yx", "", "**A:** new one", "", "**B:** old one", "",
+                         "## p2#yx", "", "**A:** old two", "", "**B:** new two", ""]))
+        blank = [dict(self.PAIRS[0], context="  "), self.PAIRS[1]]
+        self.assertEqual(pairwise.form(blank)[0], text)
 
     def test_agreement(self):
         import pairwise

@@ -141,9 +141,15 @@ def overlap(a: str, b: str) -> float:
     return len(x & y) / len(x | y) if x and y else 0.0
 
 
-def copies(texts: dict[str, str], cut: float) -> list[tuple[str, str, float]]:
-    """Pairs of sources whose texts are the same article: SYNDICATED, decided by code (design 2.7).
-    `cut` has NO default on purpose: the 0.5 of the P0 draft is not decided by the owner yet."""
+# His answer 2026-12-22 (1): only a STARTING technical threshold, given by the caller when another is
+# wanted; not a confirmed final rule (no kept Short holds a real copy to confirm it on).
+COPY_CUT = 0.5
+CONTEXT = ("SAME", "DIFFERENT", "DOUBTFUL")
+
+
+def copies(texts: dict[str, str], cut: float = COPY_CUT) -> list[tuple[str, str, float]]:
+    """Pairs of sources whose texts overlap by `cut` or more: CANDIDATES for "the same article"
+    (design 2.7), never a merge by themselves. settle() needs the context check's answer."""
     if not 0 < cut <= 1:
         raise ValueError("cut must be above 0 and at most 1")
     sids, sh = sorted(texts), {s: shingles(t) for s, t in texts.items()}
@@ -155,6 +161,20 @@ def copies(texts: dict[str, str], cut: float) -> list[tuple[str, str, float]]:
                 if j >= cut:
                     out.append((a, b, round(j, 4)))
     return out
+
+
+def settle(pairs: list[tuple[str, str, float]], context: dict | None = None) -> list[tuple[str, str, str]]:
+    """(a, b, verdict) per candidate pair. context = {(a, b): SAME / DIFFERENT / DOUBTFUL}, what the
+    context check found. Only SAME merges the two articles; DIFFERENT leaves both whole; DOUBTFUL, or
+    no answer yet, merges nothing either (his answer 1), but until it is settled the two are not two
+    independent confirmations (his answer 3)."""
+    said = {}
+    for (a, b), v in (context or {}).items():
+        if v not in CONTEXT:
+            raise ValueError(f"unknown context verdict {v!r}")
+        key = tuple(sorted((a, b)))
+        said[key] = v if said.get(key, v) == v else "DOUBTFUL"      # two different answers = no answer
+    return [(a, b, said.get(tuple(sorted((a, b))), "DOUBTFUL")) for a, b, _ in pairs]
 
 
 def _name(x) -> str:
@@ -173,11 +193,11 @@ def _same_root(a: tuple, b: tuple) -> bool:
     return not (ra and rb)
 
 
-def roots(d: dict, copied: list[tuple[str, str, float]] = ()) -> tuple[dict[str, set], list]:
+def roots(d: dict, copied: list[tuple[str, str, str]] = ()) -> tuple[dict[str, set], list]:
     """(sid -> the original reports (outlet, reporter) it stands on, pairs of reports that are one
     text). ORIGINAL: itself. DERIVED, SYNDICATED: what it relies on, a chain followed to its end; a
-    circle gives nothing. UNKNOWN: none, so it can never add corroboration. Copies found by code
-    link the reports of both twins, whatever origin was written on them."""
+    circle gives nothing. UNKNOWN: none, so it can never add corroboration. A pair of
+    settle() that is not DIFFERENT links the reports of both, whatever origin was written on them."""
     src = {s["sid"]: s for s in d["sources"]}
 
     def walk(sid: str, seen: frozenset) -> set:
@@ -195,7 +215,7 @@ def roots(d: dict, copied: list[tuple[str, str, float]] = ()) -> tuple[dict[str,
         return got
 
     rm = {sid: walk(sid, frozenset()) for sid in src}
-    links = [(x, y) for a, b, _ in copied for x in sorted(rm.get(a, ())) for y in sorted(rm.get(b, ())) if x != y]
+    links = [(x, y) for a, b, v in copied if v != "DIFFERENT" for x in sorted(rm.get(a, ())) for y in sorted(rm.get(b, ())) if x != y]
     return rm, links
 
 
@@ -233,14 +253,28 @@ def level(d: dict, eid: str, prov: tuple[dict[str, set], list]) -> str:
     return "CORROBORATED" if n >= 2 else "SINGLE" if sids else "NONE"
 
 
+def _merged(sids: list, same: list) -> int:
+    """The number of articles once the pairs settled as the same article count once."""
+    group = {s: {s} for s in sids}
+    for a, b in same:
+        both = group[a] | group[b]
+        for s in both:
+            group[s] = both
+    return len({min(g) for g in group.values()})
+
+
 def corroboration_table(d: dict, copied=()) -> list[dict]:
-    """Design 3.2: per claim how many articles, how many independent groups, the level."""
+    """Design 3.2: per claim how many articles (a pair settled as SAME is one article), how many
+    independent groups, the pairs still in doubt, the level."""
     prov = roots(d, copied)
     out = []
     for e in d["evidence"]:
         sids = sorted({q["sid"] for q in e["quotes"]})
         rs = {r for s in sids for r in prov[0].get(s, ())}
-        out.append({"eid": e["eid"], "type": e["type"], "articles": len(sids), "groups": independent(rs, prov[1]),
+        same = [(a, b) for a, b, v in copied if v == "SAME" and a in sids and b in sids]
+        doubt = [(a, b) for a, b, v in copied if v == "DOUBTFUL" and a in sids and b in sids]
+        out.append({"eid": e["eid"], "type": e["type"], "articles": _merged(sids, same), "in_doubt": doubt,
+                    "groups": independent(rs, prov[1]),
                     "originals": sorted(rs), "level": level(d, e["eid"], prov)})
     return out
 
@@ -266,7 +300,7 @@ def _circular(ev: dict) -> list[str]:
     return bad
 
 
-def check(d, texts: dict[str, str], copied: list[tuple[str, str, float]] = ()) -> list[tuple[str, str, str]]:
+def check(d, texts: dict[str, str], context: dict | None = None, cut: float = COPY_CUT) -> list[tuple[str, str, str]]:
     """Every mechanical problem as (code, where, detail); [] = the dossier is sound mechanically.
     It never says whether a sentence MEANS what the claim says: that is the auditor's (3.1)."""
     out = schema_problems(d)
@@ -305,8 +339,8 @@ def check(d, texts: dict[str, str], copied: list[tuple[str, str, float]] = ()) -
                 out.append(("provenance", w, f"relies on an unknown source {r['sid']}"))
             if not in_text(r["sentence"], texts.get(s["sid"], "")):
                 out.append(("provenance", w, "its sentence is not in this source"))
-    # evidence
-    prov = roots(d, copied)
+    # evidence (the candidate copies are always looked for here, never left to the caller to remember)
+    prov = roots(d, settle(copies({k: t for k, t in texts.items() if k in sids}, cut), context))
     for e in d["evidence"]:
         w, t = f"evidence {e['eid']}", e["type"]
         if not e["claim"].strip():

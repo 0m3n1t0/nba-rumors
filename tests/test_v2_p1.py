@@ -210,7 +210,7 @@ class Provenance(unittest.TestCase):
 
     def test_a_copied_text_is_one_report_whatever_was_written_on_it(self):
         s = [src("a", "ESPN", reporter="A B"), src("b", "Yahoo Sports", reporter="C D")]
-        twins = [("a", "b", 0.97)]
+        twins = [("a", "b", "SAME")]
         self.assertEqual(self.lv(s, ["a", "b"]), "CORROBORATED")
         self.assertEqual(self.lv(s, ["a", "b"], twins), "SINGLE")
         # a third article standing on the copy is still the same report
@@ -230,15 +230,43 @@ class Provenance(unittest.TestCase):
         d["conflicts"][0]["open"] = False
         self.assertEqual(D.level(d, "e1", D.roots(d)), "OFFICIAL")
 
-    def test_copies_by_code_need_a_given_cut(self):
+    def test_similarity_alone_never_merges(self):
+        """His answer 2026-12-22 (1) with (3): the percentage only names a candidate; only SAME merges;
+        doubt merges nothing and confirms nothing."""
+        pair = [("a", "b", 0.97)]
+        self.assertEqual(D.settle(pair), [("a", "b", "DOUBTFUL")])
+        self.assertEqual(D.settle(pair, {("b", "a"): "SAME"}), [("a", "b", "SAME")])
+        self.assertEqual(D.settle(pair, {("a", "b"): "SAME", ("b", "a"): "DIFFERENT"}), [("a", "b", "DOUBTFUL")])
+        with self.assertRaises(ValueError):
+            D.settle(pair, {("a", "b"): "PROBABLY"})
+        d = good()
+        d["sources"] = [src("a", "ESPN", reporter="A B"), src("b", "CBS Sports", reporter="C D")]
+        d["evidence"] = [ev("e", "c", "REPORTED", [("a", "x"), ("b", "x")])]
+        got = {}
+        for v in D.CONTEXT:
+            row = D.corroboration_table(d, D.settle(pair, {("a", "b"): v}))[0]
+            got[v] = (row["articles"], row["in_doubt"], row["level"])
+        self.assertEqual(got, {"SAME": (1, [], "SINGLE"), "DIFFERENT": (2, [], "CORROBORATED"),
+                               "DOUBTFUL": (2, [("a", "b")], "SINGLE")})
+
+    def test_the_cut_is_a_starting_value_the_caller_may_change(self):
         t = {"a": " ".join(f"word{i}" for i in range(60)), "b": " ".join(f"word{i}" for i in range(60)) + " end",
-             "c": " ".join(f"other{i}" for i in range(60))}
-        self.assertEqual([(x, y) for x, y, _ in D.copies(t, 0.5)], [("a", "b")])
+             "c": " ".join(f"other{i}" for i in range(60)), "d": " ".join(f"word{i}" for i in range(36))}
+        self.assertEqual(D.COPY_CUT, 0.5)
+        self.assertEqual([(x, y) for x, y, _ in D.copies(t)], [("a", "b"), ("a", "d"), ("b", "d")])
+        self.assertEqual([(x, y) for x, y, _ in D.copies(t, 0.6)], [("a", "b")])
         self.assertEqual(D.copies(t, 1), [])
-        with self.assertRaises(TypeError):
-            D.copies(t)
         with self.assertRaises(ValueError):
             D.copies(t, 0)
+
+    def test_check_looks_for_copies_itself(self):
+        d, t = good(), dict(TEXTS)
+        t["s3"] = "Fresh. " + TEXTS["s2"]
+        d["sources"][2].update(origin="ORIGINAL", relies_on=[], reporter="Joe Ray", text_sha256=D.text_hash(t["s3"]))
+        d["evidence"][1]["type"] = "FACT"
+        self.assertEqual({c for c, _, _ in D.check(d, t)}, {"level"})
+        self.assertEqual(D.check(d, t, {("s2", "s3"): "DIFFERENT"}), [])
+        self.assertEqual(D.check(d, t, cut=1), [])
 
     def test_table(self):
         rows = {r["eid"]: r for r in D.corroboration_table(good())}
@@ -269,20 +297,40 @@ class Executor(unittest.TestCase):
         h = {"news_search": search, "article_read": lambda p: [{"text": "body"}], **more}
         return I.Investigation(h)
 
-    def test_only_typed_plain_requests(self):
-        ok = [req("news_search", query="Jaylen Brown Joe Mazzulla", days=30), req("quote_search", phrase="that's not cool man", days=7),
-              req("stats", team="76ers"), req("wiki", query="Shaquille O'Neal"), req("news_search", query="Luka Dončić $42.4 million", days=1)]
+    def test_only_typed_requests(self):
+        ok = [req("news_search", query="Jaylen Brown Joe Mazzulla", days=30), req("stats", team="76ers"),
+              req("quote_search", phrase="\u201cWhy me?\u201d he said: that's not cool, man!", days=7),
+              req("wiki", query="Shaquille O'Neal"), req("news_search", query="Luka Dončić $42.4 million", days=1)]
         for r in ok:
             self.assertIsNone(I.request_problem(r), r)
         bad = [req("shell", cmd="ls"), req("news_search", query="x"), req("news_search", query="x", days=0),
-               req("news_search", query="x", days=True), req("news_search", query="x", days=99999), req("news_search", query="", days=3),
-               req("news_search", query="a" * 121, days=3), req("news_search", query="see https://evil.example", days=3),
+               req("news_search", query="x", days=True), req("news_search", query="x", days="7"), req("news_search", query="", days=3),
+               req("news_search", query="?!", days=3), req("news_search", query="see https://evil.example", days=3),
                req("news_search", query="evil.com", days=3), req("news_search", query="site:espn.com nba", days=3),
-               req("news_search", query='a" OR "b', days=3), req("wiki", query="a\nb"), req("wiki", query="a; rm -rf"),
                req("wiki", query="a", extra=1), req("wiki", query=5), {"type": "wiki", "params": {"query": "a"}}, "wiki", None,
                {**req("wiki", query="a"), "question": " "}, {**req("wiki", query="a"), "type": ["wiki"]}]
         for r in bad:
             self.assertIsNotNone(I.request_problem(r), r)
+
+    def test_neither_length_nor_age_shuts_a_request_out(self):
+        """His answer 2026-12-22 (4)."""
+        long = " ".join(["Shaquille O'Neal and Kobe Bryant feud after the 2004 Finals"] * 5)
+        self.assertGreater(len(long), 120)
+        for days in (3650, 12000, None):
+            self.assertIsNone(I.request_problem(req("news_search", query=long, days=days)))
+        x = self.inv()
+        x.start_round()
+        self.assertEqual(x.run([req("news_search", query=long, days=None)])[0]["result"], "ran")
+        self.assertEqual(self.calls, [{"query": long, "days": None}])
+
+    def test_a_request_is_cleaned_not_refused(self):
+        self.assertEqual(I.plain('a" OR "b'), "a OR b")
+        self.assertEqual(I.plain("nba -espn intitle:x\nend"), "nba espn intitle x end")
+        self.assertEqual(I.plain("Karl-Anthony O'Neal $42.4 50%"), "Karl-Anthony O'Neal $42.4 50%")
+        x = self.inv()
+        x.start_round()
+        x.run([req("news_search", query='he said: "why?"', days=3)])
+        self.assertEqual(self.calls[0]["query"], "he said why")
 
     def test_an_article_only_from_an_earlier_search(self):
         x = self.inv()
@@ -311,6 +359,19 @@ class Executor(unittest.TestCase):
         self.assertEqual((x.searches_left, x.articles_left), (4, 6))
         self.assertFalse(x.start_round(extra=True))
         self.assertFalse(x.start_round())
+
+    def test_what_the_budget_stopped_is_kept(self):
+        x = I.Investigation({"wiki": lambda p: [], "news_search": lambda p: []}, budget=(1, 0), extra_budget=(1, 0))
+        x.start_round()
+        a, b, c = req("wiki", query="a"), req("wiki", query="b"), req("wiki", query="c")
+        x.run([a, b, c, req("wiki", query="evil.com")])
+        self.assertEqual(x.stopped, [b, c])              # not the refused address: no budget kept it out
+        x.start_round()
+        x.run([b])
+        self.assertEqual(x.stopped, [b, c])
+        x.start_round(extra=True)
+        x.run([b])
+        self.assertEqual(x.stopped, [c])                 # it ran after all
 
     def test_article_budget(self):
         x = self.inv(news_search=lambda p: [{"title": "t", "link": f"https://n.example/{i}"} for i in range(20)])
@@ -344,21 +405,25 @@ class Executor(unittest.TestCase):
         got = I.google_news({"phrase": "not cool man", "days": 7}, parse)
         self.assertEqual([(x["title"], x["publisher"]) for x in got], [("Brown answers", "ESPN"), ("No outlet", "Unknown")])
         self.assertIn("%22not+cool+man%22+when:7d", seen[0])
+        I.google_news({"query": "shaq kobe", "days": None}, parse)
+        self.assertIn("q=shaq+kobe&", seen[1])
 
 
 class Completeness(unittest.TestCase):
-    def step(self, status="ANSWERED", eids=("e1",), must=(("a", ("e1",)),), conflicts=(), levels=True, audit=True, **kw):
-        c = {"central": {"status": status, "eids": list(eids)}, "must_have": [{"item": i, "eids": list(e)} for i, e in must],
-             "conflicts_on_angle": [{"open": o, "both_sides_confirmed": b} for o, b in conflicts],
+    def full(self, status="ANSWERED", eids=("e1",), must=(("a", ("e1",)),), conflicts=(), levels=True, audit=True, **kw):
+        c = {"central": {"status": status, "eids": list(eids), "unanswered": [] if status == "ANSWERED" else ["who began it"]},
+             "must_have": [{"item": i, "eids": list(e)} for i, e in must],
+             "conflicts_on_angle": [{"what": "w", "open": o, "both_sides_confirmed": b} for o, b in conflicts],
              "angle": {"levels_ok": levels, "audit_ok": audit}}
         base = {"gap_requests": 1, "story_extra": 1, "run_extra": 1, "claude_limit": False, "other_confirmed_angle": False}
-        return I.next_step(c, **{**base, **kw})["step"]
+        return I.next_step(c, **{**base, **kw})
+
+    def step(self, *a, **kw):
+        return self.full(*a, **kw)["step"]
 
     def test_table(self):
         self.assertEqual(self.step(), "NEXT")
         self.assertEqual(self.step("OPEN", story_extra=0, run_extra=0), "EXTRA_ROUND")
-        self.assertEqual(self.step("OPEN", story_extra=0, run_extra=2), "REJECT")
-        self.assertEqual(self.step("OPEN", story_extra=0, run_extra=0, claude_limit=True), "REJECT")
         self.assertEqual(self.step("OPEN"), "REJECT")
         self.assertEqual(self.step("OPEN", other_confirmed_angle=True), "SWITCH_ANGLE")
         self.assertEqual(self.step("OPEN", story_extra=0, run_extra=0, gap_requests=0), "REJECT")
@@ -372,9 +437,34 @@ class Completeness(unittest.TestCase):
 
     def test_an_answer_without_evidence_is_not_believed(self):
         self.assertEqual(self.step(eids=(), story_extra=0, run_extra=0), "EXTRA_ROUND")
+        self.assertEqual(self.step(eids=()), "REJECT")
+        self.assertEqual(self.step("PARTIAL", eids=()), "REJECT")
 
-    def test_a_rule_he_did_not_give_is_never_invented(self):
-        self.assertEqual(self.step("PARTIAL"), "OWNER_RULE_MISSING")
+    def test_partial_goes_on_only_on_what_is_confirmed(self):
+        """His answer 2026-12-22 (2): the story stands on the confirmed part, the rest is kept apart."""
+        r = self.full("PARTIAL", must=(("the 2024 text", ()),))
+        self.assertEqual((r["step"], r["research"]), ("NEXT_WITH_LIMITS", "INSUFFICIENT"))
+        self.assertEqual(r["unconfirmed"], [{"check": "A", "what": "who began it"}, {"check": "B", "what": "the 2024 text"}])
+        self.assertEqual(self.step("PARTIAL", levels=False), "REJECT")
+        self.assertEqual(self.step("PARTIAL", audit=False), "REJECT")
+        self.assertEqual(self.step("PARTIAL", conflicts=((True, False),)), "REJECT")
+        c = {"central": {"status": "PARTIAL", "eids": ["e1"], "unanswered": [" "]}, "must_have": [], "conflicts_on_angle": [],
+             "angle": {"levels_ok": True, "audit_ok": True}}
+        with self.assertRaises(ValueError):
+            I.completeness(c)
+
+    def test_a_used_budget_is_never_completeness(self):
+        """His answer 2026-12-22 (4): a limit reached with the research incomplete = DEFERRED."""
+        left = [req("wiki", query="b")]
+        for kw in ({"status": "PARTIAL"}, {"status": "OPEN", "other_confirmed_angle": True}, {"must": (("a", ()),)},
+                   {"levels": False}, {"conflicts": ((True, True),)}):
+            r = self.full(stopped=left, **kw)
+            self.assertEqual((r["step"], r["research"], r["not_run"]), ("DEFERRED", "INSUFFICIENT", left), kw)
+        self.assertEqual(self.step("OPEN", stopped=left, story_extra=0, run_extra=0, gap_requests=0), "EXTRA_ROUND")
+        self.assertEqual(self.step("OPEN", story_extra=0, run_extra=2), "DEFERRED")
+        self.assertEqual(self.step("OPEN", story_extra=0, run_extra=0, claude_limit=True), "DEFERRED")
+        r = self.full(stopped=left)                       # complete by its content, not by the budget
+        self.assertEqual((r["step"], r["research"]), ("NEXT", "COMPLETE"))
 
 
 class Auditor(unittest.TestCase):

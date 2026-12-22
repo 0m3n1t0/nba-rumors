@@ -4,8 +4,9 @@ Two of the four agreed parts live here: (1) the dossier's schema with its mechan
 (3) source provenance: copies found by code, independent groups, the corroboration level of a
 claim. Nothing here calls a model or the network, no stage of the production run imports it, and v1
 is unchanged. What a word MEANS (who relies on whom, is this a motive) is given to this module as
-data by the later AI step; this module only checks structure, that quoted sentences are really in
-the sources, and the fixed rules.
+data by the later AI step, and so is WHO a name is (identity.py: ids, never letters); this module only
+checks structure, that quoted sentences are really in the sources, what differs (quote_diff.py), and
+the fixed rules. Specification: docs/P1_IDENTITY_AND_QUOTES.md.
 
 A dossier is plain JSON. Texts are passed apart: {sid: full article text}; only their hash is kept
 in the dossier (decision 20: citations, not full articles).
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 
+import quote_diff
 from final_read import EVIDENCE_MATCH
 from script import _toks, quote_match
 
@@ -22,23 +24,28 @@ RELATIONS = ("DIRECT", "ATTRIBUTED", "CONTEXT")
 SOURCE_KINDS = ("article", "wiki", "stats", "archive", "official")
 ORIGINS = ("ORIGINAL", "DERIVED", "SYNDICATED", "UNKNOWN")
 LEVELS = ("OFFICIAL", "CORROBORATED", "SINGLE", "DISPUTED", "NONE")
+ENTITY_KINDS = ("PERSON", "OUTLET", "ORGANISATION")
 ROLES = ("player", "coach", "executive", "media", "family", "other")
 
 # part -> {field: type}; every field is required, None only where the type says so
 STR, LIST, DICT, BOOL = (str,), (list,), (dict,), (bool,)
 OPT = (str, type(None))
-PARTS = {"story": DICT, "sources": LIST, "evidence": LIST, "timeline": LIST, "background": LIST,
+PARTS = {"story": DICT, "entities": LIST, "sources": LIST, "evidence": LIST, "timeline": LIST, "background": LIST,
          "conflicts": LIST, "gaps": LIST, "analysis": DICT, "original_value": STR, "angles": LIST,
          "audience_value": STR, "promise_boundaries": DICT, "ethics": LIST, "signature": DICT}
 FIELDS = {
     "story": {"title": STR, "kind": STR, "people": LIST, "formats": LIST},
-    "people": {"name": STR, "role": STR},
+    "people": {"name": STR, "role": STR, "name_id": OPT},
+    # who is who (identity.py): the AI's decision; every "<field>_id" below names one of these, None = not
+    # settled. names = every form the dossier uses for it; maybe = the ids it may be the same as.
+    "entities": {"id": STR, "kind": STR, "names": LIST, "why": STR, "maybe": LIST},
     "sources": {"sid": STR, "url": STR, "publisher": STR, "tier": (int,), "date": OPT, "kind": STR,
-                "text_sha256": STR, "origin": STR, "reporter": OPT, "relies_on": LIST},
-    "relies_on": {"sid": OPT, "outlet": OPT, "reporter": OPT, "sentence": STR},
+                "text_sha256": STR, "origin": STR, "reporter": OPT, "relies_on": LIST,
+                "publisher_id": OPT, "reporter_id": OPT},
+    "relies_on": {"sid": OPT, "outlet": OPT, "reporter": OPT, "sentence": STR, "outlet_id": OPT, "reporter_id": OPT},
     "evidence": {"eid": STR, "claim": STR, "type": STR, "relation": OPT, "speaker": OPT, "reporter": OPT,
                  "motive_of": OPT, "official": BOOL, "quotes": LIST, "premises": LIST, "date": OPT,
-                 "qualifiers": LIST},
+                 "qualifiers": LIST, "speaker_id": OPT, "reporter_id": OPT, "motive_of_id": OPT},
     "quotes": {"sid": STR, "text": STR},
     "timeline": {"date": STR, "event": STR, "eids": LIST},
     "background": {"text": STR, "eids": LIST},
@@ -99,6 +106,11 @@ def schema_problems(d) -> list[tuple[str, str, str]]:
     if _fields("story", d["story"], "story", out) and _items("people", d["story"]["people"], "story.people", out):
         out += [("schema", f"story.people[{i}].role", f"unknown role {p['role']}")
                 for i, p in enumerate(d["story"]["people"]) if p["role"] not in ROLES]
+    if _items("entities", d["entities"], "entities", out):
+        out += [("schema", f"entities[{i}].kind", f"unknown value {e['kind']}")
+                for i, e in enumerate(d["entities"]) if e["kind"] not in ENTITY_KINDS]
+        out += [("schema", f"entities[{i}].{f}", "only texts") for i, e in enumerate(d["entities"])
+                for f in ("names", "maybe") if not all(isinstance(x, str) for x in e[f])]
     if _items("sources", d["sources"], "sources", out):
         for i, s in enumerate(d["sources"]):
             _items("relies_on", s["relies_on"], f"sources[{i}].relies_on", out)
@@ -177,55 +189,93 @@ def settle(pairs: list[tuple[str, str, float]], context: dict | None = None) -> 
     return [(a, b, said.get(tuple(sorted((a, b))), "DOUBTFUL")) for a, b, _ in pairs]
 
 
-def _name(x) -> str:
-    return " ".join(_toks(x or ""))
+# (field, its id field, the kinds of entity that may stand there), per record; mentions() walks them all
+NAMED = {
+    "people": (("name", "name_id", ("PERSON",)),),
+    "sources": (("publisher", "publisher_id", ("OUTLET", "ORGANISATION")), ("reporter", "reporter_id", ("PERSON",))),
+    "relies_on": (("outlet", "outlet_id", ("OUTLET", "ORGANISATION")), ("reporter", "reporter_id", ("PERSON",))),
+    "evidence": (("speaker", "speaker_id", ("PERSON", "ORGANISATION")), ("reporter", "reporter_id", ("PERSON",)),
+                 ("motive_of", "motive_of_id", ("PERSON", "ORGANISATION"))),
+}
+UNSETTLED = "?"         # a name is given, but nobody has settled whose it is
 
 
-def _same_root(a: tuple, b: tuple) -> bool:
-    """Two original reports count as different ONLY when it is certain: different outlets and not the
-    same reporter, or (an outlet unknown) two different known reporters. "Per Shams" and "per ESPN"
-    may be one report, so they are one. The safe side of "SINGLE never becomes CORROBORATED"."""
+def mentions(d: dict) -> list[tuple[str, dict, str, str, tuple]]:
+    """Every place that names somebody: (where, the record, name field, id field, allowed kinds)."""
+    rows = [(f"person {i}", p, "people") for i, p in enumerate(d["story"]["people"])]
+    for s in d["sources"]:
+        rows.append((f"source {s['sid']}", s, "sources"))
+        rows += [(f"source {s['sid']} relies_on {i}", r, "relies_on") for i, r in enumerate(s["relies_on"])]
+    rows += [(f"evidence {e['eid']}", e, "evidence") for e in d["evidence"]]
+    return [(f"{w} {f}", rec, f, idf, kinds) for w, rec, k in rows for f, idf, kinds in NAMED[k] if rec[f]]
+
+
+def _who(rec: dict, field: str, ents: dict[str, dict]) -> str:
+    """The id the AI gave; "" = nobody is named; UNSETTLED = named, but whose name it is stays open (no id, or one
+    that does not hold this name). Two names' letters never decide who is who (his answer 2026-12-22, question 2)."""
+    if not rec[field]:
+        return ""
+    e = ents.get(rec[field + "_id"])
+    return e["id"] if e and rec[field] in e["names"] else UNSETTLED
+
+
+def alike(d: dict) -> set[frozenset]:
+    """The pairs of ids that are not surely two: the AI says "maybe the same", or both carry one name."""
+    out = {frozenset((e["id"], m)) for e in d["entities"] for m in e["maybe"]}
+    ents = [(e["id"], e["kind"], {" ".join(n.split()).casefold() for n in e["names"]}) for e in d["entities"]]
+    return out | {frozenset((a, b)) for a, ka, na in ents for b, kb, nb in ents if a != b and ka == kb and na & nb}
+
+
+def _same_root(a: tuple, b: tuple, maybe: set = frozenset()) -> bool:
+    """Two original reports (outlet id, reporter id) count as different ONLY when it is certain: different
+    outlets and not the same reporter, or (an outlet unknown) two different known reporters. "Per Shams" and
+    "per ESPN" may be one report, so they are one. An unsettled identity is never certain. The safe side of
+    "SINGLE never becomes CORROBORATED"."""
+    def one(x, y):
+        return x == y or UNSETTLED in (x, y) or frozenset((x, y)) in maybe
+
     (oa, ra), (ob, rb) = a, b
-    if ra and rb and ra == rb:
+    if ra and rb and one(ra, rb):
         return True
     if oa and ob:
-        return oa == ob
+        return one(oa, ob)
     return not (ra and rb)
 
 
-def roots(d: dict, copied: list[tuple[str, str, str]] = ()) -> tuple[dict[str, set], list]:
-    """(sid -> the original reports (outlet, reporter) it stands on, pairs of reports that are one
-    text). ORIGINAL: itself. DERIVED, SYNDICATED: what it relies on, a chain followed to its end; a
-    circle gives nothing. UNKNOWN: none, so it can never add corroboration. A pair of
+def roots(d: dict, copied: list[tuple[str, str, str]] = ()) -> tuple[dict[str, set], list, set]:
+    """(sid -> the original reports (outlet id, reporter id) it stands on, pairs of reports that are one
+    text, the ids that may be one). ORIGINAL: itself. DERIVED, SYNDICATED: what it relies on, a chain followed
+    to its end; a circle gives nothing. UNKNOWN: none, so it can never add corroboration. A pair of
     settle() that is not DIFFERENT links the reports of both, whatever origin was written on them."""
-    src = {s["sid"]: s for s in d["sources"]}
+    src, ents = {s["sid"]: s for s in d["sources"]}, {e["id"]: e for e in d["entities"]}
 
     def walk(sid: str, seen: frozenset) -> set:
         s = src.get(sid)
         if s is None or sid in seen or s["origin"] == "UNKNOWN":
             return set()
         if s["origin"] == "ORIGINAL":
-            return {(_name(s["publisher"]), _name(s["reporter"]))}
+            return {(_who(s, "publisher", ents), _who(s, "reporter", ents))}
         got = set()
         for r in s["relies_on"]:
             if r["sid"] is not None:
                 got |= walk(r["sid"], seen | {sid})
             elif r["outlet"] or r["reporter"]:
-                got.add((_name(r["outlet"]), _name(r["reporter"])))
+                got.add((_who(r, "outlet", ents), _who(r, "reporter", ents)))
         return got
 
     rm = {sid: walk(sid, frozenset()) for sid in src}
     links = [(x, y) for a, b, v in copied if v != "DIFFERENT" for x in sorted(rm.get(a, ())) for y in sorted(rm.get(b, ())) if x != y]
-    return rm, links
+    return rm, links, alike(d)
 
 
-def independent(rs, links=()) -> int:
+def independent(rs, links=(), maybe=frozenset()) -> int:
     """The number of original reports that are SURELY different: the largest set in which every two
     differ for certain. A report named only by its reporter or only by its outlet, or joined to
     another by a copied text, never adds one."""
     def one(a, b):
-        return _same_root(a, b) or any((_same_root(a, x) and _same_root(b, y)) or (_same_root(a, y) and _same_root(b, x))
-                                       for x, y in links)
+        def same(x, y):
+            return _same_root(x, y, maybe)
+        return same(a, b) or any((same(a, x) and same(b, y)) or (same(a, y) and same(b, x)) for x, y in links)
 
     def most(left: list) -> int:
         if not left:
@@ -238,7 +288,7 @@ def independent(rs, links=()) -> int:
     return most(sorted(set(rs)))
 
 
-def level(d: dict, eid: str, prov: tuple[dict[str, set], list]) -> str:
+def level(d: dict, eid: str, prov: tuple[dict[str, set], list, set]) -> str:
     """Corroboration of one claim (decision 16). Copies never raise it."""
     ev = {e["eid"]: e for e in d["evidence"]}
     e = ev[eid]
@@ -249,7 +299,7 @@ def level(d: dict, eid: str, prov: tuple[dict[str, set], list]) -> str:
     if e["official"] and (any(kinds.get(s) in ("official", "stats") for s in sids)
                           or (e["relation"] == "DIRECT" and e["speaker"])):
         return "OFFICIAL"
-    n = independent((r for s in sids for r in prov[0].get(s, ())), prov[1])
+    n = independent((r for s in sids for r in prov[0].get(s, ())), prov[1], prov[2])
     return "CORROBORATED" if n >= 2 else "SINGLE" if sids else "NONE"
 
 
@@ -274,7 +324,7 @@ def corroboration_table(d: dict, copied=()) -> list[dict]:
         same = [(a, b) for a, b, v in copied if v == "SAME" and a in sids and b in sids]
         doubt = [(a, b) for a, b, v in copied if v == "DOUBTFUL" and a in sids and b in sids]
         out.append({"eid": e["eid"], "type": e["type"], "articles": _merged(sids, same), "in_doubt": doubt,
-                    "groups": independent(rs, prov[1]),
+                    "groups": independent(rs, prov[1], prov[2]),
                     "originals": sorted(rs), "level": level(d, e["eid"], prov)})
     return out
 
@@ -282,7 +332,21 @@ def corroboration_table(d: dict, copied=()) -> list[dict]:
 # ---------- (1) the mechanical checks ----------
 
 def in_text(sentence: str, text: str) -> bool:
+    """The sentence's PLACE is in the text (0.85 of its words, final_read's rule). Never a proof that the quote
+    is right: a dropped "not" still matches fully; quote_differences() shows what differs."""
     return len(_toks(sentence)) >= 2 and quote_match(sentence, _toks(text)) >= EVIDENCE_MATCH
+
+
+def quote_differences(d: dict, texts: dict[str, str]) -> list[dict]:
+    """Every difference between a quoted sentence and its source, each with an id of its own
+    ("<eid>.<quote>.<n>") for the auditor's answer (his answer 2026-12-22, question 3)."""
+    out = []
+    for e in d["evidence"]:
+        for i, q in enumerate(e["quotes"], 1):
+            if in_text(q["text"], texts.get(q["sid"], "")):
+                out += [{"id": f"{e['eid']}.{i}.{x['n']}", "eid": e["eid"], "sid": q["sid"], **x}
+                        for x in quote_diff.compare(q["text"], texts[q["sid"]])["differences"]]
+    return out
 
 
 def _circular(ev: dict) -> list[str]:
@@ -300,9 +364,11 @@ def _circular(ev: dict) -> list[str]:
     return bad
 
 
-def check(d, texts: dict[str, str], context: dict | None = None, cut: float = COPY_CUT) -> list[tuple[str, str, str]]:
+def check(d, texts: dict[str, str], context: dict | None = None, cut: float = COPY_CUT,
+          settled=frozenset()) -> list[tuple[str, str, str]]:
     """Every mechanical problem as (code, where, detail); [] = the dossier is sound mechanically.
-    It never says whether a sentence MEANS what the claim says: that is the auditor's (3.1)."""
+    It never says whether a sentence MEANS what the claim says: that is the auditor's (3.1). settled = the ids
+    of quote_differences() the auditor answered NONE; every other one stays an open problem here."""
     out = schema_problems(d)
     if out:
         return out
@@ -310,6 +376,19 @@ def check(d, texts: dict[str, str], context: dict | None = None, cut: float = CO
     for part, key in (("sources", "sid"), ("evidence", "eid"), ("gaps", "gid")):
         ids = [x[key] for x in d[part]]
         out += [("id", part, f"empty or repeated {key} {i!r}") for i in sorted(set(ids)) if not i.strip() or ids.count(i) > 1]
+    ents = {e["id"]: e for e in d["entities"]}
+    ids = [e["id"] for e in d["entities"]]
+    out += [("id", "entities", f"empty or repeated id {i!r}") for i in sorted(set(ids))
+            if not i.strip() or i == UNSETTLED or ids.count(i) > 1]
+    for e in d["entities"]:
+        if not e["names"] or not e["why"].strip():
+            out.append(("identity", f"entity {e['id']}", "no names, or no reason"))
+        out += [("identity", f"entity {e['id']}", f"maybe the same as an unknown {m}") for m in e["maybe"]
+                if m not in ents or m == e["id"]]
+    for w, rec, f, idf, kinds in mentions(d):
+        e = ents.get(rec[idf])
+        if rec[idf] is not None and (e is None or e["kind"] not in kinds or rec[f] not in e["names"]):
+            out.append(("identity", w, f"{rec[idf]} is unknown, of a wrong kind, or does not list {rec[f]!r}"))
     sids = {s["sid"] for s in d["sources"]}
     ev = {e["eid"]: e for e in d["evidence"]}
     gids = {g["gid"] for g in d["gaps"]}
@@ -320,6 +399,10 @@ def check(d, texts: dict[str, str], context: dict | None = None, cut: float = CO
                 out.append(("eid", where, f"unknown {x}"))
         if len(set(x for x in eids if isinstance(x, str))) < need:
             out.append(("eid", where, f"needs {need} evidence id(s)"))
+
+    def own_words(e):
+        """The speaker is the person whose motive it is: one settled id, never two names that look alike."""
+        return _who(e, "speaker", ents) == _who(e, "motive_of", ents) not in ("", UNSETTLED)
 
     # sources: really fetched, the text is the one hashed, provenance sentences are real
     for s in d["sources"]:
@@ -339,6 +422,8 @@ def check(d, texts: dict[str, str], context: dict | None = None, cut: float = CO
                 out.append(("provenance", w, f"relies on an unknown source {r['sid']}"))
             if not in_text(r["sentence"], texts.get(s["sid"], "")):
                 out.append(("provenance", w, "its sentence is not in this source"))
+            elif not quote_diff.exact(r["sentence"], texts[s["sid"]]):
+                out.append(("provenance", w, "its sentence is not word for word in this source"))
     # evidence (the candidate copies are always looked for here, never left to the caller to remember)
     prov = roots(d, settle(copies({k: t for k, t in texts.items() if k in sids}, cut), context))
     for e in d["evidence"]:
@@ -361,16 +446,18 @@ def check(d, texts: dict[str, str], context: dict | None = None, cut: float = CO
             lv = level(d, e["eid"], prov)
             if lv not in ("OFFICIAL", "CORROBORATED"):
                 out.append(("level", w, f"FACT needs OFFICIAL or CORROBORATED, this is {lv}"))
-            if e["motive_of"] and not (e["relation"] == "DIRECT" and _name(e["speaker"]) == _name(e["motive_of"])):
+            if e["motive_of"] and not (e["relation"] == "DIRECT" and own_words(e)):
                 out.append(("motive", w, "a motive is a FACT only in the person's own words"))
         if t == "REPORTED":
             pubs = [s["publisher"] for s in d["sources"] if s["sid"] in {q["sid"] for q in e["quotes"]}]
             if not (e["speaker"] or e["reporter"] or any(p.strip() for p in pubs)):
                 out.append(("evidence", w, "REPORTED needs a named source"))
-            if e["motive_of"] and _name(e["speaker"]) != _name(e["motive_of"]):
+            if e["motive_of"] and not own_words(e):
                 out.append(("motive", w, "a motive told by others is INFERENCE or POSSIBILITY"))
         if t in ("INFERENCE", "POSSIBILITY"):
             refs(e["premises"], w, 2 if t == "INFERENCE" else 1)
+    out += [("quote_open", f"evidence {x['eid']}", f"{x['id']} {x['op']}: {x['quote']!r} / {x['source']!r}")
+            for x in quote_differences(d, texts) if x["id"] not in settled]
     out += [("circular", f"evidence {x}", "it is its own premise") for x in _circular(ev)]
     # everything that must point to evidence
     for i, x in enumerate(d["timeline"]):

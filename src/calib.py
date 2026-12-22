@@ -20,6 +20,7 @@ hand after the limit resets, with the blind labelling of D85 item 4.
   python src/calib.py build      # the case lists (no Claude, no network)
   python src/calib.py hooks      # run the hook truth check on the hook cases (Claude; his yes)
   python src/calib.py measure    # compare verdicts with labels
+  python src/calib.py pairwise-form | pairwise-score | labels-check   # D124 P0, v2_step() below
 """
 from __future__ import annotations
 
@@ -149,8 +150,41 @@ def run_hooks(cases: list[dict]) -> dict:
     return got
 
 
+V2_STEPS = ("pairwise-form", "pairwise-score", "labels-check")
+
+
+def v2_step(step: str, args: list[str]) -> str | None:
+    """D124 P0 (his answers 2026-12-15): the v2 evaluation's offline steps, all on files the caller
+    names (the private repository's nba/v2/p0/...); none calls a model or the network.
+      pairwise-form  <pairs.json> <out folder>        the blind form (form.md + sheet.json)
+      pairwise-score <pairs.json> <sheet.json> <side> wins/ties/losses, share, Wilson 95%, flips
+      labels-check   <label file> ...                 filled / empty / wrong label values
+    Returns an error text, or None when done."""
+    import pairwise
+    if step == "pairwise-form" and len(args) == 2:
+        text, sheet = pairwise.form(load(Path(args[0]), []))
+        out = Path(args[1])
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "form.md").write_text(text, encoding="utf-8")
+        (out / "sheet.json").write_text(json.dumps(sheet, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(f"[+] {len(sheet)} items to judge: {out / 'form.md'}")
+        return None
+    if step == "pairwise-score" and len(args) == 3:
+        res = pairwise.score(load(Path(args[0]), []), pairwise.read_sheet(load(Path(args[1]), {})), args[2])
+        print(json.dumps({k: v for k, v in res.items() if k != "pairs"}, indent=1))
+        return None
+    if step == "labels-check" and args:
+        for a in args:
+            print(a, json.dumps(pairwise.check_labels(load(Path(a), None))))
+        return None
+    return ("usage: python src/calib.py pairwise-form <pairs.json> <out folder> | "
+            "pairwise-score <pairs.json> <sheet.json> <side> | labels-check <file>...")
+
+
 def main() -> None:
     step = sys.argv[1] if len(sys.argv) > 1 else ""
+    if step in V2_STEPS:          # D124 P0: before anything else, so the three steps above stay as they were
+        sys.exit(v2_step(step, sys.argv[2:]))
     CALIB.mkdir(parents=True, exist_ok=True)
     if step == "build":
         (CALIB / "final_read_cases.json").write_text(json.dumps(final_read_cases(), indent=1, ensure_ascii=False), encoding="utf-8")

@@ -216,6 +216,15 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 159. D124 P0 (decision 19, his answers 2026-12-15): additive measurement only, v1 unchanged: the run
+     bundle also keeps data/topics.json (every candidate, not only the editor's 40); the four
+     log_claude_usage copies (editor, script, media, skills) add input_tokens, cache_read_tokens,
+     cache_write_tokens, every earlier field as before ("in" = their sum); src/pairwise.py, the
+     offline blind comparison (both orders, a flip = a tie, ties out of the share, Wilson 95%),
+     used only by calib.py, never calls a model by itself; a pair's optional Story Card
+     ("context") is printed once, after the items, shared by both orders (his answer 2026-12-15);
+     a person may answer "unsure" on evidence and promise only: no win, no loss, no flip, counted
+     apart per dimension; old answer sheets read as before (his answer 2026-12-15).
  158. D116 (class R1, 2026-12-09: in the new Claude Code cloud environment the CLI is signed in,
      so test_gate_and_repair followed a real model's verdict and failed there only; his answers):
      no test calls a real model; tests/clean_env.py replaces only `subprocess.run(["claude", "-p",
@@ -8930,3 +8939,335 @@ class NoRealModelInTests(unittest.TestCase):
         self.assertFalse(any("sounds like a fact" in p for p in answered), answered)
         self.assertIsNone(clean_env._answer)
 
+
+
+class V2MeasurementInstruments(unittest.TestCase):
+    """159. D124 P0 (decision 19, his answers 2026-12-15): two additive v1 instruments and the
+    offline blind-comparison tool. The run bundle also keeps data/topics.json (every candidate
+    topic); every claude_usage.jsonl row of the four loggers also has input_tokens /
+    cache_read_tokens / cache_write_tokens, and every earlier field keeps its value ("in" is
+    still their sum); src/pairwise.py (both orders, flips = ties, Wilson 95%, ties left out of
+    the share) is used only by calib.py and never calls a model on its own."""
+
+    ENV = json.dumps({"usage": {"input_tokens": 7, "cache_read_input_tokens": 100,
+                                "cache_creation_input_tokens": 20, "output_tokens": 5},
+                      "total_cost_usd": 0.25, "duration_ms": 3000, "num_turns": 2,
+                      "modelUsage": {"claude-x": {}}})
+
+    def test_four_loggers_add_the_split_and_keep_every_old_field(self):
+        import contextlib
+        import editor, media, script, skills
+        for mod in (editor, script, media, skills):
+            with tempfile.TemporaryDirectory() as d:
+                with patch.object(mod, "__file__", str(Path(d) / "src" / "m.py")), \
+                        patch.object(mod, "SEEN_MODELS", set()), contextlib.redirect_stdout(io.StringIO()):
+                    mod.log_claude_usage(self.ENV, "w")
+                row = json.loads((Path(d) / "data" / "claude_usage.jsonl").read_text(encoding="utf-8"))
+            self.assertEqual((row["where"], row["cost_usd"], row["in"], row["out"], row["seconds"], row["models"]),
+                             ("w", 0.25, 127, 5, 3, ["claude-x"]), mod.__name__)
+            self.assertEqual((row["input_tokens"], row["cache_read_tokens"], row["cache_write_tokens"]),
+                             (7, 100, 20), mod.__name__)
+            self.assertEqual(row["in"], row["input_tokens"] + row["cache_read_tokens"] + row["cache_write_tokens"])
+            self.assertEqual(row.get("turns"), 2 if mod in (script, media) else None, mod.__name__)
+            old = [k for k in row if k not in ("input_tokens", "cache_read_tokens", "cache_write_tokens")]
+            self.assertEqual(old[:5], ["where", "cost_usd", "in", "out", "seconds"], mod.__name__)
+
+    def test_no_usage_gives_zeros(self):
+        import contextlib
+        import editor
+        with tempfile.TemporaryDirectory() as d:
+            with patch.object(editor, "__file__", str(Path(d) / "src" / "m.py")), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                editor.log_claude_usage(json.dumps({}), "w")
+            row = json.loads((Path(d) / "data" / "claude_usage.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual((row["in"], row["input_tokens"], row["cache_read_tokens"], row["cache_write_tokens"]),
+                         (0, 0, 0, 0))
+
+    def test_budget_table_unchanged_by_the_new_fields(self):
+        import contextlib
+        import budget
+        with tempfile.TemporaryDirectory() as d:
+            row = {"where": "script", "cost_usd": 0.5, "in": 127, "out": 5, "seconds": 3}
+            outs = []
+            for extra in ({}, {"input_tokens": 7, "cache_read_tokens": 100, "cache_write_tokens": 20}):
+                (Path(d) / "claude_usage.jsonl").write_text(json.dumps({**row, **extra}) + "\n", encoding="utf-8")
+                buf = io.StringIO()
+                with patch.object(budget, "DATA", Path(d)), patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""}), \
+                        contextlib.redirect_stdout(buf):
+                    budget.main()
+                outs.append(buf.getvalue())
+        self.assertEqual(outs[0], outs[1])
+        self.assertIn("| script | 1 | 127 | 5 | 3s | 0.50 |", outs[0])
+
+    def test_bundle_keeps_every_candidate_topic(self):
+        import state
+        self.assertIn("topics.json", state.RUN_FILES)
+        for kept in ("summary.md", "claude_usage.jsonl", "editor.json", "skip_reason.txt", "scripts/short_*.json",
+                     "media/short_*.json", "gate/short_*.json", "audio/short_*.timing.json",
+                     "sources/short_*.json", "review/short_*.json"):
+            self.assertIn(kept, state.RUN_FILES)
+        import tarfile
+        from datetime import datetime, timezone
+        with tempfile.TemporaryDirectory() as d:
+            data, home = Path(d) / "data", Path(d) / "home"
+            data.mkdir()
+            topics = [{"headline": f"t{i}"} for i in range(55)]
+            (data / "topics.json").write_text(json.dumps(topics), encoding="utf-8")
+            (data / "editor.json").write_text(json.dumps({"topics": topics[:40]}), encoding="utf-8")
+            with patch.object(state, "DATA", data):
+                b = state.bundle_run(home, datetime(2026, 12, 15, tzinfo=timezone.utc))
+            with tarfile.open(b) as tar:
+                self.assertEqual(sorted(tar.getnames()), ["editor.json", "topics.json"])
+                self.assertEqual(len(json.load(tar.extractfile("topics.json"))), 55)
+
+    PAIRS = [{"id": "p1", "x": {"side": "v1", "text": "old one"}, "y": {"side": "v2", "text": "new one"}},
+             {"id": "p2", "x": {"side": "v2", "text": "new two"}, "y": {"side": "v1", "text": "old two"}}]
+
+    @staticmethod
+    def all_(ans):
+        import pairwise
+        return {d: ans for d in pairwise.DIMENSIONS}
+
+    def test_both_orders_and_no_side_shown(self):
+        import pairwise
+        shown = pairwise.presentations(self.PAIRS)
+        self.assertEqual([s["id"] for s in shown], ["p1#xy", "p2#xy", "p1#yx", "p2#yx"])
+        self.assertEqual((shown[0]["a"], shown[2]["a"]), ("old one", "new one"))
+        text, sheet = pairwise.form(self.PAIRS)
+        self.assertNotIn("v1", text + json.dumps(sheet))
+        self.assertNotIn("v2", text + json.dumps(sheet))
+        self.assertEqual(len(sheet), 4)
+        self.assertEqual(pairwise.presentations(self.PAIRS), shown)     # the same every time
+
+    def test_a_flip_is_a_tie_and_counts(self):
+        import pairwise
+        r = pairwise.pair_result(self.PAIRS[0], self.all_("A"), self.all_("A"))   # x first, then y first
+        self.assertEqual((r["winner"], r["flips"], r["verdicts"]), ("tie", 7, 7))
+        r = pairwise.pair_result(self.PAIRS[0], self.all_("B"), self.all_("A"))   # y both times
+        self.assertEqual((r["winner"], r["by"], r["flips"]), ("y", "creative", 0))
+
+    def test_tie_breaks_and_gate(self):
+        import pairwise
+        v = self.all_("tie")
+        v["evidence"] = "A"
+        w = self.all_("tie")
+        w["evidence"] = "B"
+        r = pairwise.pair_result(self.PAIRS[0], v, w)
+        self.assertEqual((r["winner"], r["by"]), ("x", "evidence"))
+        v["promise"], w["promise"] = "B", "A"      # evidence decides before promise
+        r = pairwise.pair_result(self.PAIRS[0], v, w)
+        self.assertEqual((r["winner"], r["by"]), ("x", "evidence"))
+        r = pairwise.pair_result(self.PAIRS[0], self.all_("tie"), self.all_("tie"))
+        self.assertEqual((r["winner"], r["by"]), ("tie", "level"))
+        gated = [dict(self.PAIRS[0], y={"side": "v2", "text": "n", "gate_fail": "STRETCHED"})]
+        r = pairwise.pair_result(gated[0], self.all_("B"), self.all_("A"))
+        self.assertEqual((r["winner"], r["by"]), ("x", "gate"))
+
+    def test_score_leaves_ties_out_and_gives_wilson(self):
+        import pairwise
+        pairs = [{"id": f"p{i}", "x": {"side": "v1", "text": "a"}, "y": {"side": "v2", "text": "b"}}
+                 for i in range(12)]
+        verdicts = {}
+        for i, p in enumerate(pairs):
+            if i < 6:      # v2 (y) wins both orders
+                verdicts[f"p{i}#xy"], verdicts[f"p{i}#yx"] = self.all_("B"), self.all_("A")
+            elif i < 10:   # v1 wins
+                verdicts[f"p{i}#xy"], verdicts[f"p{i}#yx"] = self.all_("A"), self.all_("B")
+            else:          # ties
+                verdicts[f"p{i}#xy"], verdicts[f"p{i}#yx"] = self.all_("tie"), self.all_("tie")
+        r = pairwise.score(pairs, verdicts, "v2")
+        self.assertEqual((r["wins"], r["losses"], r["ties"], r["n"], r["win_share"]), (6, 4, 2, 10, 0.6))
+        self.assertEqual(r["interval95"], (0.3127, 0.8318))     # Wilson 95%, 6 of 10
+        self.assertTrue(r["meets_60"])
+        self.assertEqual((r["flip_rate"], r["flip_ok"]), (0.0, True))
+        self.assertIsNone(pairwise.wilson(0, 0))
+
+    def test_unreadable_verdicts_are_never_guessed(self):
+        import pairwise
+        self.assertIsNone(pairwise.parse_judge("no json"))
+        partial = {d: {"answer": "A", "why": "x"} for d in pairwise.DIMENSIONS[:-1]}
+        self.assertIsNone(pairwise.parse_judge(json.dumps(partial)))
+        partial["promise"] = {"answer": "maybe"}
+        self.assertIsNone(pairwise.parse_judge(json.dumps(partial)))
+        partial["promise"] = {"answer": "tie", "why": "y"}
+        self.assertEqual(pairwise.parse_judge("text " + json.dumps(partial))["promise"], "tie")
+        r = pairwise.score(self.PAIRS, {"p1#xy": self.all_("A")}, "v2")
+        self.assertEqual((r["unreadable"], r["n"], r["win_share"]), (2, 0, None))
+        sheet = pairwise.read_sheet({"p1#xy": self.all_("A"), "p1#yx": dict(self.all_("A"), promise=None)})
+        self.assertIsNone(sheet["p1#yx"])
+
+    def test_judge_runs_only_on_the_given_ask(self):
+        # fake answers only (his rule 2026-12-15: the real judge does not run yet)
+        import pairwise
+        seen = []
+
+        def fake(prompt):
+            seen.append(prompt)
+            return json.dumps({d: {"answer": "B" if "VERSION A:\nold one" in prompt else "A", "why": "q"}
+                               for d in pairwise.DIMENSIONS})
+        with patch.object(clean_env, "_real_run", side_effect=AssertionError("a real model was called")):
+            verdicts = pairwise.judge(pairwise.presentations(self.PAIRS[:1]), fake)
+        self.assertEqual(len(seen), 2)
+        self.assertIn("VERSION B:\nnew one", seen[0])
+        r = pairwise.score(self.PAIRS[:1], verdicts, "v2")
+        self.assertEqual((r["wins"], r["flip_rate"]), (1, 0.0))
+        import inspect
+        self.assertNotIn("subprocess", inspect.getsource(pairwise))
+        self.assertNotIn("ask_claude", inspect.getsource(pairwise))
+
+    def test_story_card_once_per_pair_and_blind(self):
+        # his answer 2026-12-15: one Story Card per pair, shared by both orders, naming no side
+        import pairwise
+        pairs = [dict(self.PAIRS[0], context="CARD-ONE headline\nspoken text"),
+                 dict(self.PAIRS[1], context="CARD-TWO headline")]
+        text, sheet = pairwise.form(pairs)
+        self.assertEqual(text.count("CARD-ONE headline\nspoken text"), 1)
+        self.assertEqual(text.count("CARD-TWO headline"), 1)
+        self.assertEqual(text.count("Story card: p1 (below)"), 2)       # both orders point to it
+        self.assertEqual(text.count("Story card: p2 (below)"), 2)
+        cards = text.split("# Story cards", 1)[1]
+        self.assertLess(cards.index("## Story card p1"), cards.index("## Story card p2"))
+        for word in ("v1", "v2", "old one", "new one", "old two", "new two"):
+            self.assertNotIn(word, cards)                                  # no side, no version text
+        self.assertTrue(text.index("## p2#yx") < text.index("# Story cards"))  # after every item
+        self.assertEqual(len(sheet), 4)
+        self.assertEqual(set(next(iter(sheet.values()))), set(pairwise.DIMENSIONS))
+        # the card is the pair's, never the side's: swapping x and y gives the same card text
+        swapped = [dict(p, x=p["y"], y=p["x"]) for p in pairs]
+        self.assertEqual(pairwise.form(swapped)[0].split("# Story cards", 1)[1], cards)
+
+    def test_no_context_gives_the_form_as_before(self):
+        import pairwise
+        text, _ = pairwise.form(self.PAIRS)
+        self.assertNotIn("Story card", text)
+        self.assertEqual(text, "\n".join(["# Blind comparison", "",
+                         "For each item answer A, B or tie on every dimension, in the answer sheet. On evidence "
+                         "and promise only, answer unsure when what you have is not enough to judge (never a guess).", "",
+                         "## p1#xy", "", "**A:** old one", "", "**B:** new one", "",
+                         "## p2#xy", "", "**A:** new two", "", "**B:** old two", "",
+                         "## p1#yx", "", "**A:** new one", "", "**B:** old one", "",
+                         "## p2#yx", "", "**A:** old two", "", "**B:** new two", ""]))
+        blank = [dict(self.PAIRS[0], context="  "), self.PAIRS[1]]
+        self.assertEqual(pairwise.form(blank)[0], text)
+
+    def test_unsure_only_on_evidence_and_promise(self):
+        # his answer 2026-12-15: a fourth answer "unsure" on evidence and promise only
+        import pairwise
+        ok = dict(self.all_("A"), evidence="unsure", promise="unsure")
+        self.assertEqual(pairwise.read_sheet({"i": ok})["i"]["evidence"], "unsure")
+        for d in pairwise.CREATIVE:
+            self.assertIsNone(pairwise.read_sheet({"i": dict(self.all_("A"), **{d: "unsure"})})["i"], d)
+        self.assertIsNone(pairwise.parse_judge(json.dumps({d: {"answer": "unsure"} if d == "evidence" else
+                                                           {"answer": "A"} for d in pairwise.DIMENSIONS})))
+        self.assertIn("unsure", pairwise.form(self.PAIRS)[0])
+
+    def test_unsure_is_no_win_no_loss_no_flip(self):
+        import pairwise
+        v, w = self.all_("tie"), self.all_("tie")
+        v["evidence"], w["evidence"] = "unsure", "B"        # x first: unsure; y first: B = x
+        v["promise"], w["promise"] = "A", "B"               # promise: x both times
+        r = pairwise.pair_result(self.PAIRS[0], v, w)
+        self.assertEqual((r["winner"], r["by"], r["flips"], r["verdicts"]), ("x", "promise", 0, 6))
+        self.assertEqual(r["dims"]["evidence"], "unsure")
+        v["promise"] = w["promise"] = "unsure"
+        r = pairwise.pair_result(self.PAIRS[0], v, w)
+        self.assertEqual((r["winner"], r["by"], r["flips"], r["verdicts"]), ("tie", "level", 0, 5))
+        # creative wins are untouched by an unsure tie-breaker
+        v, w = self.all_("B"), self.all_("A")
+        v["evidence"] = "unsure"
+        r = pairwise.pair_result(self.PAIRS[0], v, w)
+        self.assertEqual((r["winner"], r["by"], r["flips"]), ("y", "creative", 0))
+
+    def test_unsure_counted_apart_and_share_unchanged(self):
+        import pairwise
+        pairs = [{"id": f"p{i}", "x": {"side": "v1", "text": "a"}, "y": {"side": "v2", "text": "b"}}
+                 for i in range(12)]
+
+        def verdicts(evidence):
+            out = {}
+            for i in range(12):
+                one, two = ((self.all_("B"), self.all_("A")) if i < 6 else (self.all_("A"), self.all_("B"))
+                            if i < 10 else (self.all_("tie"), self.all_("tie")))
+                one, two = dict(one), dict(two)
+                if i in (0, 7):
+                    one["evidence"] = evidence
+                    two["promise"] = evidence
+                out[f"p{i}#xy"], out[f"p{i}#yx"] = one, two
+            return out
+        sure = pairwise.score(pairs, verdicts("tie"), "v2")
+        unsure = pairwise.score(pairs, verdicts("unsure"), "v2")
+        for k in ("wins", "losses", "ties", "unreadable", "n", "win_share", "interval95", "meets_60"):
+            self.assertEqual(sure[k], unsure[k], k)
+        self.assertEqual((unsure["wins"], unsure["n"], unsure["interval95"]), (6, 10, (0.3127, 0.8318)))
+        self.assertEqual(unsure["unsure"], {"evidence": 2, "promise": 2})
+        self.assertEqual(sure["unsure"], {"evidence": 0, "promise": 0})
+        self.assertEqual((sure["verdicts"], unsure["verdicts"]), (84, 80))
+        self.assertEqual(unsure["flips"], 0)
+
+    def test_old_sheets_read_as_before(self):
+        # a sheet filled before "unsure" existed: same verdicts, same result, zero unsure
+        import pairwise
+        old_sheet = {"p1#xy": self.all_("B"), "p1#yx": self.all_("A"),
+                     "p2#xy": dict(self.all_("tie"), evidence="A"), "p2#yx": dict(self.all_("tie"), evidence="B"),
+                     "p9#xy": dict(self.all_("A"), promise=None)}
+        got = pairwise.read_sheet(old_sheet)
+        self.assertEqual(got["p1#xy"], self.all_("B"))
+        self.assertIsNone(got["p9#xy"])
+        r = pairwise.score(self.PAIRS, got, "v2")
+        self.assertEqual({k: r[k] for k in ("wins", "losses", "ties", "unreadable", "flips", "verdicts", "n",
+                                            "win_share", "interval95", "meets_60", "flip_rate", "flip_ok")},
+                         {"wins": 2, "losses": 0, "ties": 0, "unreadable": 0, "flips": 0, "verdicts": 14, "n": 2,
+                          "win_share": 1.0, "interval95": (0.3424, 1.0), "meets_60": True, "flip_rate": 0.0,
+                          "flip_ok": True})
+        self.assertEqual(r["unsure"], {"evidence": 0, "promise": 0})
+        self.assertEqual(list(pairwise.form(self.PAIRS)[1]["p1#xy"]), list(pairwise.DIMENSIONS))
+
+    def test_agreement(self):
+        import pairwise
+        one = {"pairs": {"a": {"winner": "x"}, "b": {"winner": "y"}, "c": {"winner": None}}}
+        two = {"pairs": {"a": {"winner": "x"}, "b": {"winner": "x"}, "c": {"winner": "x"}}}
+        self.assertEqual(pairwise.agreement(one, two), {"agree": 1, "n": 2, "share": 0.5, "left_out": 1})
+
+    def test_label_check(self):
+        import pairwise
+        data = {"cases": [{"v2_verdict": None}, {"v2_verdict": "STRETCHED"}, {"v2_verdict": "WRONG"}],
+                "shorts_list": [{"sources": [{"origin": "SYNDICATED"}, {"origin": {"x": 1}}]}],
+                "pairs_list": [{"expected_winner": "a"}], "list": [{"include": False}]}
+        r = pairwise.check_labels(data)
+        self.assertEqual((r["filled"], r["empty"]), (4, 1))
+        self.assertEqual(r["bad"], ["/cases[2]/v2_verdict", "/shorts_list[0]/sources[1]/origin"])
+
+    def test_no_stage_uses_it_and_calib_steps_work(self):
+        import contextlib
+        src = Path(__file__).resolve().parent.parent / "src"
+        users = [f.name for f in src.glob("*.py") if f.name != "pairwise.py"
+                 and re.search(r"^\s*(import pairwise|from pairwise)", f.read_text(encoding="utf-8"), re.M)]
+        self.assertEqual(users, ["calib.py"])
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            pairs = Path(d) / "pairs.json"
+            pairs.write_text(json.dumps(self.PAIRS), encoding="utf-8")
+            env = {"PYTHONDONTWRITEBYTECODE": "1", "PATH": "/usr/bin:/bin"}
+            r = subprocess.run([sys.executable, str(src / "calib.py"), "pairwise-form", str(pairs), str(Path(d) / "f")],
+                               capture_output=True, text=True, cwd=d, env=env)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            sheet = json.loads((Path(d) / "f" / "sheet.json").read_text(encoding="utf-8"))
+            for k in sheet:
+                sheet[k] = self.all_("B" if k.endswith("#xy") == (k.startswith("p1")) else "A")
+            (Path(d) / "f" / "sheet.json").write_text(json.dumps(sheet), encoding="utf-8")
+            r = subprocess.run([sys.executable, str(src / "calib.py"), "pairwise-score", str(pairs),
+                                str(Path(d) / "f" / "sheet.json"), "v2"], capture_output=True, text=True, cwd=d, env=env)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(json.loads(r.stdout)["wins"], 2)
+            r = subprocess.run([sys.executable, str(src / "calib.py"), "pairwise-score"],
+                               capture_output=True, text=True, cwd=d, env=env)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("usage", r.stderr)
+        import calib     # a v2 step runs before the calib folder is made: it makes none
+        with tempfile.TemporaryDirectory() as d, patch.object(calib, "CALIB", Path(d) / "calib"), \
+                patch.object(sys, "argv", ["calib.py", "labels-check", str(Path(d) / "none.json")]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit) as e:
+                calib.main()
+            self.assertIsNone(e.exception.code)
+            self.assertFalse((Path(d) / "calib").exists())

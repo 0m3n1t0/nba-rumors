@@ -4,6 +4,7 @@ Invented answers only: they prove that the rules hold, never that an AI judges r
 import contextlib
 import copy
 import io
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -25,6 +26,14 @@ REVIEW = {"central": {"status": "ANSWERED", "eids": ["e1"], "unanswered": []}, "
 SPENT = {"gap_requests": 0, "story_extra": 1, "run_extra": 1, "claude_limit": False, "stopped": []}
 TEXTS = {**T.TEXTS, "s4": "Our own Joe Ray stood by the bench. He watched Stone and Marsh argue for five long minutes before the horn."}
 FALSE = "Stone demanded a trade to Miami right after the game"
+
+
+def readings(d, read=None):
+    out = {}
+    for s in d["sources"]:
+        r = T.read_as(TEXTS.get(s["sid"], "-"), *(read or {}).get(s["sid"], ()))
+        out[s["sid"]] = {**r, "text_sha256": s["text_sha256"]}              # the reader read what the dossier names
+    return out
 
 
 def review(central=None, must=None, angle=None, **kw):
@@ -70,8 +79,10 @@ def disputed(second_report=False):
 class Trust(unittest.TestCase):
     maxDiff = None
 
-    def run_(self, d=None, r=None, p=None, **spent):
-        return M.core_result(d or T.good(), TEXTS, p or PLAN, r or REVIEW, {**SPENT, **spent})
+    def run_(self, d=None, r=None, p=None, read=None, **spent):
+        """read = {sid: reasons}: how a source was read; without it no sign of a cut was found."""
+        d = d or T.good()
+        return M.core_result(d, TEXTS, readings(d, read), p or PLAN, r or REVIEW, {**SPENT, **spent})
 
     def met(self, *a, **kw):
         return "".join(k for k, ok in self.run_(*a, **kw)["completeness"].items() if ok)
@@ -192,7 +203,9 @@ class Trust(unittest.TestCase):
         d["evidence"][0]["quotes"][0]["text"] = "Jaylen Stone said the coach was lazy with the ball in the fourth quarter"
         r = self.run_(d)
         self.assertEqual((self.met(d), r["mechanical"]), ("ABCD", []))
-        self.assertIn(("passes", "ball"), [(x["source"], x["quote"]) for x in r["open_questions"]])
+        self.assertIn("ball", [x["quote"] for x in r["open_questions"]])
+        self.assertIn(("passes", "ball"), [(x["source"], x["quote"]) for x in D.quote_differences(d, TEXTS)])
+        self.assertNotIn("passes", json.dumps(r["open_questions"]))                               # the source's words stay out of git
 
     def test_t12_a_broken_premise_or_source_takes_all_that_stands_on_it(self):
         d = T.good()
@@ -329,6 +342,79 @@ class Forms(unittest.TestCase):
             self.assertEqual({c for c, _, _ in D.check(d, TEXTS)}, {"schema"}, by)
         d["conflicts"] = [{k: v for k, v in conflict().items() if k != "resolved_by"}]
         self.assertEqual({c for c, _, _ in D.check(d, TEXTS)}, {"schema"})
+
+
+class HowItWasRead(unittest.TestCase):
+    """Stage 2, W30-W32: a PARTIAL source carries nothing, an UNPROVEN one counts with its mark and proves no wholeness."""
+    run_ = Trust.run_
+    LOCK, OPEN_END = ("PUBLISHER_SAYS_LOCKED",), ("TRANSFER_END_UNPROVEN",)
+
+    def levels(self, r):
+        return {c["eid"]: c["level"] for c in r["claims"]}
+
+    def two(self):
+        """e2 stands on two independent reports, s2 and s4, and is told as a FACT."""
+        d = disputed(True)
+        d["conflicts"] = []
+        d["evidence"][1]["type"] = "FACT"
+        return T.ided(d)
+
+    def test_w30_a_partial_source_is_no_second_confirmation(self):
+        r = self.run_(self.two(), review({"eids": ["e2"]}))
+        self.assertEqual((self.levels(r)["e2"], r["mechanical"], r["completeness"]["A"], r["source_limits"]), ("CORROBORATED", [], True, []))
+        for sid in ("s2", "s4"):                                                   # s2's report stays in s3, which repeats it
+            r = self.run_(self.two(), review({"eids": ["e2"]}), read={sid: self.LOCK})
+            self.assertEqual((self.levels(r)["e2"], r["completeness"]["A"]), ("SINGLE" if sid == "s4" else "CORROBORATED", sid == "s2"), sid)
+            self.assertEqual(r["source_limits"], [{"sid": sid, "code": "SOURCE_PARTIAL"}])
+        r = self.run_(self.two(), review({"eids": ["e2"]}), read={"s2": self.LOCK, "s3": ("BODY_END_MISSING",)})
+        self.assertEqual((self.levels(r)["e2"], r["unmet"]["A"]), ("SINGLE", ["BROKEN_CLAIM"]))       # told as a FACT, one report left
+
+    def test_w30_a_claim_with_a_partial_source_alone_stands_on_nothing(self):
+        r = self.run_(read={"s1": self.LOCK})                                      # even his own words, even OFFICIAL
+        self.assertEqual((self.levels(r)["e1"], r["unmet"]["A"], r["unmet"]["B"], r["unmet"]["D"]), ("NONE", ["BROKEN_CLAIM"], ["BROKEN_CLAIM"], ["BROKEN_CLAIM"]))
+        self.assertEqual(r["provisional_step"], "SWITCH_ANGLE")                     # e2 is untouched
+        d = T.good()
+        d["evidence"][1]["quotes"] = [{"sid": "s2", "text": "Stone and coach Bill Marsh argued for five minutes near the bench"}]
+        r = self.run_(d, review(angle={"index": 1}), read={"s2": self.LOCK})
+        self.assertEqual((self.levels(r)["e2"], r["completeness"]["D"]), ("NONE", False))
+        d["angles"][1]["eids"] = ["e3"]                                            # and what is concluded from it falls too
+        self.assertFalse(self.run_(d, review(angle={"index": 1}), read={"s2": self.LOCK})["completeness"]["D"])
+
+    def test_w30_a_false_quote_stays_false_beside_a_partial_source(self):
+        d = T.good()
+        d["evidence"][0]["quotes"].append({"sid": "s2", "text": FALSE})
+        r = self.run_(d, read={"s2": self.LOCK})
+        self.assertIn(["quote", "evidence e1", "the sentence is not in s2"], r["mechanical"])
+        self.assertFalse(r["completeness"]["A"])
+
+    def test_w31_a_partial_source_is_no_side_of_two_versions(self):
+        about = review(angle={"index": 1})
+        self.assertEqual(self.run_(disputed(True), about)["provisional_step"], "TWO_VERSIONS")
+        self.assertEqual(self.run_(disputed(True), about, read={"s2": self.OPEN_END, "s4": self.OPEN_END})["provisional_step"], "TWO_VERSIONS")
+        for read in ({"s4": self.LOCK}, {"s1": self.LOCK}):
+            self.assertNotEqual(self.run_(disputed(True), about, read=read)["provisional_step"], "TWO_VERSIONS", read)
+
+    def test_w31_a_partial_source_raises_a_doubt_and_settles_none(self):
+        d = T.good()
+        d["sources"].append({**T.src("s4", "Miami Times", reporter="Joe Ray"), "text_sha256": D.text_hash(TEXTS["s4"])})
+        d["evidence"].append(T.ev("e4", "He stood by the bench.", "REPORTED", [("s4", "Our own Joe Ray stood by the bench")], reporter="Joe Ray"))
+        T.ided(d)
+        settled, open_ = copy.deepcopy(d), copy.deepcopy(d)
+        settled["conflicts"] = [conflict(("e1",), ("e2",), False, {"eid": "e4", "why": "he saw it"})]
+        self.assertTrue(self.run_(settled)["completeness"]["C"])
+        self.assertEqual(self.run_(settled, read={"s4": self.LOCK})["unmet"]["C"], ["CONFLICT_UNEXPLAINED"])
+        open_["evidence"][0]["type"] = "REPORTED"
+        open_["conflicts"] = [conflict(("e1",), ("e4",))]
+        self.assertEqual(self.run_(open_, read={"s4": self.LOCK})["unmet"]["C"], ["CONFLICT_OPEN"])       # its doubt is still there
+
+    def test_w32_an_unproven_end_is_marked_and_proves_nothing(self):
+        r = self.run_(read=dict.fromkeys(("s1", "s2", "s3"), self.OPEN_END))
+        self.assertEqual(r["source_limits"], [{"sid": s, "code": "SOURCE_END_UNPROVEN"} for s in ("s1", "s2", "s3")])
+        self.assertEqual((r["research"], r["executable"], r["provisional_step"], r["reasons"]), ("INSUFFICIENT", False, "NEXT", ["AUDIT_NOT_VALIDATED"]))
+        same = self.run_()
+        self.assertEqual({k: v for k, v in r.items() if k != "source_limits"}, {k: v for k, v in same.items() if k != "source_limits"})
+        self.assertFalse({k for k in r if any(w in k for w in ("whole", "full", "proven"))} | {w for w in ("WHOLE", "COMPLETE") if f'"{w}"' in M.canon(r)})
+        self.assertEqual([s for s in D.READ if any(w in s for w in ("WHOLE", "FULL", "COMPLETE"))], [])
 
 
 if __name__ == "__main__":

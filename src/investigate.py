@@ -36,6 +36,10 @@ SEARCH_TYPES = tuple(t for t in REQUESTS if t != "article_read")
 ADDRESS = re.compile(r"://|\bwww\.|\b[\w-]+\.(?:com|net|org|io|gov|edu|co|ru|xyz)\b", re.I)
 
 
+class Failed(Exception):
+    """A handler that could not do its work. args[0] is a fixed code, never an address or a text."""
+
+
 def plain(text: str) -> str:
     """The words of a request, with everything that could steer a search engine (quote marks, colons, a
     minus before a word) turned into a space. The request still runs: it is cleaned, not refused."""
@@ -77,7 +81,8 @@ BUDGET_USED = ("article budget used", "search budget used")
 
 class Investigation:
     """One story's research. handlers: {type: function(params) -> list of items, or None / raises on
-    failure}; a search item needs "title" and "link"; article_read gives [{"text": ...}]."""
+    failure}; a search item needs "title" and "link"; article_read gives [{"reading": ..., "text": ...}], the
+    reader's own record with the text, or the record alone when it FAILED. Texts live in this object only."""
 
     def __init__(self, handlers: dict, budget: tuple[int, int] = (SEARCHES, ARTICLES),
                  extra_budget: tuple[int, int] = (EXTRA_SEARCHES, EXTRA_ARTICLES)):
@@ -87,6 +92,7 @@ class Investigation:
         self.round, self.extra = 0, 0
         self.links: dict[str, dict] = {}     # link -> the search item that brought it
         self.texts: dict[str, str] = {}      # link -> article text
+        self.readings: dict[str, dict] = {}  # link -> how it was read, a link that FAILED as well
         self.items: list[dict] = []
         self.log: list[dict] = []            # every request: ran, refused (why), failed
 
@@ -146,13 +152,18 @@ class Investigation:
             try:
                 got = self.handlers[kind]({k: plain(v) if isinstance(v, str) and k != "link" else v for k, v in p.items()})
             except Exception as exc:      # one bad site must not stop the story
-                row.update(result="failed", why=type(exc).__name__)
+                row.update(result="failed", why=exc.args[0] if isinstance(exc, Failed) and exc.args else type(exc).__name__)
                 continue
             got = [x for x in got or [] if isinstance(x, dict)]
             if kind == "article_read":
-                text = next((x["text"] for x in got if isinstance(x.get("text"), str) and x["text"].strip()), None)
-                if not text:
-                    row.update(result="failed", why="no text")
+                one = got[0] if len(got) == 1 else {}
+                reading, text = one.get("reading"), one.get("text")
+                if dossier.reading_problem(reading, text):
+                    row.update(result="failed", why="no reading record")
+                    continue
+                self.readings[p["link"]] = reading
+                if reading["status"] == "FAILED":
+                    row.update(result="failed", why=reading["reasons"][0])
                     continue
                 self.texts[p["link"]] = text
                 row.update(result="ran", found=1)
@@ -178,7 +189,10 @@ def google_news(params: dict, parse=None) -> list[dict]:
     url = evergreen.GOOGLE if params["days"] else evergreen.GOOGLE.replace("+when:{days}d", "")
     url = url.format(q=urllib.parse.quote_plus(words), days=params["days"])
     out, seen = [], set()
-    for e in parse(url, agent="NBARumorsPipeline/1.0 (https://github.com/0m3n1t0/nba-rumors)").entries:
+    feed = parse(url, agent="NBARumorsPipeline/1.0 (https://github.com/0m3n1t0/nba-rumors)")
+    if not feed.entries and getattr(feed, "bozo", False):
+        raise Failed("NO_ANSWER")               # a dead server is not "nothing was written about it"
+    for e in feed.entries:
         title, link = (e.get("title") or "").strip(), e.get("link") or ""
         if not title or not link or link in seen:
             continue

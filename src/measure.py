@@ -7,7 +7,8 @@ assessment of the 10 stories picked beforehand -> only then the auditor, in anot
 exist while anything that they could influence is still being decided.
 
 This module reaches no model and no network by itself: `ask` and the search handlers come from the caller
-and run only through call() and handlers(). It writes only under <private repo>/nba/v2/measure/p1. Errors
+and run only through call() and handlers(). An article's text is never written by this module: it goes to the
+`store` the caller gives, and src/ has none until stage 3 (decision 20), so no series opens. It writes only under <private repo>/nba/v2/measure/p1. Errors
 carry fixed codes, never a text of a story: the code repository's logs are public.
 """
 from __future__ import annotations
@@ -36,7 +37,7 @@ PRIVATE = "0m3n1t0/nba-rumors-state"
 PLACE = Path("nba/v2/measure/p1")           # one place = one series
 SRC = Path(__file__).resolve().parent
 PARTS = ("dossier.py", "identity.py", "investigate.py", "quote_diff.py", "final_read.py", "script.py",
-         "evidence_audit.py", "audit_worker.py", "measure.py")
+         "evidence_audit.py", "audit_worker.py", "measure.py", "source_reader.py")
 RULE = ("the 10 lowest sha256(seed:number), seed = sha256 of the sealed story list and the code commit; "
         "a picked story without a dossier is not replaced")
 
@@ -218,8 +219,8 @@ def pick(stories: list[dict], commit: str) -> list[str]:
 
 # ---------- the core result: a pure function, the auditor is no parameter of it ----------
 
-def core_result(d: dict, texts: dict[str, str], plan: dict, review: dict, spent: dict) -> dict:
-    """plan = the sealed plan, review = the completeness review's answer (investigate.review_problem), spent =
+def core_result(d: dict, texts: dict[str, str], readings: dict[str, dict], plan: dict, review: dict, spent: dict) -> dict:
+    """readings = {sid: how the reader read it}, the reader's own records; plan = the sealed plan, review = the completeness review's answer (investigate.review_problem), spent =
     next_step's own counters. Nothing else is accepted, and nothing here is believed that the dossier can show."""
     if not isinstance(spent, dict) or set(spent) != {"gap_requests", "story_extra", "run_extra", "claude_limit", "stopped"}:
         raise Stop("UNKNOWN_FIELD")
@@ -228,10 +229,20 @@ def core_result(d: dict, texts: dict[str, str], plan: dict, review: dict, spent:
     bad = investigate.plan_problem(plan) or investigate.review_problem(review, plan, d)
     if bad:
         raise Stop(bad)
+    sids = [s["sid"] for s in d["sources"]]
+    if not isinstance(readings, dict) or set(readings) != set(sids):
+        raise Stop("NO_READING")
+    for r in readings.values():
+        if dossier.reading_problem(r, None) != "no text":       # whole, and a record of a text: FAILED has none
+            raise Stop("NO_READING")
     pairs = dossier.settle(dossier.copies(texts))       # nobody answers the copy question yet: all in doubt
-    table = {r["eid"]: r for r in dossier.corroboration_table(d, pairs)}
-    problems, n = dossier.check(d, texts), review["angle"]["index"]
-    c = investigate.completeness(d, problems, dossier.roots(d, pairs), plan, review)
+    v = dossier.standing(d, readings)                   # what is left once PARTIAL sources carry nothing
+    table = {r["eid"]: r for r in dossier.corroboration_table(v, pairs)}
+    problems, n = dossier.check(v, texts), review["angle"]["index"]
+    problems += [x for x in (dossier.check(d, texts) if v != d else []) if x not in problems]       # a false quote stays false
+    problems += [("source", f"source {s['sid']}", "read as another text than this one") for s in d["sources"]
+                 if readings[s["sid"]]["text_sha256"] != s["text_sha256"]]
+    c = investigate.completeness(v, problems, dossier.roots(v, pairs), plan, review)
     try:
         step = investigate.next_step(c, **spent)
     except TypeError:
@@ -240,8 +251,20 @@ def core_result(d: dict, texts: dict[str, str], plan: dict, review: dict, spent:
             "claims": [{"eid": e["eid"], "type": e["type"], "level": table[e["eid"]]["level"],
                         "groups": table[e["eid"]]["groups"]} for e in d["evidence"]],
             "mechanical": [list(x) for x in problems],
-            "open_questions": dossier.quote_differences(d, texts), "copies_in_doubt": [list(x) for x in pairs],
+            # the source's own words around a quote stay out: this file goes to git (decision 20)
+            "open_questions": _ours(dossier.quote_differences(d, texts)),
+            # never "whole": a met check means that no gap was FOUND in what was really read
+            "source_limits": [{"sid": s, "code": LIMITS[readings[s]["status"]]} for s in dict.fromkeys(sids)
+                              if readings[s]["status"] in LIMITS], "copies_in_doubt": [list(x) for x in pairs],
             "angle": {"index": n, "eids": d["angles"][n]["eids"]}, "completeness": c["met"], **step}
+
+
+def _ours(differences: list[dict]) -> list[dict]:
+    """The differences without the source's own words: its hash and the quote's id are enough to find them again."""
+    return [{k: x for k, x in q.items() if k != "source"} for q in differences]
+
+
+LIMITS = {"PARTIAL": "SOURCE_PARTIAL", "UNPROVEN": "SOURCE_END_UNPROVEN"}
 
 
 # ---------- the series ----------
@@ -249,8 +272,9 @@ def core_result(d: dict, texts: dict[str, str], plan: dict, review: dict, spent:
 class Series:
     """status() and every story's state are computed from the journal; nothing writes a status by hand."""
 
-    def __init__(self, repo: str | Path):
-        self.repo = Path(repo)
+    def __init__(self, repo: str | Path, store=None):
+        """store: put(story, {sid: text}) and get(story) -> {sid: text}. The only place an article's text may go."""
+        self.repo, self.store = Path(repo), store
         self.root = self.repo / PLACE
         self.journal, self.head = self.root / "journal.jsonl", self.root / "head.json"
 
@@ -442,6 +466,8 @@ class Series:
         bad = not_private(self.repo)
         if bad:
             raise Stop(bad)
+        if self.store is None:
+            raise Stop("NO_TEXT_STORE")
         with self._lock():
             if self.events() or _git(self.repo, "log", "--all", "--oneline", "-1", "--", str(PLACE)):
                 raise Stop("ALREADY_OPENED")
@@ -525,16 +551,44 @@ class Series:
         if set(given) - set(investigate.REQUESTS):
             raise Stop("UNKNOWN_FIELD")
 
-        def door(f):
+        def door(kind, f):
             def run(params):
                 with self._lock():
                     ev = self._ready()
                     if self.stories(ev).get(story) != "STARTED":
                         raise Stop("RESEARCH_CLOSED")
                     self._plan(ev, story)       # nothing is searched before the plan is sealed
-                return f(params)
+                got = f(params)
+                if kind == "article_read":
+                    self._note_reading(story, params["link"], got)
+                return got
             return run
-        return {k: door(f) for k, f in given.items()}
+        return {k: door(k, f) for k, f in given.items()}
+
+    def _note_reading(self, story: str, link: str, got) -> None:
+        """How an article was read goes into the journal at once, without its text: nobody can change it later."""
+        one = got[0] if isinstance(got, list) and len(got) == 1 and isinstance(got[0], dict) else {}
+        if dossier.reading_problem(one.get("reading"), one.get("text")):
+            raise Stop("NO_READING")
+        with self._lock():
+            ev = self._ready()
+            if self.stories(ev).get(story) != "STARTED":
+                raise Stop("RESEARCH_CLOSED")
+            self._add("READ", story=story, link=link, reading=one["reading"])
+
+    @staticmethod
+    def _readings(ev: list[dict], story: str, d) -> dict[str, dict]:
+        """{sid: the journal's record of exactly this text}; the strictest, when one text was read twice."""
+        if dossier.schema_problems(d):
+            raise Stop("BAD_DOSSIER")
+        kept = [e["data"]["reading"] for e in ev if e["event"] == "READ" and e["data"]["story"] == story]
+        out = {}
+        for s in d["sources"]:
+            mine = [r for r in kept if r["text_sha256"] == s["text_sha256"]]
+            if not mine:
+                raise Stop("NO_READING")
+            out[s["sid"]] = min(mine, key=lambda r: dossier.READ.index(r["status"]))
+        return out
 
     # the sealed plan ------------------------------------------------------------------------------------
 
@@ -587,22 +641,29 @@ class Series:
         return s
 
     def freeze(self, story: str, d: dict, texts: dict[str, str], review: dict, spent: dict) -> dict:
-        """Computes the core result and closes the story. Never a second time. The plan comes from the journal."""
+        """Computes the core result and closes the story. Never a second time. The plan and the reader's records come from
+        the journal; the texts go to the store and only their hashes stay here."""
+        if self.store is None:
+            raise Stop("NO_TEXT_STORE")
         with self._lock():
             ev = self._ready()
             self._not_closed(ev, story)
             plan = self._plan(ev, story)
             try:
-                result = core_result(d, texts, plan, review, spent)
+                readings = self._readings(ev, story, d)
+                result = core_result(d, texts, readings, plan, review, spent)
             except Stop as exc:
                 if exc.args[0] == "UNKNOWN_FIELD":
                     self._pause("UNKNOWN_FIELD")
                 raise
             if result["provisional_step"] == "EXTRA_ROUND":
                 raise Stop("RESEARCH_OPEN")
-            files = {"core/dossier.json": canon(d), "core/texts.json": canon(texts),
+            files = {"core/dossier.json": canon(d), "core/readings.json": canon(readings),
                      "core/judged.json": canon({"plan": plan, "review": review, "spent": spent}), "core/result.json": canon(result)}
             files["core/stamp.json"] = canon(self._stamp(ev, story, "core", texts, {k: sha(v) for k, v in files.items()}))
+            kept = {k: sha(t) for k, t in texts.items()}
+            self._stored(lambda: self.store.put(story, dict(texts)))
+            self._texts(story, kept)                    # what cannot be read back is not frozen
             self._save(story, "core", files)
             self._add("FROZEN", story=story, files={k: sha(v) for k, v in files.items()})
             return result
@@ -632,9 +693,30 @@ class Series:
         for name, text in files.items():
             self._write(folder / name, text, inside=folder / part)
 
+    @staticmethod
+    def _stored(f):
+        """The store's own error may name a story: only the code goes on."""
+        try:
+            return f()
+        except Exception:
+            pass
+        raise Stop("TEXTS_GONE")
+
+    def _texts(self, story: str, want: dict[str, str] | None = None) -> dict[str, str]:
+        """The story's texts from the store, exactly those that were frozen, or TEXTS_GONE. Never fetched again: the
+        page may have changed since."""
+        if self.store is None:
+            raise Stop("NO_TEXT_STORE")
+        if want is None:
+            want = json.loads((self.root / "stories" / story / "core/stamp.json").read_text(encoding="utf-8"))["texts"]
+        got = self._stored(lambda: self.store.get(story))
+        if not isinstance(got, dict) or {k: sha(t) if isinstance(t, str) else None for k, t in got.items()} != want:
+            raise Stop("TEXTS_GONE")
+        return got
+
     def _core(self, story: str) -> dict[str, dict]:
         return {n: json.loads((self.root / "stories" / story / "core" / f"{n}.json").read_text(encoding="utf-8"))
-                for n in ("dossier", "texts", "judged", "result")}
+                for n in ("dossier", "readings", "judged", "result")}
 
     # protection 5: the owner's blind assessment -----------------------------------------------------------
 
@@ -645,13 +727,13 @@ class Series:
             ev = self._ready()
             if story not in self._opened(ev)["picked"] or self.stories(ev)[story] != "FROZEN":
                 raise Stop("NOT_TO_ASSESS")
-        c = self._core(story)
+        c, texts = self._core(story), self._texts(story)
         d, claims = c["dossier"], {e["eid"]: e["claim"] for e in c["dossier"]["evidence"]}
         return {"story": story, "title": d["story"]["title"],
                 "claims": [{"id": e["eid"], "claim": e["claim"], "sentences": e["quotes"],
                             "stands_on": [claims.get(p, "") for p in e["premises"]]} for e in d["evidence"]],
                 "background": [b["text"] for b in d["background"]],
-                "sources": [{"sid": s["sid"], "publisher": s["publisher"], "url": s["url"], "text": c["texts"].get(s["sid"], "")}
+                "sources": [{"sid": s["sid"], "publisher": s["publisher"], "url": s["url"], "text": texts.get(s["sid"], "")}
                             for s in d["sources"]],
                 "answer": {"claims": {"<id>": {"supported": list(SUPPORTED), "type": list(dossier.TYPES)}},
                            "important_background_missing": list(SUPPORTED), "note": "free text, may be empty"}}
@@ -664,6 +746,7 @@ class Series:
             state = self.stories(ev).get(story)
             if story not in self._opened(ev)["picked"] or state not in ("FROZEN", "ASSESSED", "AUDITED"):
                 raise Stop("NOT_TO_ASSESS")
+            self._texts(story)                          # an assessment without the sources in sight is none
             ids = {e["eid"] for e in self._core(story)["dossier"]["evidence"]}
             try:
                 ok = (set(answer) == {"claims", "important_background_missing", "note"} and set(answer["claims"]) == ids
@@ -697,22 +780,23 @@ class Series:
         with self._lock():
             ev = self._ready(cli)
             self._may_audit(ev, self.stories(ev), story)
-        core = self._core(story)
+            texts = {s: self._texts(s) for s in self.stories(ev) if (self.root / "stories" / s / "core").exists()}
+        copy = {"dossier": self._core(story)["dossier"], "texts": texts[story]}
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            for n in ("dossier", "texts"):
-                (folder / f"{n}.json").write_text(canon(core[n]), encoding="utf-8")
+            for n, x in copy.items():
+                (folder / f"{n}.json").write_text(canon(x), encoding="utf-8")
             raw = self.call("AUDIT", story, self._worker("prompt", folder), ask, cli)
             notes = json.loads(self._worker("notes", folder, raw))
         with self._lock():
             ev = self._ready()                      # the frozen files once more, after the auditor ran
-            files = {"audit/notes.json": canon(notes)}
-            files["audit/stamp.json"] = canon(self._stamp(ev, story, "audit", core["texts"], {k: sha(v) for k, v in files.items()}))
+            files = {"audit/notes.json": canon([{**n, "differences": _ours(n["differences"])} for n in notes])}
+            files["audit/stamp.json"] = canon(self._stamp(ev, story, "audit", texts[story], {k: sha(v) for k, v in files.items()}))
             self._save(story, "audit", files)
             for s in self.stories(ev):              # with the notes there, every core result comes out the same
-                if (self.root / "stories" / s / "core").exists():
+                if s in texts:
                     c = self._core(s)
-                    if canon(core_result(c["dossier"], c["texts"], **c["judged"])) != canon(c["result"]):
+                    if canon(core_result(c["dossier"], texts[s], c["readings"], **c["judged"])) != canon(c["result"]):
                         self._pause("CORE_CHANGED")
             self._add("AUDITED", story=story, files={k: sha(v) for k, v in files.items()})
 

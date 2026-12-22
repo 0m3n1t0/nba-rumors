@@ -13,11 +13,13 @@ in the dossier (decision 20: citations, not full articles).
 """
 from __future__ import annotations
 
+import difflib
 import hashlib
+import re
 
 import quote_diff
 from final_read import EVIDENCE_MATCH
-from script import _toks, quote_match
+from script import QSTOP, _toks, quote_match
 
 TYPES = ("FACT", "REPORTED", "INFERENCE", "POSSIBILITY")
 RELATIONS = ("DIRECT", "ATTRIBUTED", "CONTEXT")
@@ -66,6 +68,49 @@ FIELDS = {
 
 def text_hash(text: str) -> str:
     return hashlib.sha256((text or "").encode("utf-8")).hexdigest()
+
+
+# ---------- how a source was read (stage 2; source_reader.py makes the record, never the AI) ----------
+
+# the stricter first. NO_CUT_FOUND: no sign of a cut was found. No status says that the article is whole.
+READ = ("FAILED", "PARTIAL", "UNPROVEN", "NO_CUT_FOUND")
+READING = {"status": STR, "reasons": LIST, "marks": LIST, "chars": (int,), "text_sha256": OPT, "read_at": STR,
+           "revision": (int, type(None))}
+READ_CODES = {
+    "FAILED": {"LINK_REFUSED", "LINK_NOT_DECODED", "NO_ANSWER", "BAD_STATUS", "TRANSFER_CUT", "BODY_UNFINISHED", "BODY_DAMAGED",
+               "ENCODING_NOT_SUPPORTED", "TOO_LARGE", "NO_TEXT", "API_ERROR", "OTHER_REVISION"},
+    "PARTIAL": {"PUBLISHER_SAYS_LOCKED", "BODY_END_MISSING"},
+    "UNPROVEN": {"TRANSFER_END_UNPROVEN", "BODY_SENTENCE_MISSING"},
+    "NO_CUT_FOUND": set(),
+}
+READ_MARKS = {"HTML_END_SEEN"}
+
+
+def reading_problem(r, text: str | None) -> str | None:
+    """None = a whole record that fits this text. Only fixed codes may stand in it, so no text can hide there."""
+    if (not isinstance(r, dict) or set(r) != set(READING)
+            or any(not isinstance(r[f], t) or isinstance(r[f], bool) for f, t in READING.items())
+            or not all(isinstance(x, str) for x in r["reasons"] + r["marks"])):
+        return "a record of a wrong form"
+    why = set(r["reasons"])
+    if r["status"] not in READ or not set(r["marks"]) <= READ_MARKS or not re.fullmatch(r"[\dT:+-]{1,40}", r["read_at"]):
+        return "an unknown value"
+    # the status is the strictest its reasons name: neither can be changed alone
+    if r["status"] != next((s for s in READ if READ_CODES[s] & why), "NO_CUT_FOUND") or not why <= set().union(*READ_CODES.values()):
+        return "the status is not the one its reasons give"
+    if r["status"] == "FAILED":
+        return "a text beside FAILED" if text or r["text_sha256"] or r["chars"] else None
+    if not isinstance(text, str) or not text.strip():
+        return "no text"
+    return None if (r["text_sha256"], r["chars"]) == (text_hash(text), len(text)) else "another text"
+
+
+def standing(d: dict, readings: dict[str, dict]) -> dict:
+    """The dossier without the quotes from a PARTIAL source (his decision 2026-12-22): such a source carries no claim, no
+    angle and no side of TWO_VERSIONS, and is no second confirmation. What it disputes stays: it may raise a doubt,
+    never settle one, because the claim that would settle it has lost its quote here."""
+    out = {s for s, r in readings.items() if r["status"] == "PARTIAL"}
+    return {**d, "evidence": [{**e, "quotes": [q for q in e["quotes"] if q["sid"] not in out]} for e in d["evidence"]]}
 
 
 def _fields(name: str, item, where: str, out: list) -> bool:
@@ -310,8 +355,8 @@ def _alone(d: dict, eid: str, prov: tuple[dict[str, set], list, set]) -> str:
     e = ev[eid]
     kinds = {s["sid"]: s["kind"] for s in d["sources"]}
     sids = {q["sid"] for q in e["quotes"]}
-    if e["official"] and (any(kinds.get(s) in ("official", "stats") for s in sids)
-                          or (e["relation"] == "DIRECT" and e["speaker"])):
+    if e["official"] and sids and (any(kinds.get(s) in ("official", "stats") for s in sids)
+                                   or (e["relation"] == "DIRECT" and e["speaker"])):
         return "OFFICIAL"
     n = independent((r for s in sids for r in prov[0].get(s, ())), prov[1], prov[2])
     return "CORROBORATED" if n >= 2 else "SINGLE" if sids else "NONE"
@@ -348,7 +393,28 @@ def corroboration_table(d: dict, copied=()) -> list[dict]:
 def in_text(sentence: str, text: str) -> bool:
     """The sentence's PLACE is in the text (0.85 of its words, final_read's rule). Never a proof that the quote
     is right: a dropped "not" still matches fully; quote_differences() shows what differs."""
-    return len(_toks(sentence)) >= 2 and quote_match(sentence, _toks(text)) >= EVIDENCE_MATCH
+    q, words = _toks(sentence), _toks(text)
+    if len(q) < 2:
+        return False
+    if f" {' '.join(q)} " in f" {' '.join(words)} ":
+        return True
+    return quote_match(sentence, words) >= EVIDENCE_MATCH or _match_from(q, words, STARTS) >= EVIDENCE_MATCH
+
+
+STARTS = 300        # script.quote_match looks at the first 300 places only: enough for a text cut at 6000 signs
+
+
+def _match_from(q: list[str], words: list[str], first: int) -> float:
+    """script.quote_match's own measure at the places it never reaches in a long text (stage 2, problem 14). The 0.85 rule is
+    the same; a test holds the two measures equal from the first place on."""
+    rare = {w for w in q if len(w) > 3 and w not in QSTOP} or set(q)
+    best = 0.0
+    for i in [i for i, w in enumerate(words) if w in rare][first:]:
+        m = difflib.SequenceMatcher(None, q, words[max(0, i - len(q) - 4): i + len(q) + 4], autojunk=False)
+        best = max(best, sum(b.size for b in m.get_matching_blocks()) / len(q))
+        if best >= 0.999:
+            break
+    return best
 
 
 def quote_differences(d: dict, texts: dict[str, str]) -> list[dict]:

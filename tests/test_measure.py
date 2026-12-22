@@ -81,8 +81,26 @@ def right(eids=("e1", "e2", "e3")):
     return {"claims": {e: {"supported": "YES", "type": "REPORTED"} for e in eids}, "important_background_missing": "NO", "note": ""}
 
 
+class Memory:
+    """A store that lives as long as the test: only invented texts, and src/ has none (stage 3 builds it)."""
+
+    def __init__(self):
+        self.kept = {}
+
+    def put(self, story, texts):
+        self.kept[story] = dict(texts)
+
+    def get(self, story):
+        return self.kept.get(story)
+
+
+def readings(d, texts):
+    return {s["sid"]: T.read_as(texts[s["sid"]]) for s in d["sources"]}
+
+
 class Base(unittest.TestCase):
     def setUp(self):
+        self.store = Memory()
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.repo = self.tmp / "private"
@@ -99,7 +117,7 @@ class Base(unittest.TestCase):
                   mock.patch.object(socket.socket, "connect", side_effect=AssertionError("network"))):
             p.start()
             self.addCleanup(p.stop)
-        self.s = M.Series(self.repo)
+        self.s = M.Series(self.repo, self.store)
 
     def refused(self, code, f, *a, **kw):
         with self.assertRaises(M.Stop) as got:
@@ -117,13 +135,21 @@ class Base(unittest.TestCase):
             self.s.consent(k, "yes, test", DAY)
         return self.s
 
-    def started(self, sid):
-        """Its first call and its sealed plan."""
+    def started(self, sid, texts=None, read=None):
+        """Its first call, its sealed plan and its articles read."""
         self.s.call("RESEARCH", sid, "p", lambda p: cli_answer(), CLI)
         self.s.plan(sid, PLAN)
+        self.read(sid, texts, read)
 
-    def research(self, sid, d=None, texts=None, review=None, spent=None):
-        self.started(sid)
+    def read(self, sid, texts=None, read=None):
+        """Through the series' own door, as the research does it. read = {sid: reasons}."""
+        texts = texts or T.TEXTS
+        door = self.s.handlers(sid, {"article_read": lambda p: [{"text": texts[p["link"]], "reading": T.read_as(texts[p["link"]], *(read or {}).get(p["link"], ()))}]})
+        for k in texts:
+            door["article_read"]({"link": k})
+
+    def research(self, sid, d=None, texts=None, review=None, spent=None, read=None):
+        self.started(sid, texts, read)
         return self.s.freeze(sid, d or T.good(), texts or T.TEXTS, review or REVIEW, spent or SPENT)
 
     def ready_to_audit(self, n=M.PICKED):
@@ -154,7 +180,7 @@ class ZeroInfluence(Base):
             self.assertFalse(names & {"evidence_audit", "audit_worker", "importlib"}, f)
         for f in ("dossier", "identity", "investigate", "quote_diff"):
             self.assertNotIn("audit_ok", (src / f"{f}.py").read_text(encoding="utf-8"))
-        self.assertEqual(M.core_result.__code__.co_varnames[:M.core_result.__code__.co_argcount], ("d", "texts", "plan", "review", "spent"))
+        self.assertEqual(M.core_result.__code__.co_varnames[:M.core_result.__code__.co_argcount], ("d", "texts", "readings", "plan", "review", "spent"))
         self.assertEqual(D.check.__code__.co_varnames[:D.check.__code__.co_argcount], ("d", "texts", "context", "cut"))
 
     def six(self, sid):
@@ -174,7 +200,7 @@ class ZeroInfluence(Base):
         self.assertLessEqual(len(plain) + len(garbage), M.LIMIT)
         runs = []
         for batch in (plain + garbage, opposite + garbage):
-            self.s = M.Series(self.repo)
+            self.s = M.Series(self.repo, self.store)
             shutil.rmtree(self.s.root, ignore_errors=True)
             self.ready_to_audit(len(batch))
             before, six = self.core(), {i: self.six(i) for i in self.s.stories()}
@@ -202,7 +228,7 @@ class ZeroInfluence(Base):
     def test_z5_every_kind_of_change_is_seen(self):
         self.ready_to_audit()
         folder, change = self.s.root / "stories/02", None
-        for change in (lambda: (folder / "core/dossier.json").write_text("{}"), lambda: (folder / "core/texts.json").unlink(),
+        for change in (lambda: (folder / "core/dossier.json").write_text("{}"), lambda: (folder / "core/readings.json").unlink(),
                        lambda: (folder / "core/auditor.json").write_text("{}"), lambda: next((folder / "core").glob("stamp.json")).write_text("{}")):
             keep = {f: f.read_bytes() for f in (folder / "core").iterdir()}
             change()
@@ -218,8 +244,8 @@ class ZeroInfluence(Base):
         self.ready_to_audit()
         clean = M.core_result
 
-        def leaking(d, texts, plan, review, spent):
-            r = clean(d, texts, plan, review, spent)
+        def leaking(d, texts, readings, plan, review, spent):
+            r = clean(d, texts, readings, plan, review, spent)
             for f in self.s.root.glob("stories/*/audit/notes.json"):
                 if any(n["verdict"] == "NOT_SUPPORTED" for n in json.loads(f.read_text())):
                     r["provisional_step"] = "REJECT"
@@ -289,7 +315,7 @@ class Separation(Base):
         self.audit("01", said(e1="NOT_SUPPORTED"))
         shutil.rmtree(self.s.root / "stories/01/audit")
         c = self.s._core("01")
-        self.assertEqual(M.canon(M.core_result(c["dossier"], c["texts"], **c["judged"])), M.canon(c["result"]))
+        self.assertEqual(M.canon(M.core_result(c["dossier"], self.s._texts("01"), c["readings"], **c["judged"])), M.canon(c["result"]))
 
     def test_s4_the_only_processes_are_git_and_the_auditor(self):
         tree = ast.parse((ROOT / "src/measure.py").read_text(encoding="utf-8"))
@@ -347,7 +373,7 @@ class States(Base):
                      (doors["wiki"], ({"query": "x"},)), (self.s.freeze, ("01", T.good(), T.TEXTS, REVIEW, SPENT)),
                      (self.s.plan, ("01", PLAN)), (self.s.extend_plan, ("01", PLAN["must_have"])),
                      (self.s.defer, ("01", "TECHNICAL")), (self.s.consent, ("AUDIT", "yes", DAY)), (self.s.form, ("01",)),
-                     (self.s.criterion, ("known_errors", "MET", 1, 1)), (M.Series(self.repo).call, ("RESEARCH", "01", "p", no, CLI))):
+                     (self.s.criterion, ("known_errors", "MET", 1, 1)), (M.Series(self.repo, self.store).call, ("RESEARCH", "01", "p", no, CLI))):
             self.refused("PAUSED", f, *a)
 
     def test_c4_only_his_words_for_this_pause_resume(self):
@@ -379,7 +405,7 @@ class States(Base):
         for bad in ("02", "21", "", "00"):
             self.refused("OUT_OF_ORDER", self.s.call, "RESEARCH", bad, "p", lambda p: self.fail("called"), CLI)
         for i, sid in enumerate(self.s.stories()):
-            s = M.Series(self.repo)                                    # as after a restart
+            s = M.Series(self.repo, self.store)                                    # as after a restart
             s.call("RESEARCH", sid, "p", lambda p: cli_answer(), CLI)
             s.defer(sid, "BAD_ANSWER")
             self.assertEqual(self.s.report()["technical"]["started"], i + 1)
@@ -395,7 +421,7 @@ class States(Base):
             raise KeyboardInterrupt
         with self.assertRaises(KeyboardInterrupt):
             self.s.call("RESEARCH", "01", "p", dies, CLI)
-        self.assertEqual(M.Series(self.repo).stories()["01"], "STARTED")
+        self.assertEqual(M.Series(self.repo, self.store).stories()["01"], "STARTED")
         self.refused("OUT_OF_ORDER", self.s.call, "RESEARCH", "02", "p", lambda p: self.fail("called"), CLI)
 
     def test_c6_two_runs_at_once(self):
@@ -404,9 +430,9 @@ class States(Base):
         def work():
             for _ in range(5):
                 with contextlib.suppress(M.Stop):
-                    M.Series(self.repo).call("RESEARCH", "01", "p", lambda p: cli_answer(), CLI)
+                    M.Series(self.repo, self.store).call("RESEARCH", "01", "p", lambda p: cli_answer(), CLI)
                 with contextlib.suppress(M.Stop):
-                    M.Series(self.repo).call("RESEARCH", "02", "p", lambda p: cli_answer(), CLI)
+                    M.Series(self.repo, self.store).call("RESEARCH", "02", "p", lambda p: cli_answer(), CLI)
         ctx = multiprocessing.get_context("fork")
         jobs = [ctx.Process(target=work) for _ in range(4)]
         for j in jobs:
@@ -539,7 +565,7 @@ class Versions(Base):
 
     def test_v5_another_model_answered(self):
         for models in (("other",), (MODEL, "other")):
-            self.s = M.Series(self.repo)
+            self.s = M.Series(self.repo, self.store)
             shutil.rmtree(self.s.root, ignore_errors=True)
             self.opened()
             self.paused("MODEL_CHANGED", self.s.call, "RESEARCH", "01", "p", lambda p, m=models: cli_answer(models=m), CLI)
@@ -649,7 +675,7 @@ class PlaceCostAndLog(Base):
 
     def test_k1_no_model_without_each_consent(self):
         for given in ((), ("RESEARCH",), ("NO_EXTRA_COST",), ("NO_EXTRA_COST", "AUDIT")):
-            self.s = M.Series(self.repo)
+            self.s = M.Series(self.repo, self.store)
             shutil.rmtree(self.s.root, ignore_errors=True)
             self.opened(consents=given)
             self.refused("NO_CONSENT", self.s.call, "RESEARCH", "01", "p", lambda p: self.fail("called"), CLI)
@@ -719,6 +745,7 @@ class PlaceCostAndLog(Base):
         inv.start_round()
         self.assertEqual(inv.run([T.req("wiki", query="x")])[0]["result"], "ran")
         self.assertEqual(len(got), 1)
+        self.read("01")
         self.s.freeze("01", T.good(), T.TEXTS, REVIEW, SPENT)
         self.refused("RESEARCH_CLOSED", doors["wiki"], {"query": "x"})
         self.refused("UNKNOWN_FIELD", self.s.handlers, "01", {"upload": print})
@@ -744,6 +771,7 @@ class PlaceCostAndLog(Base):
                     traceback.print_exc()
                 else:
                     self.assertEqual(a, ("01", PLAN), "not refused")          # the one good plan among them
+                    self.read("01")
         self.assertIn("Stop:", out.getvalue())
         self.assertNotIn(CANARY, out.getvalue())
         self.s.resume(self.s.pause_id(), "yes", DAY)
@@ -817,7 +845,7 @@ class SealedPlan(Base):
         self.assertEqual((r["unmet"], r["provisional_step"]), ({"B": ["MUST_HAVE_UNMET"]}, "NEXT_WITH_LIMITS"))
         kept = self.s._core("01")["judged"]
         self.assertEqual([m["id"] for m in kept["plan"]["must_have"]], ["m1", "m2"])
-        self.assertEqual(M.core_result(T.good(), T.TEXTS, **kept), r)
+        self.assertEqual(M.core_result(T.good(), T.TEXTS, readings(T.good(), T.TEXTS), **kept), r)
         self.paused("AFTER_FREEZE", self.s.extend_plan, "01", [{**more, "id": "m3"}])
 
     def test_t6_a_field_nobody_knows_stops_the_series(self):
@@ -826,20 +854,184 @@ class SealedPlan(Base):
         self.paused("UNKNOWN_FIELD", self.s.plan, "01", {**PLAN, "audit": "SUPPORTS"})
 
 
+class TextsStayOut(Base):
+    """Stage 2, W14, W17 and W22-W27 of docs/P1_RESEARCH_AI.md, part III: no article's text is written anywhere, and how it was read is the
+    journal's word, not the dossier's."""
+
+    def test_w22_no_series_without_a_store(self):
+        bare = M.Series(self.repo)
+        self.refused("NO_TEXT_STORE", bare.open, stories(), new(), MODEL, CLI)
+        self.assertFalse(self.s.root.exists())
+        self.opened()
+        self.started("01")
+        before = sorted(str(f) for f in self.s.root.rglob("*"))
+        for f, a in ((bare.freeze, ("01", T.good(), T.TEXTS, REVIEW, SPENT)),):
+            self.refused("NO_TEXT_STORE", f, *a)
+        self.assertEqual((sorted(str(f) for f in self.s.root.rglob("*")), self.s.stories()["01"]), (before, "STARTED"))
+        self.research_rest()
+        for f, a in ((bare.form, (self.picked[0],)), (bare.assess, (self.picked[0], right()))):
+            self.refused("NO_TEXT_STORE", f, *a)
+
+    def research_rest(self):
+        self.s.freeze("01", T.good(), T.TEXTS, REVIEW, SPENT)
+        for sid in list(self.s.stories())[1:]:
+            self.research(sid)
+
+    def test_w23_w24_the_whole_way_leaves_no_text_behind(self):
+        """The rest of a quoted sentence, its neighbour and a paragraph nobody quotes: in no file, no git object, no line of the journal, no log."""
+        marks = [f"{CANARY}{x}" for x in ("rest", "beside", "alone")]
+        texts = {**T.TEXTS, "s1": T.TEXTS["s1"].replace("in the fourth quarter. ", f"in the fourth quarter and {marks[0]} too. {marks[1]} was there. ") + f"\n{marks[2]} closed it."}
+        d = T.good()
+        d["sources"][0]["text_sha256"] = D.text_hash(texts["s1"])
+        self.opened(10)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            for sid in self.s.stories():
+                self.research(sid, d, texts)
+            self.assertTrue(all(m in json.dumps(self.s.form(self.picked[0])) for m in marks))        # the owner still sees it all
+            for sid in self.picked:
+                self.s.assess(sid, right())
+            real, asked = self.s.call, []
+            with mock.patch.object(self.s, "call", lambda k, s, p, ask, cli: asked.append(p) or real(k, s, p, ask, cli)):
+                self.s.audit("01", lambda p: cli_answer(said()), CLI)
+            self.s.report()
+        self.assertIn(marks[1], asked[0])                                          # and so does the auditor
+        folder = self.s.root / "stories/01"
+        self.assertEqual({f.name for f in (folder / "core").iterdir()}, {"dossier.json", "readings.json", "judged.json", "result.json", "stamp.json"})
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-qm", "x")
+        objects = subprocess.run("git cat-file --batch-all-objects --batch", shell=True, cwd=self.repo, capture_output=True).stdout
+        self.assertIn(b"lazy with the passes in the fourth quarter", objects)       # the citation is there
+        files = b"".join(f.read_bytes() for f in self.tmp.rglob("*") if f.is_file())
+        for m in marks:
+            self.assertFalse(m.encode() in objects + files + out.getvalue().encode(), m)
+        stamp = json.loads((folder / "core/stamp.json").read_text())
+        self.assertEqual(stamp["texts"], {k: M.sha(v) for k, v in texts.items()})
+
+    def test_w25_gone_or_changed_texts_stop_it_and_are_not_fetched_again(self):
+        self.opened(10)
+        for sid in self.s.stories():
+            self.research(sid)
+        sid, keep = self.picked[0], copy.deepcopy(self.store.kept)
+        no = lambda p: self.fail("called")  # noqa: E731
+
+        def boom(story):
+            raise OSError(CANARY)
+        for spoil in (lambda s: self.store.kept.pop(s), lambda s: self.store.kept[s].pop("s3"), lambda s: self.store.kept[s].update(s1=T.TEXTS["s1"] + " "),
+                      lambda s: self.store.kept[s].update(s9="x"), lambda s: self.store.kept.update({s: "x"}), lambda s: self.store.kept[s].update(s1=None)):
+            self.store.kept = copy.deepcopy(keep)
+            spoil(sid)
+            self.refused("TEXTS_GONE", self.s.form, sid)
+            self.refused("TEXTS_GONE", self.s.assess, sid, right())
+        self.store.kept = copy.deepcopy(keep)
+        with mock.patch.object(self.store, "get", boom):
+            self.refused("TEXTS_GONE", self.s.form, sid)
+        for s in self.picked:
+            self.s.assess(s, right())
+        self.store.kept.pop("07")                                                  # another story's texts stop the audit too, before any call
+        self.refused("TEXTS_GONE", self.s.audit, "01", no, CLI)
+        self.assertEqual([e for e in self.s.events() if e["event"] == "CALL" and e["data"]["kind"] == "AUDIT"], [])
+        self.store.kept = keep
+        self.audit("01", said())
+
+    def test_w25_what_cannot_be_read_back_is_not_frozen(self):
+        self.opened()
+        self.started("01")
+
+        def boom(*a):
+            raise OSError(CANARY)
+        for name, f in (("put", lambda *a: None), ("put", boom), ("get", boom)):
+            with mock.patch.object(self.store, name, f):
+                self.refused("TEXTS_GONE", self.s.freeze, "01", T.good(), T.TEXTS, REVIEW, SPENT)
+        self.assertEqual((self.s.stories()["01"], (self.s.root / "stories").exists()), ("STARTED", False))
+        self.s.freeze("01", T.good(), T.TEXTS, REVIEW, SPENT)
+
+    def test_w26_the_code_has_no_store_and_no_writer_of_a_text(self):
+        """Changes only with stage 3: until then nothing in src/ can be given to Series as a store."""
+        mine = ("dossier", "identity", "investigate", "quote_diff", "measure", "source_reader", "evidence_audit", "audit_worker")
+        for f in mine:
+            tree = ast.parse((ROOT / "src" / f"{f}.py").read_text(encoding="utf-8"))
+            for c in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)):
+                self.assertFalse({"put", "get"} <= {n.name for n in c.body if isinstance(n, ast.FunctionDef)}, f"{f}.{c.name}")
+            if f != "measure":
+                calls = {getattr(n.func, "attr", getattr(n.func, "id", "")) for n in ast.walk(tree) if isinstance(n, ast.Call)}
+                self.assertFalse(calls & {"open", "write_text", "write_bytes", "dump", "mkdir"}, f)
+        self.assertNotIn("core/texts", (ROOT / "src/measure.py").read_text(encoding="utf-8"))
+        self.assertIn("source_reader.py", M.PARTS)
+
+    def test_w14_a_text_changed_after_it_was_read(self):
+        self.opened()
+        self.started("01")
+        changed = {**T.TEXTS, "s1": T.TEXTS["s1"].replace("Boston", "boston", 1)}
+        d = T.good()
+        d["sources"][0]["text_sha256"] = D.text_hash(changed["s1"])
+        self.refused("NO_READING", self.s.freeze, "01", d, changed, REVIEW, SPENT)   # nobody ever read this text
+        r = self.s.freeze("01", T.good(), changed, REVIEW, SPENT)                   # the dossier names the read one, the text is another
+        self.assertEqual((r["unmet"]["A"], r["unmet"]["D"], [x[1] for x in r["mechanical"]]), (["BROKEN_CLAIM"], ["BROKEN_CLAIM"], ["source s1"]))
+        other = readings(T.good(), T.TEXTS)
+        other["s1"] = {**other["s1"], "text_sha256": D.text_hash("x")}
+        r = M.core_result(T.good(), T.TEXTS, other, PLAN, REVIEW, SPENT)            # the record alone names another text
+        self.assertEqual((r["completeness"]["A"], [x[1] for x in r["mechanical"]]), (False, ["source s1"]))
+
+    def test_w17_a_source_nobody_read_or_with_another_status(self):
+        self.opened()
+        self.s.call("RESEARCH", "01", "p", lambda p: cli_answer(), CLI)
+        self.s.plan("01", PLAN)
+        self.read("01", {k: v for k, v in T.TEXTS.items() if k != "s3"})
+        self.refused("NO_READING", self.s.freeze, "01", T.good(), T.TEXTS, REVIEW, SPENT)
+        told = T.good()
+        told["sources"][0]["status"] = "NO_CUT_FOUND"                              # the author's word has no place in the dossier
+        self.refused("BAD_DOSSIER", self.s.freeze, "01", told, T.TEXTS, REVIEW, SPENT)
+        door = self.s.handlers("01", {"article_read": lambda p: p["got"]})["article_read"]
+        good = T.read_as(T.TEXTS["s3"], "TRANSFER_END_UNPROVEN")
+        for got in ([{"text": T.TEXTS["s3"]}], [{"text": T.TEXTS["s3"], "reading": {**good, "status": "NO_CUT_FOUND"}}],
+                    [{"text": T.TEXTS["s1"], "reading": good}], None, [], ["x"]):
+            self.refused("NO_READING", door, {"link": "s3", "got": got})
+        self.read("01", {"s3": T.TEXTS["s3"]}, {"s3": ["TRANSFER_END_UNPROVEN"]})
+        self.read("01", {"s3": T.TEXTS["s3"]})                                     # read again without a sign: the stricter record stays
+        r = self.s.freeze("01", T.good(), T.TEXTS, REVIEW, SPENT)
+        self.assertEqual((r["source_limits"], r["provisional_step"]), ([{"sid": "s3", "code": "SOURCE_END_UNPROVEN"}], "NEXT"))
+        good_ones = readings(T.good(), T.TEXTS)
+        for bad in (None, {}, {k: v for k, v in good_ones.items() if k != "s3"}, {**good_ones, "s9": good_ones["s1"]},
+                    {**good_ones, "s1": {**good_ones["s1"], "status": "WHOLE"}}, {**good_ones, "s1": T.read_as(None, "NO_TEXT")}):
+            self.refused("NO_READING", M.core_result, T.good(), T.TEXTS, bad, PLAN, REVIEW, SPENT)
+
+    def test_w17_a_failed_link_stays_in_the_journal(self):
+        self.opened()
+        self.started("01")
+        door = self.s.handlers("01", {"article_read": lambda p: [{"reading": T.read_as(None, "BODY_UNFINISHED")}]})["article_read"]
+        door({"link": "https://n.example/1"})
+        last = self.s.events()[-1]
+        self.assertEqual((last["event"], last["data"]["link"], last["data"]["reading"]["reasons"]), ("READ", "https://n.example/1", ["BODY_UNFINISHED"]))
+
+    def test_an_article_that_arrives_after_the_story_closed(self):
+        self.opened()
+        self.started("01")
+
+        def late(p):
+            self.s.freeze("01", T.good(), T.TEXTS, REVIEW, SPENT)
+            return [{"text": "x y", "reading": T.read_as("x y")}]
+        self.refused("RESEARCH_CLOSED", self.s.handlers("01", {"article_read": late})["article_read"], {"link": "s9"})
+
+
 class CoreResult(Base):
+    @staticmethod
+    def core_(d, *judged):
+        return M.core_result(d, T.TEXTS, readings(d, T.TEXTS), *judged)
+
     def test_the_level_half_is_computed_not_told(self):
         d = T.good()
-        self.assertTrue(M.core_result(d, T.TEXTS, PLAN, REVIEW, SPENT)["completeness"]["D"])
+        self.assertTrue(self.core_(d, PLAN, REVIEW, SPENT)["completeness"]["D"])
         d["evidence"][1]["type"] = "FACT"                                      # SINGLE told as a FACT
-        r = M.core_result(d, T.TEXTS, PLAN, C.review(angle={"index": 1}), SPENT)
+        r = self.core_(d, PLAN, C.review(angle={"index": 1}), SPENT)
         self.assertEqual((r["completeness"]["D"], r["provisional_step"]), (False, "SWITCH_ANGLE"))     # the first angle is sound
-        self.assertTrue(M.core_result(d, T.TEXTS, PLAN, REVIEW, SPENT)["completeness"]["D"])      # the other angle does not stand on it
+        self.assertTrue(self.core_(d, PLAN, REVIEW, SPENT)["completeness"]["D"])      # the other angle does not stand on it
         d["angles"][0]["eids"] = ["e3"]                                        # through its premise it does
-        r = M.core_result(d, T.TEXTS, PLAN, REVIEW, SPENT)
+        r = self.core_(d, PLAN, REVIEW, SPENT)
         self.assertEqual((r["completeness"]["D"], r["provisional_step"]), (False, "REJECT"))
 
     def test_never_complete_and_never_executable(self):
-        r = M.core_result(T.good(), T.TEXTS, PLAN, REVIEW, SPENT)
+        r = self.core_(T.good(), PLAN, REVIEW, SPENT)
         self.assertEqual((r["missing"], r["research"], r["reasons"], r["executable"], r["label"], r["mechanical"]),
                          ([], "INSUFFICIENT", ["AUDIT_NOT_VALIDATED"], False, "UNVALIDATED", []))
         self.assertTrue(r["open_questions"])
@@ -847,7 +1039,7 @@ class CoreResult(Base):
     def test_counters_of_a_wrong_shape_are_refused(self):
         for spent, why in ((None, "UNKNOWN_FIELD"), ({**SPENT, "other_confirmed_angle": True}, "UNKNOWN_FIELD"),
                            ({k: v for k, v in SPENT.items() if k != "stopped"}, "UNKNOWN_FIELD"), ({**SPENT, "gap_requests": "1", "story_extra": 0}, "BAD_ANSWER")):
-            self.refused(why, M.core_result, T.good(), T.TEXTS, PLAN, C.review({"eids": []}), spent)
+            self.refused(why, self.core_, T.good(), PLAN, C.review({"eids": []}), spent)
 
     def test_an_unfinished_research_is_not_frozen(self):
         self.opened()

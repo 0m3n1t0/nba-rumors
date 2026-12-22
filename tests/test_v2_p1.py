@@ -308,6 +308,13 @@ class Provenance(unittest.TestCase):
         self.assertIn("provenance", {c for c, _, _ in D.check(d, TEXTS)})
 
 
+def read_as(text, *reasons, marks=()):
+    """The record source_reader.py would make of this text, invented: its status follows from the reasons."""
+    status = next((s for s in D.READ if D.READ_CODES[s] & set(reasons)), "NO_CUT_FOUND")
+    return {"status": status, "reasons": list(reasons), "marks": list(marks), "chars": len(text or ""), "text_sha256": D.text_hash(text) if text else None,
+            "read_at": "2026-12-22T20:00:00+04:00", "revision": None}
+
+
 def req(kind, **params):
     return {"type": kind, "params": params, "question": "why?"}
 
@@ -320,7 +327,7 @@ class Executor(unittest.TestCase):
             self.calls.append(p)
             n = len(self.calls)
             return [{"title": "t", "link": f"https://n.example/{n}"}, {"title": "bad", "link": "file:///etc/passwd"}]
-        h = {"news_search": search, "article_read": lambda p: [{"text": "body"}], **more}
+        h = {"news_search": search, "article_read": lambda p: [{"text": "body", "reading": read_as("body")}], **more}
         return I.Investigation(h)
 
     def test_only_typed_requests(self):
@@ -410,14 +417,23 @@ class Executor(unittest.TestCase):
     def test_a_failure_stops_nothing(self):
         def boom(p):
             raise OSError("secret path")
-        x = self.inv(wiki=boom, article_read=lambda p: [{"text": " "}])
+        x = self.inv(wiki=boom, article_read=lambda p: [{"reading": read_as(None, "NO_TEXT")}])
         x.start_round()
         rows = x.run([req("wiki", query="a"), req("stats", team="b"), req("news_search", query="a", days=3),
                       req("article_read", link="https://n.example/1")])
         self.assertEqual([(r["result"], r["why"]) for r in rows],
-                         [("failed", "OSError"), ("refused", "no handler for this type"), ("ran", None), ("failed", "no text")])
+                         [("failed", "OSError"), ("refused", "no handler for this type"), ("ran", None), ("failed", "NO_TEXT")])
         self.assertEqual(x.texts, {})
         self.assertEqual(len(x.log), 4)
+
+    def test_no_text_without_the_readers_own_record(self):
+        """W17: a text alone, a record of another text or a status its reasons do not give is no reading."""
+        for got in ([{"text": "body"}], [{"text": "body", "reading": read_as("other")}], [{"text": "body", "reading": {**read_as("body"), "status": "UNPROVEN"}}],
+                    [{"text": "body", "reading": read_as(None, "NO_ANSWER")}], [{"text": "body", "reading": read_as("body")}] * 2, [], None):
+            x = self.inv(article_read=lambda p, got=got: got)
+            x.start_round()
+            row = x.run([req("news_search", query="a", days=3), req("article_read", link="https://n.example/1")])[1]
+            self.assertEqual((row["result"], row["why"], x.texts, x.readings), ("failed", "no reading record", {}, {}))
 
     def test_google_news_handler(self):
         seen = []
@@ -841,7 +857,7 @@ class DifferencesInTheAudit(unittest.TestCase):
 class NotInProduction(unittest.TestCase):
     def test_no_stage_imports_p1_and_p1_calls_no_model(self):
         root = ROOT
-        mine = {"dossier", "investigate", "evidence_audit", "identity", "quote_diff", "measure", "audit_worker"}
+        mine = {"dossier", "investigate", "evidence_audit", "identity", "quote_diff", "measure", "audit_worker", "source_reader"}
         for f in sorted((root / "src").glob("*.py")):
             text = f.read_text(encoding="utf-8")
             if f.stem in mine:

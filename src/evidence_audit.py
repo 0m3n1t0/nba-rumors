@@ -4,7 +4,8 @@ consequence. The fourth of the four agreed parts.
 
 NOTES ONLY (his decision 2026-12-22): the false-alarm criterion (7/94) is INSUFFICIENT, so the
 auditor may only write notes. notes() says what the table WOULD do; nothing here changes a dossier,
-and no function that applies a consequence exists. Nothing calls a model: audit() needs an `ask`
+no function that applies a consequence exists, and no core module (dossier, investigate, identity, quote_diff)
+imports this one or takes its answer. measure.py runs it after the core result is frozen, in another process. Nothing calls a model: audit() needs an `ask`
 from the caller, and has been tried on invented answers only. No model has a competence PASS.
 """
 from __future__ import annotations
@@ -19,7 +20,6 @@ SOURCE_VERDICTS = ("SUPPORTS", "PARTIAL", "STRETCHED", "CONTEXT_CHANGED", "ATTRI
 INFERENCE_VERDICTS = ("VALID", "WEAK", "INVALID")
 EFFECTS = ("NONE", "CHANGES", "UNCLEAR")
 CHANGE_KINDS = ("NEGATION", "NAME", "NUMBER", "DATE", "TIME", "ATTRIBUTION", "MODALITY", "CONTEXT", "OTHER")
-BLOCKING = False        # never True without the owner's separate yes (7/94 INSUFFICIENT)
 
 # design 3.1, the consequence of every verdict (what it WOULD be)
 WOULD = {
@@ -177,13 +177,8 @@ def notes(d: dict, verdicts: dict[str, dict], texts: dict[str, str]) -> list[dic
                               "look": bool(x["hints"]) and a["effect"] == "NONE"})
         out.append({"eid": e["eid"], "claim": e["claim"], "type": e["type"], "verdict": v["verdict"],
                     "would": WOULD[v["verdict"]], "why": v.get("why", ""), "evidence": v.get("evidence"),
-                    "narrowed": v.get("narrowed"), "differences": diffs, "applied": BLOCKING})
+                    "narrowed": v.get("narrowed"), "differences": diffs})
     return out
-
-
-def settled(noted: list[dict]) -> frozenset:
-    """The ids of the differences the auditor settled as NONE, for dossier.check()."""
-    return frozenset(x["id"] for n in noted for x in n["differences"] if x["effect"] == "NONE")
 
 
 def audit(d: dict, texts: dict[str, str], ask) -> list[dict]:

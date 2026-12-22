@@ -193,8 +193,13 @@ def completeness(c: dict) -> dict[str, bool]:
     """c = {"central": {"status": ANSWERED/PARTIAL/OPEN, "eids": [...], "unanswered": [str]},
             "must_have": [{"item": str, "eids": [...]}],
             "conflicts_on_angle": [{"what": str, "open": bool, "both_sides_confirmed": bool}],
-            "angle": {"levels_ok": bool, "audit_ok": bool}}   -> A, B, C, D met or not.
-    A is met only by ANSWERED with evidence; an ANSWERED without an eid is not believed."""
+            "angle": {"levels_ok": bool}}   -> A, B, C, D met or not.
+    A is met only by ANSWERED with evidence; an ANSWERED without an eid is not believed. D is only its
+    mechanical half (the level); whether the evidence MEANS what the claim says is nobody's validated answer
+    yet (P1_MEASUREMENT, his decision 2026-12-22), so next_step() never calls the research COMPLETE. The
+    auditor's answer has no way in here: an unknown field is refused, not ignored."""
+    if set(c) != {"central", "must_have", "conflicts_on_angle", "angle"} or set(c["angle"]) != {"levels_ok"}:
+        raise ValueError("completeness takes exactly its own fields")
     st = c["central"]["status"]
     if st not in ("ANSWERED", "PARTIAL", "OPEN"):
         raise ValueError("central status")
@@ -203,7 +208,11 @@ def completeness(c: dict) -> dict[str, bool]:
     return {"A": st == "ANSWERED" and bool(c["central"]["eids"]),
             "B": all(m["eids"] for m in c["must_have"]),
             "C": not any(x["open"] for x in c["conflicts_on_angle"]),
-            "D": c["angle"]["levels_ok"] is True and c["angle"]["audit_ok"] is True}
+            "D": c["angle"]["levels_ok"] is True}
+
+
+SEMANTIC = "NOT_VALIDATED"          # the semantic half of D: no auditor is validated (7/94 INSUFFICIENT)
+NOT_VALIDATED = "AUDIT_NOT_VALIDATED"
 
 
 def unconfirmed(c: dict) -> list[dict]:
@@ -219,17 +228,19 @@ def next_step(c: dict, *, gap_requests: int, story_extra: int, run_extra: int, c
     """The fixed outcome table of design 2.6 after round 2, or after the extra round, with his answers
     of 2026-12-22. `stopped` = Investigation.stopped. Steps: NEXT, EXTRA_ROUND, NEXT_WITH_LIMITS,
     TWO_VERSIONS, SWITCH_ANGLE, REJECT, DEFERRED (a limit ended the research before it was complete:
-    no story is made from it, what is missing is kept). "research" is COMPLETE only when all four
-    checks are met, whatever the budget says; otherwise INSUFFICIENT."""
+    no story is made from it, what is missing is kept). The step is PROVISIONAL and nobody executes it
+    ("executable" is False): "research" stays INSUFFICIENT even with all four mechanical checks met, because
+    the semantic half of D is NOT_VALIDATED (D124's condition is not weakened, it is not reached)."""
     met = completeness(c)
     missing = [k for k, ok in met.items() if not ok]
 
     def end(step: str, why: str) -> dict:
-        return {"step": step, "why": why, "missing": missing, "research": "INSUFFICIENT" if missing else "COMPLETE",
+        return {"provisional_step": step, "executable": False, "why": why, "missing": missing,
+                "semantic": SEMANTIC, "research": "INSUFFICIENT", "reasons": [*missing, NOT_VALIDATED],
                 "unconfirmed": unconfirmed(c), "not_run": list(stopped)}
 
     if not missing:
-        return end("NEXT", "all four checks met")
+        return end("NEXT", "all four mechanical checks met")
     if claude_limit:
         return end("DEFERRED", "Claude's limit was reached before the research was complete")
     if story_extra < EXTRA_PER_STORY and (gap_requests > 0 or stopped):
@@ -242,7 +253,7 @@ def next_step(c: dict, *, gap_requests: int, story_extra: int, run_extra: int, c
     if c["central"]["status"] == "OPEN" or not c["central"]["eids"]:
         return end(other, "the central question stays open")
     if not met["D"]:
-        return end(other, "the angle's own claims are not supported")
+        return end(other, "the angle's own claims have not the level they need")
     if not met["C"]:
         if all(x["both_sides_confirmed"] for x in c["conflicts_on_angle"] if x["open"]):
             return end("TWO_VERSIONS", "both sides independently confirmed")

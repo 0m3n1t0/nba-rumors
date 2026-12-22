@@ -62,10 +62,6 @@ def ided(d, same=None, open_=()):
     return d
 
 
-def all_settled(d, texts=TEXTS):
-    return {x["id"] for x in D.quote_differences(d, texts)}
-
-
 def good():
     return ided({
         "story": {"title": "Stone vs Marsh", "kind": "beef", "formats": ["short"],
@@ -98,12 +94,10 @@ class DossierChecks(unittest.TestCase):
     def codes(self, d, texts=TEXTS, **kw):
         if isinstance(d, dict) and not D.schema_problems(d):
             ided(d)
-            kw.setdefault("settled", all_settled(d, texts))
         return {c for c, _, _ in D.check(d, texts, **kw)}
 
     def test_a_sound_dossier_has_no_problem(self):
-        d = good()
-        self.assertEqual(D.check(d, TEXTS, settled=all_settled(d)), [])
+        self.assertEqual(D.check(good(), TEXTS), [])
 
     def test_schema(self):
         for change in (lambda d: d.pop("gaps"), lambda d: d.update(extra=1), lambda d: d.update(angles={}),
@@ -295,10 +289,10 @@ class Provenance(unittest.TestCase):
         t["s3"] = "Fresh. " + TEXTS["s2"]
         d["sources"][2].update(origin="ORIGINAL", relies_on=[], reporter="Joe Ray", text_sha256=D.text_hash(t["s3"]))
         d["evidence"][1]["type"] = "FACT"
-        ok = {"settled": all_settled(ided(d), t)}
-        self.assertEqual({c for c, _, _ in D.check(d, t, **ok)}, {"level"})
-        self.assertEqual(D.check(d, t, {("s2", "s3"): "DIFFERENT"}, **ok), [])
-        self.assertEqual(D.check(d, t, cut=1, **ok), [])
+        ided(d)
+        self.assertEqual({c for c, _, _ in D.check(d, t)}, {"level"})
+        self.assertEqual(D.check(d, t, {("s2", "s3"): "DIFFERENT"}), [])
+        self.assertEqual(D.check(d, t, cut=1), [])
 
     def test_table(self):
         rows = {r["eid"]: r for r in D.corroboration_table(good())}
@@ -442,16 +436,16 @@ class Executor(unittest.TestCase):
 
 
 class Completeness(unittest.TestCase):
-    def full(self, status="ANSWERED", eids=("e1",), must=(("a", ("e1",)),), conflicts=(), levels=True, audit=True, **kw):
+    def full(self, status="ANSWERED", eids=("e1",), must=(("a", ("e1",)),), conflicts=(), levels=True, **kw):
         c = {"central": {"status": status, "eids": list(eids), "unanswered": [] if status == "ANSWERED" else ["who began it"]},
              "must_have": [{"item": i, "eids": list(e)} for i, e in must],
              "conflicts_on_angle": [{"what": "w", "open": o, "both_sides_confirmed": b} for o, b in conflicts],
-             "angle": {"levels_ok": levels, "audit_ok": audit}}
+             "angle": {"levels_ok": levels}}
         base = {"gap_requests": 1, "story_extra": 1, "run_extra": 1, "claude_limit": False, "other_confirmed_angle": False}
         return I.next_step(c, **{**base, **kw})
 
     def step(self, *a, **kw):
-        return self.full(*a, **kw)["step"]
+        return self.full(*a, **kw)["provisional_step"]
 
     def test_table(self):
         self.assertEqual(self.step(), "NEXT")
@@ -464,8 +458,23 @@ class Completeness(unittest.TestCase):
         self.assertEqual(self.step(conflicts=((True, True), (True, False))), "REJECT")
         self.assertEqual(self.step(conflicts=((False, False),)), "NEXT")
         self.assertEqual(self.step(levels=False), "REJECT")
-        self.assertEqual(self.step(audit=False, other_confirmed_angle=True), "SWITCH_ANGLE")
-        self.assertEqual(self.step(audit=None), "REJECT")          # not audited is not supported
+        self.assertEqual(self.step(levels=False, other_confirmed_angle=True), "SWITCH_ANGLE")
+
+    def test_never_complete_without_a_validated_auditor(self):
+        """P1_MEASUREMENT (2026-12-22): all four mechanical checks met is still INSUFFICIENT, and nobody executes the step."""
+        r = self.full()
+        self.assertEqual((r["missing"], r["semantic"], r["research"], r["reasons"], r["executable"]),
+                         ([], "NOT_VALIDATED", "INSUFFICIENT", ["AUDIT_NOT_VALIDATED"], False))
+        self.assertNotIn("step", r)
+        self.assertEqual(self.full("PARTIAL")["reasons"], ["A", "AUDIT_NOT_VALIDATED"])
+
+    def test_the_auditor_has_no_field_here(self):
+        c = {"central": {"status": "ANSWERED", "eids": ["e1"], "unanswered": []}, "must_have": [], "conflicts_on_angle": [],
+             "angle": {"levels_ok": True}}
+        self.assertEqual(set(I.completeness(c).values()), {True})
+        for bad in ({**c, "audit": "SUPPORTS"}, {**c, "angle": {"levels_ok": True, "audit_ok": True}}):
+            with self.assertRaises(ValueError):
+                I.completeness(bad)
 
     def test_an_answer_without_evidence_is_not_believed(self):
         self.assertEqual(self.step(eids=(), story_extra=0, run_extra=0), "EXTRA_ROUND")
@@ -475,14 +484,13 @@ class Completeness(unittest.TestCase):
     def test_partial_goes_on_only_on_what_is_confirmed(self):
         """His answer 2026-12-22 (2): the story stands on the confirmed part, the rest is kept apart."""
         r = self.full("PARTIAL", must=(("the 2024 text", ()),))
-        self.assertEqual((r["step"], r["research"]), ("NEXT_WITH_LIMITS", "INSUFFICIENT"))
+        self.assertEqual((r["provisional_step"], r["research"]), ("NEXT_WITH_LIMITS", "INSUFFICIENT"))
         self.assertEqual(r["unconfirmed"], [{"check": "A", "what": "who began it"}, {"check": "B", "what": "the 2024 text"}])
         self.assertEqual(self.step("PARTIAL", levels=False), "REJECT")
-        self.assertEqual(self.step("PARTIAL", audit=False), "REJECT")
         self.assertEqual(self.step("PARTIAL", conflicts=((True, False),)), "REJECT")
         c = {"central": {"status": "PARTIAL", "eids": ["e1"], "unanswered": [" "]}, "must_have": [], "conflicts_on_angle": [],
-             "angle": {"levels_ok": True, "audit_ok": True}}
-        with self.assertRaises(ValueError):
+             "angle": {"levels_ok": True}}
+        with self.assertRaisesRegex(ValueError, "PARTIAL"):
             I.completeness(c)
 
     def test_a_used_budget_is_never_completeness(self):
@@ -491,12 +499,12 @@ class Completeness(unittest.TestCase):
         for kw in ({"status": "PARTIAL"}, {"status": "OPEN", "other_confirmed_angle": True}, {"must": (("a", ()),)},
                    {"levels": False}, {"conflicts": ((True, True),)}):
             r = self.full(stopped=left, **kw)
-            self.assertEqual((r["step"], r["research"], r["not_run"]), ("DEFERRED", "INSUFFICIENT", left), kw)
+            self.assertEqual((r["provisional_step"], r["research"], r["not_run"]), ("DEFERRED", "INSUFFICIENT", left), kw)
         self.assertEqual(self.step("OPEN", stopped=left, story_extra=0, run_extra=0, gap_requests=0), "EXTRA_ROUND")
         self.assertEqual(self.step("OPEN", story_extra=0, run_extra=2), "DEFERRED")
         self.assertEqual(self.step("OPEN", story_extra=0, run_extra=0, claude_limit=True), "DEFERRED")
-        r = self.full(stopped=left)                       # complete by its content, not by the budget
-        self.assertEqual((r["step"], r["research"]), ("NEXT", "COMPLETE"))
+        r = self.full(stopped=left)                       # met by its content, not by the budget
+        self.assertEqual((r["provisional_step"], r["missing"]), ("NEXT", []))
 
 
 def none(eid, d=None, **change):
@@ -541,8 +549,8 @@ class Auditor(unittest.TestCase):
         self.assertEqual(d, before)
         self.assertEqual([got[e]["verdict"] for e in ("e1", "e2", "e3")], ["STRETCHED", "SUPPORTS", "WEAK"])
         self.assertTrue(got["e1"]["would"].startswith("lower the type"))
-        self.assertIs(A.BLOCKING, False)
-        self.assertEqual({n["applied"] for n in got.values()}, {False})
+        for gone in ("BLOCKING", "settled"):
+            self.assertFalse(hasattr(A, gone), gone)
 
     def test_every_verdict_has_its_consequence(self):
         self.assertEqual(set(A.WOULD), set(A.SOURCE_VERDICTS) | set(A.INFERENCE_VERDICTS) | {"UNREADABLE", "UNRESOLVED_DIFFERENCE"})
@@ -766,14 +774,14 @@ class QuoteDifferences(unittest.TestCase):
             self.assertTrue(self.diff(" ".join(words[:i] + words[i + 1:])), w)
             self.assertTrue(self.diff(" ".join(words[:i] + ["zzz"] + words[i + 1:])), w)
 
-    def test_check_keeps_an_unsettled_quote_open(self):
+    def test_a_difference_stays_an_open_question(self):
+        """Nobody's answer takes it off the list (P1_MEASUREMENT): check() has no way to be told one."""
         d = good()
         d["evidence"][0]["quotes"][0]["text"] = "Jaylen Stone said the coach was not lazy with the passes in the fourth quarter"
-        ids = all_settled(d)
         self.assertNotIn("quote", {c for c, _, _ in D.check(d, TEXTS)})          # 0.85 finds the place
-        self.assertIn("quote_open", {c for c, _, _ in D.check(d, TEXTS)})        # and proves nothing
-        self.assertIn("quote_open", {c for c, _, _ in D.check(d, TEXTS, settled=ids - {"e1.1.1"})})
-        self.assertEqual(D.check(d, TEXTS, settled=ids), [])
+        self.assertIn("e1.1.1", [x["id"] for x in D.quote_differences(d, TEXTS)])   # and proves nothing
+        with self.assertRaises(TypeError):
+            D.check(d, TEXTS, settled={"e1.1.1"})
 
     def test_a_provenance_sentence_is_word_for_word(self):
         d = good()
@@ -804,8 +812,6 @@ class DifferencesInTheAudit(unittest.TestCase):
             n = self.verdict(bad)
             self.assertEqual(n["verdict"], "UNRESOLVED_DIFFERENCE", bad)
             self.assertIn("not counted as SUPPORTS", n["would"])
-            self.assertIs(n["applied"], False)
-            self.assertEqual(A.settled([n]), frozenset())
 
     def test_another_verdict_stays_what_it_is(self):
         self.assertEqual(self.verdict([], "NOT_SUPPORTED")["verdict"], "NOT_SUPPORTED")
@@ -823,17 +829,17 @@ class DifferencesInTheAudit(unittest.TestCase):
     def test_a_harmless_word_the_code_marked_is_shown_to_the_reader(self):
         n = self.verdict([{"id": "e2.1.1", "effect": "NONE", "kinds": ["OTHER"], "why": "w"}])
         self.assertEqual([(x["hints"], x["look"]) for x in n["differences"]], [(["NEGATION"], True)])
-        self.assertEqual(A.settled([n]), {"e2.1.1"})
 
 
 class NotInProduction(unittest.TestCase):
     def test_no_stage_imports_p1_and_p1_calls_no_model(self):
         root = ROOT
-        mine = {"dossier", "investigate", "evidence_audit", "identity", "quote_diff"}
+        mine = {"dossier", "investigate", "evidence_audit", "identity", "quote_diff", "measure", "audit_worker"}
         for f in sorted((root / "src").glob("*.py")):
             text = f.read_text(encoding="utf-8")
             if f.stem in mine:
-                for word in ("subprocess", '"claude"', "ANTHROPIC"):
+                # measure.py names the paid keys it refuses, and starts git and the auditor's process: test_measure.py
+                for word in ('"claude"',) if f.stem == "measure" else ("subprocess", '"claude"', "ANTHROPIC"):
                     self.assertNotIn(word, text, f.name)
             else:
                 for m in mine:

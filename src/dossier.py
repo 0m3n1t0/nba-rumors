@@ -364,11 +364,11 @@ def _circular(ev: dict) -> list[str]:
     return bad
 
 
-def check(d, texts: dict[str, str], context: dict | None = None, cut: float = COPY_CUT,
-          settled=frozenset()) -> list[tuple[str, str, str]]:
+def check(d, texts: dict[str, str], context: dict | None = None, cut: float = COPY_CUT) -> list[tuple[str, str, str]]:
     """Every mechanical problem as (code, where, detail); [] = the dossier is sound mechanically.
-    It never says whether a sentence MEANS what the claim says: that is the auditor's (3.1). settled = the ids
-    of quote_differences() the auditor answered NONE; every other one stays an open problem here."""
+    It never says whether a sentence MEANS what the claim says. The differences between a quote and its source are
+    open QUESTIONS, not mechanical problems: quote_differences() lists them all, and nobody's answer can
+    take one off that list (P1_MEASUREMENT, 2026-12-22: the auditor has no way in here)."""
     out = schema_problems(d)
     if out:
         return out
@@ -456,8 +456,6 @@ def check(d, texts: dict[str, str], context: dict | None = None, cut: float = CO
                 out.append(("motive", w, "a motive told by others is INFERENCE or POSSIBILITY"))
         if t in ("INFERENCE", "POSSIBILITY"):
             refs(e["premises"], w, 2 if t == "INFERENCE" else 1)
-    out += [("quote_open", f"evidence {x['eid']}", f"{x['id']} {x['op']}: {x['quote']!r} / {x['source']!r}")
-            for x in quote_differences(d, texts) if x["id"] not in settled]
     out += [("circular", f"evidence {x}", "it is its own premise") for x in _circular(ev)]
     # everything that must point to evidence
     for i, x in enumerate(d["timeline"]):

@@ -9082,6 +9082,20 @@ class V2MeasurementInstruments(unittest.TestCase):
         self.assertEqual((r["flip_rate"], r["flip_ok"]), (0.0, True))
         self.assertIsNone(pairwise.wilson(0, 0))
 
+    def test_the_flip_limit_is_decision_10(self):
+        """At most 15% flipped verdicts: 15 of 100 pass, 16 of 100 do not (his answer 2026-12-22, 6)."""
+        import pairwise
+        dims = len(pairwise.DIMENSIONS)
+        n = 100                                     # 100 pairs x 7 dimensions = 700 verdicts
+        pairs = [{"id": f"p{i}", "x": {"side": "v1", "text": "a"}, "y": {"side": "v2", "text": "b"}} for i in range(n)]
+        for flipped, share, ok in ((0, 0.0, True), (15, 0.15, True), (16, 0.16, False)):
+            verdicts = {}
+            for i in range(n):                      # the same letter in both orders = every dimension flips
+                verdicts[f"p{i}#xy"] = self.all_("A")
+                verdicts[f"p{i}#yx"] = self.all_("A" if i < flipped else "B")
+            r = pairwise.score(pairs, verdicts, "v2")
+            self.assertEqual((r["flips"], r["verdicts"], r["flip_rate"], r["flip_ok"]), (flipped * dims, n * dims, share, ok))
+
     def test_unreadable_verdicts_are_never_guessed(self):
         import pairwise
         self.assertIsNone(pairwise.parse_judge("no json"))

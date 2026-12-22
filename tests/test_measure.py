@@ -18,6 +18,7 @@ from pathlib import Path
 from unittest import mock
 
 import clean_env  # noqa: F401  (before any module of src/)
+import test_completeness as C
 import test_v2_p1 as T
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,9 +43,7 @@ def cached_git(where, *args):
 
 VERSION = {"commit": "c" * 40, "files": {"dossier.py": "1"}, "prompts": {"identity.py": "2"}, "thresholds": "3"}
 MODEL, CLI, DAY = "model-x-1", "9.9.9", "2026-12-22"
-JUDGED = {"central": {"status": "ANSWERED", "eids": ["e1"], "unanswered": []}, "must_have": [{"item": "a", "eids": ["e1"]}],
-          "conflicts_on_angle": [], "angle": {"index": 0}}
-SPENT = {"gap_requests": 0, "story_extra": 1, "run_extra": 1, "claude_limit": False, "other_confirmed_angle": False, "stopped": []}
+PLAN, REVIEW, SPENT = C.PLAN, C.REVIEW, C.SPENT
 OPPOSITE = {"SUPPORTS": "NOT_SUPPORTED", "NOT_SUPPORTED": "SUPPORTS", "PARTIAL": "SUPPORTS", "STRETCHED": "SUPPORTS",
             "CONTEXT_CHANGED": "SUPPORTS", "ATTRIBUTION_ONLY": "SUPPORTS", "VALID": "INVALID", "INVALID": "VALID", "WEAK": "VALID",
             "NONE": "CHANGES", "CHANGES": "NONE", "UNCLEAR": "NONE"}
@@ -118,9 +117,14 @@ class Base(unittest.TestCase):
             self.s.consent(k, "yes, test", DAY)
         return self.s
 
-    def research(self, sid, d=None, texts=None, judged=None, spent=None):
+    def started(self, sid):
+        """Its first call and its sealed plan."""
         self.s.call("RESEARCH", sid, "p", lambda p: cli_answer(), CLI)
-        return self.s.freeze(sid, d or T.good(), texts or T.TEXTS, judged or JUDGED, spent or SPENT)
+        self.s.plan(sid, PLAN)
+
+    def research(self, sid, d=None, texts=None, review=None, spent=None):
+        self.started(sid)
+        return self.s.freeze(sid, d or T.good(), texts or T.TEXTS, review or REVIEW, spent or SPENT)
 
     def ready_to_audit(self, n=M.PICKED):
         """n stories researched (all of them the same invented dossier), every picked one assessed."""
@@ -150,7 +154,7 @@ class ZeroInfluence(Base):
             self.assertFalse(names & {"evidence_audit", "audit_worker", "importlib"}, f)
         for f in ("dossier", "identity", "investigate", "quote_diff"):
             self.assertNotIn("audit_ok", (src / f"{f}.py").read_text(encoding="utf-8"))
-        self.assertEqual(M.core_result.__code__.co_varnames[:M.core_result.__code__.co_argcount], ("d", "texts", "judged", "spent"))
+        self.assertEqual(M.core_result.__code__.co_varnames[:M.core_result.__code__.co_argcount], ("d", "texts", "plan", "review", "spent"))
         self.assertEqual(D.check.__code__.co_varnames[:D.check.__code__.co_argcount], ("d", "texts", "context", "cut"))
 
     def six(self, sid):
@@ -214,8 +218,8 @@ class ZeroInfluence(Base):
         self.ready_to_audit()
         clean = M.core_result
 
-        def leaking(d, texts, judged, spent):
-            r = clean(d, texts, judged, spent)
+        def leaking(d, texts, plan, review, spent):
+            r = clean(d, texts, plan, review, spent)
             for f in self.s.root.glob("stories/*/audit/notes.json"):
                 if any(n["verdict"] == "NOT_SUPPORTED" for n in json.loads(f.read_text())):
                     r["provisional_step"] = "REJECT"
@@ -226,8 +230,8 @@ class ZeroInfluence(Base):
 
     def test_an_auditors_field_in_the_research_answer_stops_the_series(self):
         self.opened()
-        self.s.call("RESEARCH", "01", "p", lambda p: cli_answer(), CLI)
-        self.paused("UNKNOWN_FIELD", self.s.freeze, "01", T.good(), T.TEXTS, {**JUDGED, "angle": {"index": 0, "audit_ok": True}}, SPENT)
+        self.started("01")
+        self.paused("UNKNOWN_FIELD", self.s.freeze, "01", T.good(), T.TEXTS, C.review(angle={"audit_ok": True}), SPENT)
 
     def test_nothing_changes_a_frozen_story(self):
         """The way an automatic block would take: refused, and the series stops."""
@@ -235,7 +239,7 @@ class ZeroInfluence(Base):
         self.research("01")
         self.paused("AFTER_FREEZE", self.s.defer, "01", "TECHNICAL")
         self.s.resume(self.s.pause_id(), "yes", DAY)
-        self.paused("AFTER_FREEZE", self.s.freeze, "01", T.good(), T.TEXTS, JUDGED, SPENT)
+        self.paused("AFTER_FREEZE", self.s.freeze, "01", T.good(), T.TEXTS, REVIEW, SPENT)
 
 
 class Separation(Base):
@@ -340,7 +344,8 @@ class States(Base):
         self.paused("STATUS_REFUSED", self.s.criterion, "known_errors", "PASS")
         no = lambda p: self.fail("called")  # noqa: E731
         for f, a in ((self.s.call, ("RESEARCH", "01", "p", no, CLI)), (self.s.call, ("AUDIT", "01", "p", no, CLI)), (self.s.audit, ("01", no, CLI)),
-                     (doors["wiki"], ({"query": "x"},)), (self.s.freeze, ("01", T.good(), T.TEXTS, JUDGED, SPENT)),
+                     (doors["wiki"], ({"query": "x"},)), (self.s.freeze, ("01", T.good(), T.TEXTS, REVIEW, SPENT)),
+                     (self.s.plan, ("01", PLAN)), (self.s.extend_plan, ("01", PLAN["must_have"])),
                      (self.s.defer, ("01", "TECHNICAL")), (self.s.consent, ("AUDIT", "yes", DAY)), (self.s.form, ("01",)),
                      (self.s.criterion, ("known_errors", "MET", 1, 1)), (M.Series(self.repo).call, ("RESEARCH", "01", "p", no, CLI))):
             self.refused("PAUSED", f, *a)
@@ -475,9 +480,9 @@ class Versions(Base):
         for k in M.STAMP:
             self.assertEqual(M.stamp_problem({x: v for x, v in stamp.items() if x != k}), "STAMP_INCOMPLETE")
             self.assertEqual(M.stamp_problem({**stamp, k: None}), "STAMP_INCOMPLETE")
-        self.s.call("RESEARCH", "02", "p", lambda p: cli_answer(), CLI)
+        self.started("02")
         with mock.patch.object(M, "stamp_problem", lambda s: "STAMP_INCOMPLETE"):
-            self.refused("STAMP_INCOMPLETE", self.s.freeze, "02", T.good(), T.TEXTS, JUDGED, SPENT)
+            self.refused("STAMP_INCOMPLETE", self.s.freeze, "02", T.good(), T.TEXTS, REVIEW, SPENT)
         self.assertFalse((self.s.root / "stories/02").exists())
 
     def test_v2_a_change_in_the_middle_stops_before_the_call(self):
@@ -708,11 +713,13 @@ class PlaceCostAndLog(Base):
         doors = self.s.handlers("01", {"wiki": lambda p: got.append(p) or []})
         self.refused("RESEARCH_CLOSED", doors["wiki"], {"query": "x"})          # before its first call
         self.s.call("RESEARCH", "01", "p", lambda p: cli_answer(), CLI)
+        self.refused("NO_PLAN", doors["wiki"], {"query": "x"})                  # and before its plan is sealed
+        self.s.plan("01", PLAN)
         inv = I.Investigation(doors)
         inv.start_round()
         self.assertEqual(inv.run([T.req("wiki", query="x")])[0]["result"], "ran")
         self.assertEqual(len(got), 1)
-        self.s.freeze("01", T.good(), T.TEXTS, JUDGED, SPENT)
+        self.s.freeze("01", T.good(), T.TEXTS, REVIEW, SPENT)
         self.refused("RESEARCH_CLOSED", doors["wiki"], {"query": "x"})
         self.refused("UNKNOWN_FIELD", self.s.handlers, "01", {"upload": print})
 
@@ -724,16 +731,19 @@ class PlaceCostAndLog(Base):
         def bad(prompt):
             raise RuntimeError(f"{CANARY} {prompt}")
         import traceback
+        self.s.call("RESEARCH", "01", "p", lambda p: cli_answer(), CLI)
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-            for f, a in ((self.s.call, ("RESEARCH", "01", CANARY, bad, CLI)), (self.s.freeze, ("01", {**d, CANARY: 1}, T.TEXTS, JUDGED, SPENT)),
-                         (self.s.freeze, ("01", d, T.TEXTS, {**JUDGED, "must_have": CANARY}, SPENT)),
-                         (self.s.freeze, ("01", d, T.TEXTS, {**JUDGED, CANARY: 1}, SPENT))):
+            for f, a in ((self.s.call, ("RESEARCH", "01", CANARY, bad, CLI)), (self.s.plan, ("01", {**PLAN, "questions": CANARY})),
+                         (self.s.plan, ("01", PLAN)), (self.s.plan, ("01", {**PLAN, "central_question": CANARY})),
+                         (self.s.extend_plan, ("01", [{"id": CANARY}])), (self.s.freeze, ("01", {**d, CANARY: 1}, T.TEXTS, REVIEW, SPENT)),
+                         (self.s.freeze, ("01", d, T.TEXTS, {**REVIEW, "must_have": CANARY}, SPENT)),
+                         (self.s.freeze, ("01", d, T.TEXTS, {**REVIEW, CANARY: 1}, SPENT))):
                 try:
                     f(*a)
                 except M.Stop:
                     traceback.print_exc()
                 else:
-                    self.fail("not refused")
+                    self.assertEqual(a, ("01", PLAN), "not refused")          # the one good plan among them
         self.assertIn("Stop:", out.getvalue())
         self.assertNotIn(CANARY, out.getvalue())
         self.s.resume(self.s.pause_id(), "yes", DAY)
@@ -777,27 +787,72 @@ class PlaceCostAndLog(Base):
         self.assertEqual(self.s.status(), "NOT_STARTED")
 
 
+class SealedPlan(Base):
+    """T6 of docs/P1_RESEARCH_AI.md: what the research must find is written down before it looks."""
+
+    def test_t6_sealed_once_before_the_first_search(self):
+        self.opened()
+        doors = self.s.handlers("01", {"wiki": lambda p: ["found"]})
+        self.refused("OUT_OF_ORDER", self.s.plan, "01", PLAN)                   # not before its first call
+        self.s.call("RESEARCH", "01", "p", lambda p: cli_answer(), CLI)
+        for f, a in ((doors["wiki"], ({"query": "x"},)), (self.s.freeze, ("01", T.good(), T.TEXTS, REVIEW, SPENT)),
+                     (self.s.extend_plan, ("01", [{"id": "m2", "item": "a", "why": "w"}]))):
+            self.refused("NO_PLAN", f, *a)
+        self.refused("BAD_ANSWER", self.s.plan, "01", {**PLAN, "questions": []})
+        self.s.plan("01", PLAN)
+        self.assertEqual(doors["wiki"]({"query": "x"}), ["found"])
+        self.refused("ALREADY_PLANNED", self.s.plan, "01", C.plan(()))
+        self.refused("OUT_OF_ORDER", self.s.plan, "02", PLAN)
+        self.assertEqual(self.s._plan(self.s.events(), "01"), PLAN)
+
+    def test_t6_points_are_only_added(self):
+        self.opened()
+        self.started("01")
+        more = {"id": "m2", "item": "the 2024 quarrel", "why": "w"}
+        for bad in ([], "m2", [{**more, "id": "m1"}], [more, more], [{"id": "m2"}]):
+            self.refused("BAD_ANSWER", self.s.extend_plan, "01", bad)
+        self.s.extend_plan("01", [more])
+        self.refused("BAD_ANSWER", self.s.extend_plan, "01", [more])
+        r = self.s.freeze("01", T.good(), T.TEXTS, REVIEW, SPENT)               # a review that forgets the new point
+        self.assertEqual((r["unmet"], r["provisional_step"]), ({"B": ["MUST_HAVE_UNMET"]}, "NEXT_WITH_LIMITS"))
+        kept = self.s._core("01")["judged"]
+        self.assertEqual([m["id"] for m in kept["plan"]["must_have"]], ["m1", "m2"])
+        self.assertEqual(M.core_result(T.good(), T.TEXTS, **kept), r)
+        self.paused("AFTER_FREEZE", self.s.extend_plan, "01", [{**more, "id": "m3"}])
+
+    def test_t6_a_field_nobody_knows_stops_the_series(self):
+        self.opened()
+        self.s.call("RESEARCH", "01", "p", lambda p: cli_answer(), CLI)
+        self.paused("UNKNOWN_FIELD", self.s.plan, "01", {**PLAN, "audit": "SUPPORTS"})
+
+
 class CoreResult(Base):
     def test_the_level_half_is_computed_not_told(self):
         d = T.good()
-        self.assertTrue(M.core_result(d, T.TEXTS, JUDGED, SPENT)["completeness"]["D"])
+        self.assertTrue(M.core_result(d, T.TEXTS, PLAN, REVIEW, SPENT)["completeness"]["D"])
         d["evidence"][1]["type"] = "FACT"                                      # SINGLE told as a FACT
-        r = M.core_result(d, T.TEXTS, {**JUDGED, "angle": {"index": 1}}, SPENT)
-        self.assertEqual((r["completeness"]["D"], r["provisional_step"]), (False, "REJECT"))
-        self.assertTrue(M.core_result(d, T.TEXTS, JUDGED, SPENT)["completeness"]["D"])      # the other angle does not stand on it
+        r = M.core_result(d, T.TEXTS, PLAN, C.review(angle={"index": 1}), SPENT)
+        self.assertEqual((r["completeness"]["D"], r["provisional_step"]), (False, "SWITCH_ANGLE"))     # the first angle is sound
+        self.assertTrue(M.core_result(d, T.TEXTS, PLAN, REVIEW, SPENT)["completeness"]["D"])      # the other angle does not stand on it
         d["angles"][0]["eids"] = ["e3"]                                        # through its premise it does
-        self.assertFalse(M.core_result(d, T.TEXTS, JUDGED, SPENT)["completeness"]["D"])
+        r = M.core_result(d, T.TEXTS, PLAN, REVIEW, SPENT)
+        self.assertEqual((r["completeness"]["D"], r["provisional_step"]), (False, "REJECT"))
 
     def test_never_complete_and_never_executable(self):
-        r = M.core_result(T.good(), T.TEXTS, JUDGED, SPENT)
+        r = M.core_result(T.good(), T.TEXTS, PLAN, REVIEW, SPENT)
         self.assertEqual((r["missing"], r["research"], r["reasons"], r["executable"], r["label"], r["mechanical"]),
                          ([], "INSUFFICIENT", ["AUDIT_NOT_VALIDATED"], False, "UNVALIDATED", []))
         self.assertTrue(r["open_questions"])
 
+    def test_counters_of_a_wrong_shape_are_refused(self):
+        for spent, why in ((None, "UNKNOWN_FIELD"), ({**SPENT, "other_confirmed_angle": True}, "UNKNOWN_FIELD"),
+                           ({k: v for k, v in SPENT.items() if k != "stopped"}, "UNKNOWN_FIELD"), ({**SPENT, "gap_requests": "1", "story_extra": 0}, "BAD_ANSWER")):
+            self.refused(why, M.core_result, T.good(), T.TEXTS, PLAN, C.review({"eids": []}), spent)
+
     def test_an_unfinished_research_is_not_frozen(self):
         self.opened()
-        self.s.call("RESEARCH", "01", "p", lambda p: cli_answer(), CLI)
-        open_ = {**JUDGED, "central": {"status": "OPEN", "eids": [], "unanswered": []}}
+        self.started("01")
+        open_ = C.review({"status": "OPEN", "eids": [], "unanswered": []})
         self.refused("RESEARCH_OPEN", self.s.freeze, "01", T.good(), T.TEXTS, open_, {**SPENT, "gap_requests": 1, "story_extra": 0, "run_extra": 0})
         self.assertEqual(self.s.stories()["01"], "STARTED")
 

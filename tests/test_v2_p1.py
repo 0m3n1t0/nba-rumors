@@ -249,7 +249,7 @@ class Provenance(unittest.TestCase):
         self.assertEqual(self.lv(s, ["b"], official=True, speaker="X Y"), "OFFICIAL")
         self.assertEqual(self.lv(s, ["b"], official=True, speaker="X Y", relation="ATTRIBUTED"), "SINGLE")
         d = good()
-        d["conflicts"] = [{"a": {"claim": "x", "eids": ["e1"]}, "b": {"claim": "y", "eids": ["e2"]}, "open": True}]
+        d["conflicts"] = [{"a": {"claim": "x", "eids": ["e1"]}, "b": {"claim": "y", "eids": ["e2"]}, "open": True, "resolved_by": None}]
         self.assertEqual(D.level(d, "e1", D.roots(d)), "DISPUTED")
         d["conflicts"][0]["open"] = False
         self.assertEqual(D.level(d, "e1", D.roots(d)), "OFFICIAL")
@@ -436,29 +436,39 @@ class Executor(unittest.TestCase):
 
 
 class Completeness(unittest.TestCase):
-    def full(self, status="ANSWERED", eids=("e1",), must=(("a", ("e1",)),), conflicts=(), levels=True, **kw):
-        c = {"central": {"status": status, "eids": list(eids), "unanswered": [] if status == "ANSWERED" else ["who began it"]},
-             "must_have": [{"item": i, "eids": list(e)} for i, e in must],
-             "conflicts_on_angle": [{"what": "w", "open": o, "both_sides_confirmed": b} for o, b in conflicts],
-             "angle": {"levels_ok": levels}}
-        base = {"gap_requests": 1, "story_extra": 1, "run_extra": 1, "claude_limit": False, "other_confirmed_angle": False}
-        return I.next_step(c, **{**base, **kw})
+    """The outcome table. Since stage 1 (2026-12-22) each row is a real dossier, read by completeness() itself; before,
+    a row only told the table that a level or a conflict was so."""
+
+    def full(self, status="ANSWERED", eids=("e1",), must=(("a", ("e1",)),), d=None, unsupported=False, **kw):
+        import test_completeness as C       # it imports this module
+        d = d or C.alone()
+        plan = {**C.PLAN, "must_have": [{"id": i, "item": i, "why": "w"} for i, _ in must]}
+        review = C.review({"status": status, "eids": list(eids), "unanswered": [] if status == "ANSWERED" else ["who began it"]},
+                          must=[{"id": i, "eids": list(e), "note": ""} for i, e in must],
+                          angle={"unsupported": [{"eid": "e1", "why": "less"}] if unsupported else []})
+        self.assertIsNone(I.plan_problem(plan) or I.review_problem(review, plan, d))
+        c = I.completeness(d, D.check(d, C.TEXTS), D.roots(d, D.settle(D.copies(C.TEXTS))), plan, review)
+        return I.next_step(c, **{"gap_requests": 1, "story_extra": 1, "run_extra": 1, "claude_limit": False, **kw})
 
     def step(self, *a, **kw):
         return self.full(*a, **kw)["provisional_step"]
 
     def test_table(self):
+        import test_completeness as C
         self.assertEqual(self.step(), "NEXT")
         self.assertEqual(self.step("OPEN", story_extra=0, run_extra=0), "EXTRA_ROUND")
         self.assertEqual(self.step("OPEN"), "REJECT")
-        self.assertEqual(self.step("OPEN", other_confirmed_angle=True), "SWITCH_ANGLE")
+        self.assertEqual(self.step("OPEN", d=good()), "SWITCH_ANGLE")
         self.assertEqual(self.step("OPEN", story_extra=0, run_extra=0, gap_requests=0), "REJECT")
         self.assertEqual(self.step(must=(("a", ()),)), "NEXT_WITH_LIMITS")
-        self.assertEqual(self.step(conflicts=((True, True),)), "TWO_VERSIONS")
-        self.assertEqual(self.step(conflicts=((True, True), (True, False))), "REJECT")
-        self.assertEqual(self.step(conflicts=((False, False),)), "NEXT")
-        self.assertEqual(self.step(levels=False), "REJECT")
-        self.assertEqual(self.step(levels=False, other_confirmed_angle=True), "SWITCH_ANGLE")
+        both, mixed, settled = C.disputed(True), C.disputed(True), C.disputed()
+        mixed["conflicts"].append(C.conflict(("e1",), ("e3",)))
+        settled["conflicts"] = [C.conflict(open_=False, by={"eid": "e2", "why": "w"})]
+        self.assertEqual(self.step(d=both), "TWO_VERSIONS")
+        self.assertEqual(self.step(d=mixed), "REJECT")
+        self.assertEqual(self.step(d=settled), "NEXT")
+        self.assertEqual(self.step(unsupported=True), "REJECT")
+        self.assertEqual(self.step(unsupported=True, d=good()), "SWITCH_ANGLE")
 
     def test_never_complete_without_a_validated_auditor(self):
         """P1_MEASUREMENT (2026-12-22): all four mechanical checks met is still INSUFFICIENT, and nobody executes the step."""
@@ -469,12 +479,10 @@ class Completeness(unittest.TestCase):
         self.assertEqual(self.full("PARTIAL")["reasons"], ["A", "AUDIT_NOT_VALIDATED"])
 
     def test_the_auditor_has_no_field_here(self):
-        c = {"central": {"status": "ANSWERED", "eids": ["e1"], "unanswered": []}, "must_have": [], "conflicts_on_angle": [],
-             "angle": {"levels_ok": True}}
-        self.assertEqual(set(I.completeness(c).values()), {True})
-        for bad in ({**c, "audit": "SUPPORTS"}, {**c, "angle": {"levels_ok": True, "audit_ok": True}}):
-            with self.assertRaises(ValueError):
-                I.completeness(bad)
+        import test_completeness as C
+        self.assertIsNone(I.review_problem(C.REVIEW, C.PLAN, good()))
+        for bad in ({**C.REVIEW, "audit": "SUPPORTS"}, C.review(angle={"levels_ok": True}), C.review(angle={"audit_ok": True})):
+            self.assertEqual(I.review_problem(bad, C.PLAN, good()), "UNKNOWN_FIELD")
 
     def test_an_answer_without_evidence_is_not_believed(self):
         self.assertEqual(self.step(eids=(), story_extra=0, run_extra=0), "EXTRA_ROUND")
@@ -483,21 +491,20 @@ class Completeness(unittest.TestCase):
 
     def test_partial_goes_on_only_on_what_is_confirmed(self):
         """His answer 2026-12-22 (2): the story stands on the confirmed part, the rest is kept apart."""
+        import test_completeness as C
         r = self.full("PARTIAL", must=(("the 2024 text", ()),))
         self.assertEqual((r["provisional_step"], r["research"]), ("NEXT_WITH_LIMITS", "INSUFFICIENT"))
         self.assertEqual(r["unconfirmed"], [{"check": "A", "what": "who began it"}, {"check": "B", "what": "the 2024 text"}])
-        self.assertEqual(self.step("PARTIAL", levels=False), "REJECT")
-        self.assertEqual(self.step("PARTIAL", conflicts=((True, False),)), "REJECT")
-        c = {"central": {"status": "PARTIAL", "eids": ["e1"], "unanswered": [" "]}, "must_have": [], "conflicts_on_angle": [],
-             "angle": {"levels_ok": True}}
-        with self.assertRaisesRegex(ValueError, "PARTIAL"):
-            I.completeness(c)
+        self.assertEqual(self.step("PARTIAL", unsupported=True), "REJECT")
+        self.assertEqual(self.step("PARTIAL", d=C.disputed()), "REJECT")
+        self.assertEqual(I.review_problem(C.review({"status": "PARTIAL", "unanswered": [" "]}), C.PLAN, good()), "BAD_ANSWER")
 
     def test_a_used_budget_is_never_completeness(self):
         """His answer 2026-12-22 (4): a limit reached with the research incomplete = DEFERRED."""
+        import test_completeness as C
         left = [req("wiki", query="b")]
-        for kw in ({"status": "PARTIAL"}, {"status": "OPEN", "other_confirmed_angle": True}, {"must": (("a", ()),)},
-                   {"levels": False}, {"conflicts": ((True, True),)}):
+        for kw in ({"status": "PARTIAL"}, {"status": "OPEN", "d": good()}, {"must": (("a", ()),)},
+                   {"unsupported": True}, {"d": C.disputed(True)}):
             r = self.full(stopped=left, **kw)
             self.assertEqual((r["provisional_step"], r["research"], r["not_run"]), ("DEFERRED", "INSUFFICIENT", left), kw)
         self.assertEqual(self.step("OPEN", stopped=left, story_extra=0, run_extra=0, gap_requests=0), "EXTRA_ROUND")

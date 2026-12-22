@@ -13,6 +13,8 @@ import json
 import re
 import urllib.parse
 
+import dossier
+
 # decision 5 (starting budget) and decision 15 (the one extra round). OPERATIONAL limits only (his
 # answer 2026-12-22, 4): reaching one never means the research is complete. Whatever could not run is
 # kept (Investigation.stopped) and next_step answers DEFERRED while the research is incomplete.
@@ -187,57 +189,164 @@ def google_news(params: dict, parse=None) -> list[dict]:
     return out
 
 
-# ---------- completeness (2.6): the AI fills the fields, the code decides ----------
+# ---------- completeness (2.6): the AI says what things mean, the code counts what is there ----------
 
-def completeness(c: dict) -> dict[str, bool]:
-    """c = {"central": {"status": ANSWERED/PARTIAL/OPEN, "eids": [...], "unanswered": [str]},
-            "must_have": [{"item": str, "eids": [...]}],
-            "conflicts_on_angle": [{"what": str, "open": bool, "both_sides_confirmed": bool}],
-            "angle": {"levels_ok": bool}}   -> A, B, C, D met or not.
-    A is met only by ANSWERED with evidence; an ANSWERED without an eid is not believed. D is only its
-    mechanical half (the level); whether the evidence MEANS what the claim says is nobody's validated answer
-    yet (P1_MEASUREMENT, his decision 2026-12-22), so next_step() never calls the research COMPLETE. The
-    auditor's answer has no way in here: an unknown field is refused, not ignored."""
-    if set(c) != {"central", "must_have", "conflicts_on_angle", "angle"} or set(c["angle"]) != {"levels_ok"}:
-        raise ValueError("completeness takes exactly its own fields")
-    st = c["central"]["status"]
-    if st not in ("ANSWERED", "PARTIAL", "OPEN"):
-        raise ValueError("central status")
-    if st == "PARTIAL" and not any(x.strip() for x in c["central"]["unanswered"]):
-        raise ValueError("PARTIAL must name what stays unanswered")
-    return {"A": st == "ANSWERED" and bool(c["central"]["eids"]),
-            "B": all(m["eids"] for m in c["must_have"]),
-            "C": not any(x["open"] for x in c["conflicts_on_angle"]),
-            "D": c["angle"]["levels_ok"] is True}
-
-
+STATUS, CHECKS = ("ANSWERED", "PARTIAL", "OPEN"), ("A", "B", "C", "D")
+TOUCHES = (*CHECKS, "NONE")
 SEMANTIC = "NOT_VALIDATED"          # the semantic half of D: no auditor is validated (7/94 INSUFFICIENT)
 NOT_VALIDATED = "AUDIT_NOT_VALIDATED"
+T, L, D_ = str, list, dict
+PLAN = {"central_question": T, "questions": L, "must_have": L, "requests": L}
+QUESTION, POINT = {"id": T, "question": T, "why": T}, {"id": T, "item": T, "why": T}
+REVIEW = {"central": D_, "must_have": L, "conflicts": L, "omitted": L, "angle": D_, "requests": L}
+CENTRAL = {"status": T, "eids": L, "unanswered": L}
+ANSWERED_POINT = {"id": T, "eids": L, "note": T}
+FOUND_CONFLICT = {"what": T, "a": T, "b": T, "why": T}
+OMITTED = {"source": T, "sentence": T, "why": T, "touches": T}
+ANGLE, UNSUPPORTED = {"index": int, "why": T, "unsupported": L}, {"eid": T, "why": T}
 
 
-def unconfirmed(c: dict) -> list[dict]:
-    """Everything the research did not confirm, kept apart (his answer 2): it goes to the dossier's
-    gaps and must_not_claim, never into the story as a fact."""
-    return ([{"check": "A", "what": x} for x in c["central"]["unanswered"] if x.strip()]
-            + [{"check": "B", "what": m["item"]} for m in c["must_have"] if not m["eids"]]
-            + [{"check": "C", "what": x["what"]} for x in c["conflicts_on_angle"] if x["open"]])
+def _shape(x, want: dict, may_be_empty: tuple = ()) -> str | None:
+    """Exactly these fields, each of its type, no empty text, only texts in a list of ids."""
+    if not isinstance(x, dict):
+        return "BAD_ANSWER"
+    if set(x) - set(want):
+        return "UNKNOWN_FIELD"
+    if set(want) - set(x) or any(not isinstance(x[f], k) or isinstance(x[f], bool) for f, k in want.items()):
+        return "BAD_ANSWER"
+    if any(k is str and not x[f].strip() and f not in may_be_empty for f, k in want.items()):
+        return "BAD_ANSWER"
+    return "BAD_ANSWER" if any(not isinstance(v, str) for f in ("eids", "unanswered") for v in x.get(f, ())) else None
 
 
-def next_step(c: dict, *, gap_requests: int, story_extra: int, run_extra: int, claude_limit: bool,
-              other_confirmed_angle: bool, stopped: list = ()) -> dict:
-    """The fixed outcome table of design 2.6 after round 2, or after the extra round, with his answers
-    of 2026-12-22. `stopped` = Investigation.stopped. Steps: NEXT, EXTRA_ROUND, NEXT_WITH_LIMITS,
+def _rows(rows: list, want: dict, may_be_empty: tuple = ()) -> str | None:
+    bad = next((p for p in (_shape(r, want, may_be_empty) for r in rows) if p), None)
+    ids = [r["id"] for r in rows] if not bad and "id" in want else []
+    return bad or ("BAD_ANSWER" if len(set(ids)) < len(ids) else None)
+
+
+def points_problem(points) -> str | None:
+    """The must-have context points of a plan, or those added to it later."""
+    return _rows(points, POINT) if isinstance(points, list) else "BAD_ANSWER"
+
+
+def plan_problem(plan) -> str | None:
+    """The form of the research plan (R1); None = whole. An empty must_have is a whole form, and check B
+    is then unmet. Whether the questions are the right ones, the code cannot know."""
+    return (_shape(plan, PLAN) or _rows(plan["questions"], QUESTION) or points_problem(plan["must_have"])
+            or (None if plan["questions"] else "BAD_ANSWER"))
+
+
+def review_problem(r, plan: dict, d: dict) -> str | None:
+    """The form of the completeness review (R6) against the sealed plan and the dossier; None = whole. A sealed
+    point it leaves out is no fault of form: completeness() keeps it unmet."""
+    bad = (_shape(r, REVIEW) or _shape(r["central"], CENTRAL) or _rows(r["must_have"], ANSWERED_POINT, ("note",))
+           or _rows(r["conflicts"], FOUND_CONFLICT) or _rows(r["omitted"], OMITTED) or _shape(r["angle"], ANGLE)
+           or _rows(r["angle"]["unsupported"], UNSUPPORTED))
+    if bad:
+        return bad
+    c = r["central"]
+    fine = (c["status"] in STATUS and (c["status"] != "PARTIAL" or any(x.strip() for x in c["unanswered"]))
+            and {m["id"] for m in r["must_have"]} <= {m["id"] for m in plan["must_have"]}
+            and all(o["touches"] in TOUCHES for o in r["omitted"]) and 0 <= r["angle"]["index"] < len(d["angles"]))
+    return None if fine else "BAD_ANSWER"
+
+
+def completeness(d: dict, problems: list, prov: tuple, plan: dict, review: dict) -> dict:
+    """Checks A-D of one dossier: problems = dossier.check(), prov = dossier.roots(). Every claim named is looked up
+    in the dossier and counts only when it is usable. The review can keep a check open, never close one: its
+    good word has no field that is read. D is only the mechanical half; what the evidence MEANS is nobody's
+    validated answer yet (P1_MEASUREMENT), and the auditor has no way in here."""
+    known, good = {e["eid"] for e in d["evidence"]}, dossier.usable(d, problems)
+    why: dict[str, list] = {k: [] for k in CHECKS}
+
+    def note(check: str, code: str) -> None:
+        if code not in why[check]:
+            why[check].append(code)
+
+    def stands(check: str, eids, empty: str) -> None:
+        if not eids:
+            note(check, empty)
+        for x in eids:
+            if x not in good:
+                note(check, "BROKEN_CLAIM" if x in known else "UNKNOWN_CLAIM")
+
+    central, open_points = review["central"], []
+    if central["status"] != "ANSWERED" or any(x.strip() for x in central["unanswered"]):
+        note("A", "NOT_ANSWERED")
+    stands("A", central["eids"], "NO_CLAIM")
+    if not plan["must_have"]:
+        note("B", "MUST_HAVE_EMPTY")
+    said = {m["id"]: m["eids"] for m in review["must_have"]}
+    for m in plan["must_have"]:
+        eids = said.get(m["id"], [])
+        stands("B", eids, "MUST_HAVE_UNMET")
+        if not eids or not set(eids) <= good:
+            open_points.append(m["item"])
+
+    def touching(base: set) -> list[dict]:
+        """The unsettled conflicts on these claims. A side without a real claim cannot show it is elsewhere."""
+        out = []
+        for c in d["conflicts"]:
+            by = c["resolved_by"]
+            settled = not c["open"] and by is not None and by["why"].strip() and by["eid"] in good
+            sides = (c["a"]["eids"], c["b"]["eids"])
+            if not settled and any(set(s) & base or not set(s) & known for s in sides):
+                out.append(c)
+        return out
+
+    angle = review["angle"]
+    base = dossier.foundation(d, d["angles"][angle["index"]]["eids"])
+    conflicts = touching(base)
+    for c in conflicts:
+        note("C", "CONFLICT_OPEN" if c["open"] else "CONFLICT_UNEXPLAINED")
+    if review["conflicts"]:
+        note("C", "CONFLICT_NOT_IN_DOSSIER")
+    stands("D", base, "NO_CLAIM")
+    refused = {u["eid"] for u in angle["unsupported"]}
+    if refused:
+        note("D", "UNSUPPORTED")
+    for o in review["omitted"]:
+        if o["touches"] != "NONE":
+            note(o["touches"], "OMITTED_FACT")
+
+    def confirmed(eids) -> bool:
+        return dossier.side_level(d, [x for x in eids if x in good], prov) in ("OFFICIAL", "CORROBORATED")
+
+    def other(i: int) -> bool:
+        """Another angle that is confirmed by itself: found here, never told by the caller."""
+        b = dossier.foundation(d, d["angles"][i]["eids"])
+        return i != angle["index"] and bool(b) and b <= good and not b & refused and not touching(b)
+
+    return {"met": {k: not v for k, v in why.items()}, "unmet": {k: v for k, v in why.items() if v},
+            "answered_on": [] if central["status"] == "OPEN" else [x for x in central["eids"] if x in good],
+            "two_versions": bool(conflicts) and set(why["C"]) <= {"CONFLICT_OPEN", "CONFLICT_UNEXPLAINED"}
+            and all(confirmed(c["a"]["eids"]) and confirmed(c["b"]["eids"]) for c in conflicts),
+            "other_angle": any(other(i) for i in range(len(d["angles"]))),
+            # everything the research did not confirm, kept apart (his answer 2): it goes to the dossier's gaps
+            # and must_not_claim, never into the story as a fact
+            "unconfirmed": ([{"check": "A", "what": x} for x in central["unanswered"] if x.strip()]
+                            + [{"check": "B", "what": x} for x in open_points]
+                            + [{"check": "C", "what": f"{c['a']['claim']} / {c['b']['claim']}"} for c in conflicts]
+                            + [{"check": "C", "what": c["what"]} for c in review["conflicts"]]
+                            + [{"check": "D", "what": u["why"]} for u in angle["unsupported"]]
+                            + [{"check": o["touches"], "what": o["why"]} for o in review["omitted"]])}
+
+
+def next_step(c: dict, *, gap_requests: int, story_extra: int, run_extra: int, claude_limit: bool, stopped: list = ()) -> dict:
+    """c = completeness(). The fixed outcome table of design 2.6 after round 2, or after the extra round, with
+    his answers of 2026-12-22. `stopped` = Investigation.stopped. Steps: NEXT, EXTRA_ROUND, NEXT_WITH_LIMITS,
     TWO_VERSIONS, SWITCH_ANGLE, REJECT, DEFERRED (a limit ended the research before it was complete:
     no story is made from it, what is missing is kept). The step is PROVISIONAL and nobody executes it
     ("executable" is False): "research" stays INSUFFICIENT even with all four mechanical checks met, because
     the semantic half of D is NOT_VALIDATED (D124's condition is not weakened, it is not reached)."""
-    met = completeness(c)
+    met = c["met"]
     missing = [k for k, ok in met.items() if not ok]
 
     def end(step: str, why: str) -> dict:
-        return {"provisional_step": step, "executable": False, "why": why, "missing": missing,
+        return {"provisional_step": step, "executable": False, "why": why, "missing": missing, "unmet": c["unmet"],
                 "semantic": SEMANTIC, "research": "INSUFFICIENT", "reasons": [*missing, NOT_VALIDATED],
-                "unconfirmed": unconfirmed(c), "not_run": list(stopped)}
+                "unconfirmed": c["unconfirmed"], "not_run": list(stopped)}
 
     if not missing:
         return end("NEXT", "all four mechanical checks met")
@@ -249,13 +358,13 @@ def next_step(c: dict, *, gap_requests: int, story_extra: int, run_extra: int, c
         return end("EXTRA_ROUND", "named requests for the gaps")
     if stopped:
         return end("DEFERRED", "the budget ended with requests that never ran")
-    other = "SWITCH_ANGLE" if other_confirmed_angle else "REJECT"
-    if c["central"]["status"] == "OPEN" or not c["central"]["eids"]:
+    other = "SWITCH_ANGLE" if c["other_angle"] else "REJECT"
+    if not c["answered_on"]:
         return end(other, "the central question stays open")
     if not met["D"]:
-        return end(other, "the angle's own claims have not the level they need")
+        return end(other, "the angle's own claims do not carry it")
     if not met["C"]:
-        if all(x["both_sides_confirmed"] for x in c["conflicts_on_angle"] if x["open"]):
+        if c["two_versions"]:
             return end("TWO_VERSIONS", "both sides independently confirmed")
         return end("REJECT", "an open conflict, not both sides confirmed")
     return end("NEXT_WITH_LIMITS", "the angle stands on what is confirmed; the rest goes to must_not_claim")

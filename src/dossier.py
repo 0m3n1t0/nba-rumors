@@ -49,7 +49,9 @@ FIELDS = {
     "quotes": {"sid": STR, "text": STR},
     "timeline": {"date": STR, "event": STR, "eids": LIST},
     "background": {"text": STR, "eids": LIST},
-    "conflicts": {"a": DICT, "b": DICT, "open": BOOL},
+    # resolved_by: the claim that settled it and why; None while it is open
+    "conflicts": {"a": DICT, "b": DICT, "open": BOOL, "resolved_by": (dict, type(None))},
+    "resolved_by": {"eid": STR, "why": STR},
     "conflict side": {"claim": STR, "eids": LIST},
     "gaps": {"gid": STR, "question": STR, "why": STR},
     "analysis": {"thesis": STR, "steps": LIST, "alternatives": LIST, "counter": STR, "next": STR},
@@ -130,6 +132,8 @@ def schema_problems(d) -> list[tuple[str, str, str]]:
         for i, c in enumerate(d["conflicts"]):
             _fields("conflict side", c["a"], f"conflicts[{i}].a", out)
             _fields("conflict side", c["b"], f"conflicts[{i}].b", out)
+            if c["resolved_by"] is not None:
+                _fields("resolved_by", c["resolved_by"], f"conflicts[{i}].resolved_by", out)
     if _fields("analysis", d["analysis"], "analysis", out):
         _items("steps", d["analysis"]["steps"], "analysis.steps", out)
         _items("alternatives", d["analysis"]["alternatives"], "analysis.alternatives", out)
@@ -290,10 +294,20 @@ def independent(rs, links=(), maybe=frozenset()) -> int:
 
 def level(d: dict, eid: str, prov: tuple[dict[str, set], list, set]) -> str:
     """Corroboration of one claim (decision 16). Copies never raise it."""
-    ev = {e["eid"]: e for e in d["evidence"]}
-    e = ev[eid]
     if any(c["open"] and eid in c["a"]["eids"] + c["b"]["eids"] for c in d["conflicts"]):
         return "DISPUTED"
+    return _alone(d, eid, prov)
+
+
+def side_level(d: dict, eids, prov: tuple[dict[str, set], list, set]) -> str:
+    """The best level one side of a conflict reaches by itself, the conflict not counted. Give it usable
+    claims only."""
+    return min((_alone(d, x, prov) for x in eids), key=LEVELS.index, default="NONE")
+
+
+def _alone(d: dict, eid: str, prov: tuple[dict[str, set], list, set]) -> str:
+    ev = {e["eid"]: e for e in d["evidence"]}
+    e = ev[eid]
     kinds = {s["sid"]: s["kind"] for s in d["sources"]}
     sids = {q["sid"] for q in e["quotes"]}
     if e["official"] and (any(kinds.get(s) in ("official", "stats") for s in sids)
@@ -465,6 +479,13 @@ def check(d, texts: dict[str, str], context: dict | None = None, cut: float = CO
     for i, c in enumerate(d["conflicts"]):
         refs(c["a"]["eids"], f"conflicts[{i}].a")
         refs(c["b"]["eids"], f"conflicts[{i}].b")
+        by, w = c["resolved_by"], f"conflicts[{i}].resolved_by"
+        if c["open"] != (by is None):
+            out.append(("conflict", w, "an open conflict has nothing here, a settled one names what settled it"))
+        if by is not None:
+            refs([by["eid"]], w)
+            if not by["why"].strip():
+                out.append(("conflict", w, "no reason"))
     for i, x in enumerate(d["analysis"]["steps"]):
         refs(x["eids"], f"analysis.steps[{i}]")
     if not d["original_value"].strip():
@@ -483,3 +504,34 @@ def check(d, texts: dict[str, str], context: dict | None = None, cut: float = CO
             if k == "may_claim" and p["gids"]:
                 out.append(("promise", w, "an unanswered question can never be promised"))
     return out
+
+
+def foundation(d: dict, eids) -> set[str]:
+    """These claims and every premise they stand on, to the end; an id the dossier does not hold is kept."""
+    ev, todo, out = {e["eid"]: e for e in d["evidence"]}, list(eids), set()
+    while todo:
+        x = todo.pop()
+        if x not in out:
+            out.add(x)
+            todo += ev[x]["premises"] if x in ev else []
+    return out
+
+
+def usable(d: dict, problems: list[tuple[str, str, str]]) -> set[str]:
+    """The claims something may stand on (his rule 1, 2026-12-22); problems = check()'s own list. A claim falls
+    with a mechanical problem of its own, of a source it quotes or of a report that source repeats, and with any
+    of its premises. An open difference in a quote is a question, not a problem: it takes nothing down."""
+    def hit(kind: str, x: str) -> bool:
+        return any(w == f"{kind} {x}" or w.startswith(f"{kind} {x} ") for _, w, _ in problems)
+
+    eids, sids = [e["eid"] for e in d["evidence"]], [s["sid"] for s in d["sources"]]
+    src = {s["sid"]: s for s in d["sources"]}
+    bad = {s for s in src if hit("source", s) or sids.count(s) > 1}
+    while True:
+        more = {s for s in src if s not in bad and any(r["sid"] in bad for r in src[s]["relies_on"])}
+        if not more:
+            break
+        bad |= more
+    own = {e["eid"] for e in d["evidence"] if not hit("evidence", e["eid"]) and eids.count(e["eid"]) == 1
+           and not any(q["sid"] in bad for q in e["quotes"])}
+    return {x for x in own if foundation(d, [x]) <= own}

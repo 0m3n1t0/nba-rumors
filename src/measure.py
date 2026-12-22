@@ -218,39 +218,30 @@ def pick(stories: list[dict], commit: str) -> list[str]:
 
 # ---------- the core result: a pure function, the auditor is no parameter of it ----------
 
-def core_result(d: dict, texts: dict[str, str], judged: dict, spent: dict) -> dict:
-    """judged = the research AI's completeness fields, "angle": {"index": n} (the level half is computed
-    here); spent = next_step's own counters. Nothing else is accepted."""
-    if (not isinstance(judged, dict) or set(judged) != {"central", "must_have", "conflicts_on_angle", "angle"}
-            or not isinstance(judged["angle"], dict) or set(judged["angle"]) != {"index"} or not isinstance(spent, dict)
-            or set(spent) != {"gap_requests", "story_extra", "run_extra", "claude_limit", "other_confirmed_angle", "stopped"}):
+def core_result(d: dict, texts: dict[str, str], plan: dict, review: dict, spent: dict) -> dict:
+    """plan = the sealed plan, review = the completeness review's answer (investigate.review_problem), spent =
+    next_step's own counters. Nothing else is accepted, and nothing here is believed that the dossier can show."""
+    if not isinstance(spent, dict) or set(spent) != {"gap_requests", "story_extra", "run_extra", "claude_limit", "stopped"}:
         raise Stop("UNKNOWN_FIELD")
     if dossier.schema_problems(d):
         raise Stop("BAD_DOSSIER")
-    n = judged["angle"]["index"]
-    if not isinstance(n, int) or isinstance(n, bool) or not 0 <= n < len(d["angles"]):
-        raise Stop("BAD_ANSWER")
+    bad = investigate.plan_problem(plan) or investigate.review_problem(review, plan, d)
+    if bad:
+        raise Stop(bad)
     pairs = dossier.settle(dossier.copies(texts))       # nobody answers the copy question yet: all in doubt
     table = {r["eid"]: r for r in dossier.corroboration_table(d, pairs)}
-    ev, todo, stands_on = {e["eid"]: e for e in d["evidence"]}, list(d["angles"][n]["eids"]), set()
-    while todo:
-        x = todo.pop()
-        if x not in stands_on:
-            stands_on.add(x)
-            todo += ev[x]["premises"] if x in ev else []
-    levels_ok = bool(stands_on) and all(x in ev and (ev[x]["type"] != "FACT" or table[x]["level"] in ("OFFICIAL", "CORROBORATED"))
-                                        for x in stands_on)
+    problems, n = dossier.check(d, texts), review["angle"]["index"]
+    c = investigate.completeness(d, problems, dossier.roots(d, pairs), plan, review)
     try:
-        c = {**judged, "angle": {"levels_ok": levels_ok}}
-        step, met = investigate.next_step(c, **spent), investigate.completeness(c)
-    except (ValueError, KeyError, TypeError, AttributeError):
+        step = investigate.next_step(c, **spent)
+    except TypeError:
         raise Stop("BAD_ANSWER") from None
     return {"mode": MODE, "label": LABEL,
             "claims": [{"eid": e["eid"], "type": e["type"], "level": table[e["eid"]]["level"],
                         "groups": table[e["eid"]]["groups"]} for e in d["evidence"]],
-            "mechanical": [list(x) for x in dossier.check(d, texts)],
+            "mechanical": [list(x) for x in problems],
             "open_questions": dossier.quote_differences(d, texts), "copies_in_doubt": [list(x) for x in pairs],
-            "angle": {"index": n, "eids": d["angles"][n]["eids"]}, "completeness": met, **step}
+            "angle": {"index": n, "eids": d["angles"][n]["eids"]}, "completeness": c["met"], **step}
 
 
 # ---------- the series ----------
@@ -537,11 +528,51 @@ class Series:
         def door(f):
             def run(params):
                 with self._lock():
-                    if self.stories(self._ready()).get(story) != "STARTED":
+                    ev = self._ready()
+                    if self.stories(ev).get(story) != "STARTED":
                         raise Stop("RESEARCH_CLOSED")
+                    self._plan(ev, story)       # nothing is searched before the plan is sealed
                 return f(params)
             return run
         return {k: door(f) for k, f in given.items()}
+
+    # the sealed plan ------------------------------------------------------------------------------------
+
+    @staticmethod
+    def _plan(ev: list[dict], story: str) -> dict:
+        """The plan as the journal holds it: the one sealed first, with every point added later."""
+        got = next((e["data"]["plan"] for e in ev if e["event"] == "PLANNED" and e["data"]["story"] == story), None)
+        if got is None:
+            raise Stop("NO_PLAN")
+        more = [p for e in ev if e["event"] == "PLAN_EXTENDED" and e["data"]["story"] == story for p in e["data"]["points"]]
+        return {**got, "must_have": [*got["must_have"], *more]}
+
+    def _form(self, bad: str | None) -> None:
+        """Refuses an answer of a wrong form; a field nobody knows stops the series (his condition 5)."""
+        if bad == "UNKNOWN_FIELD":
+            self._pause(bad)
+        if bad:
+            raise Stop(bad)
+
+    def plan(self, story: str, plan: dict) -> None:
+        """Seals the research plan, once, after the story's first call and before its first search."""
+        with self._lock():
+            ev = self._ready()
+            self._not_closed(ev, story)
+            self._form(investigate.plan_problem(plan))
+            if any(e["event"] == "PLANNED" and e["data"]["story"] == story for e in ev):
+                raise Stop("ALREADY_PLANNED")
+            self._add("PLANNED", story=story, plan=plan)
+
+    def extend_plan(self, story: str, points: list[dict]) -> None:
+        """Adds must-have points. No function takes one away or rewrites it."""
+        with self._lock():
+            ev = self._ready()
+            self._not_closed(ev, story)
+            self._form(investigate.points_problem(points) or (None if points else "BAD_ANSWER"))
+            if {p["id"] for p in points} & {p["id"] for p in self._plan(ev, story)["must_have"]}:
+                raise Stop("BAD_ANSWER")
+            self._add("PLAN_EXTENDED", story=story, points=points)
 
     # the core -------------------------------------------------------------------------------------------
 
@@ -555,13 +586,14 @@ class Series:
             raise Stop("STAMP_INCOMPLETE")
         return s
 
-    def freeze(self, story: str, d: dict, texts: dict[str, str], judged: dict, spent: dict) -> dict:
-        """Computes the core result and closes the story. Never a second time."""
+    def freeze(self, story: str, d: dict, texts: dict[str, str], review: dict, spent: dict) -> dict:
+        """Computes the core result and closes the story. Never a second time. The plan comes from the journal."""
         with self._lock():
             ev = self._ready()
             self._not_closed(ev, story)
+            plan = self._plan(ev, story)
             try:
-                result = core_result(d, texts, judged, spent)
+                result = core_result(d, texts, plan, review, spent)
             except Stop as exc:
                 if exc.args[0] == "UNKNOWN_FIELD":
                     self._pause("UNKNOWN_FIELD")
@@ -569,7 +601,7 @@ class Series:
             if result["provisional_step"] == "EXTRA_ROUND":
                 raise Stop("RESEARCH_OPEN")
             files = {"core/dossier.json": canon(d), "core/texts.json": canon(texts),
-                     "core/judged.json": canon({"judged": judged, "spent": spent}), "core/result.json": canon(result)}
+                     "core/judged.json": canon({"plan": plan, "review": review, "spent": spent}), "core/result.json": canon(result)}
             files["core/stamp.json"] = canon(self._stamp(ev, story, "core", texts, {k: sha(v) for k, v in files.items()}))
             self._save(story, "core", files)
             self._add("FROZEN", story=story, files={k: sha(v) for k, v in files.items()})

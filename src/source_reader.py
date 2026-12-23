@@ -20,14 +20,18 @@ import contextlib
 import datetime
 import html as htmllib
 import io
+import ipaddress
 import json
 import logging
 import re
+import socket
 import time
 import types
 import urllib.parse
 import warnings
 import zlib
+
+import urllib3
 
 import dossier
 import investigate
@@ -43,6 +47,10 @@ ROBOTS_HOPS, ROBOTS_BYTES, ROBOTS_KEPT = 5, 512 * 1024, 86400       # RFC 9309: 
 ENCODINGS = "gzip,deflate"   # all that Python's zlib unpacks; nothing else is asked for or taken
 WIKI_API = "https://en.wikipedia.org/w/api.php"
 WIKI_PAGE = re.compile(r"https://en\.wikipedia\.org/w/index\.php\?title=[^&#]+&oldid=(\d+)")
+OPEN_IPV6 = ipaddress.ip_network("2000::/3")           # the only part of IPv6 given out to the internet
+CLOSED = [ipaddress.ip_network(x) for x in (           # reserved or translated, though is_global lets them pass, all or in part
+    "192.0.0.0/24", "192.88.99.0/24", "2001::/23", "3ffe::/16",
+    "168.63.129.16/32")]                               # Azure's own platform behind a public number; GitHub's machines stand there
 AGENT = "NBARumorsPipeline/1.0 (https://github.com/0m3n1t0/nba-rumors)"       # our own name everywhere (his decision 2026-12-23)
 CANDIDATES = 10              # his decision 2026-12-22: at most ten, and the AI picks
 VIDEO = re.compile(r"(^|//|\.)(youtube\.com|youtu\.be)(/|$)", re.I)
@@ -64,11 +72,70 @@ def quiet():
 
 # ---------- the bytes ----------
 
+def _public(ip: str) -> bool:
+    """An address of the open internet (D131). is_global alone also lets pass a multicast one, the ranges below, and the IPv6
+    forms that carry or stand for another address (::127.0.0.1, 64:ff9b::7f00:1, ::ffff:8.8.8.8, fec0::1, ff0e::1)."""
+    try:
+        a = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    if a.version == 6 and (a not in OPEN_IPV6 or a.scope_id):
+        return False
+    return a.is_global and not a.is_multicast and not any(a in x for x in CLOSED)
+
+
+def _where(host: str, port: int) -> list[str]:
+    """The addresses of a host, asked for once. No answer, or one in it that is not public: none of them is used."""
+    rows = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    ips = list(dict.fromkeys(str(x[4][0]) for x in rows))
+    if not ips or not all(_public(ip) for ip in ips) or any(x[4][3:] not in ((), (0,)) for x in rows):
+        raise OSError("not a public address")
+    return ips
+
+
+class _Looked:
+    """A connection to the very address that was looked at, before a byte is sent and before anyone is called. The name
+    stays for the certificate and the Host line."""
+    looked = None
+
+    def _new_conn(self):
+        self.looked = None
+        for ip in _where(self._dns_host, self.port):
+            with contextlib.suppress(OSError):         # nobody took the call: the next address of the same look
+                sock = urllib3.util.connection.create_connection((ip, self.port), self.timeout, source_address=self.source_address, socket_options=self.socket_options)
+                self.looked = ipaddress.ip_address(ip)
+                return sock
+        raise urllib3.exceptions.NewConnectionError(self, "no connection")
+
+    def connect(self):
+        super().connect()
+        if ipaddress.ip_address(self.sock.getpeername()[0]) != self.looked:
+            self.close()                               # the library went a way of its own: nothing is sent
+            raise urllib3.exceptions.NewConnectionError(self, "not the address that was looked at")
+
+
+class _Http(_Looked, urllib3.connection.HTTPConnection):
+    pass
+
+
+class _Https(_Looked, urllib3.connection.HTTPSConnection):
+    pass
+
+
+class _HttpPool(urllib3.HTTPConnectionPool):
+    ConnectionCls = _Http
+
+
+class _HttpsPool(urllib3.HTTPSConnectionPool):
+    ConnectionCls = _Https
+
+
 def _pool():
-    """Only public addresses, on every hop, and only a valid certificate (the pinned library's own safe pool)."""
+    """Only public addresses, on every hop, only a valid certificate, and no proxy."""
     import certifi
-    from trafilatura.downloads import create_pool
-    return create_pool(ssrf_protection=True, ca_certs=certifi.where(), cert_reqs="CERT_REQUIRED")
+    pool = urllib3.PoolManager(ca_certs=certifi.where(), cert_reqs="CERT_REQUIRED")
+    pool.pool_classes_by_scheme = {"http": _HttpPool, "https": _HttpsPool}
+    return pool
 
 
 def _inflate(data: bytes, wbits: int, members: bool) -> tuple[str | None, bytes]:

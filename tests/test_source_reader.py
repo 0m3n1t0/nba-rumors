@@ -6,12 +6,15 @@ import gzip
 import http.server
 import io
 import json
+import socket
+import os
 import logging
 import ssl
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 import traceback
 import types
 import unittest
@@ -35,7 +38,7 @@ with contextlib.redirect_stdout(io.StringIO()):
 
 import urllib3  # noqa: E402
 
-SAFE_POOL = R._pool
+SAFE_POOL, PUBLIC, REAL_LOOK = R._pool, R._public, socket.getaddrinfo
 CANARY = "zxqcanary"
 LAST = "The correction came at the very end: Marsh never said the word."
 
@@ -264,7 +267,6 @@ class Article(Local):
 
     def test_w8_a_bad_certificate_is_a_no(self):
         """The real safe pool against a server with a certificate nobody signed: refused, and never asked again unprotected."""
-        import trafilatura.downloads as lib
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         with tempfile.TemporaryDirectory() as tmp:                                 # made here and thrown away: no key is kept
             subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost",
@@ -275,11 +277,7 @@ class Article(Local):
         self.put("/a", page([LAST]))
         link = f"https://localhost:{self.srv.server_port}/a"
 
-        def pool():
-            real = lib.create_pool
-            with mock.patch.object(lib, "create_pool", lambda ssrf_protection, **kw: real(ssrf_protection=False, **kw)):
-                return SAFE_POOL()
-        with mock.patch.object(R, "_pool", pool):
+        with mock.patch.object(R, "_pool", SAFE_POOL), mock.patch.object(R, "_public", lambda ip: True):
             self.assertEqual(R.article({"link": link})[0]["reading"]["reasons"], ["ROBOTS_UNKNOWN"])      # not even its robots.txt
         self.assertEqual(self.srv.every, [])
         R._known.clear()
@@ -529,6 +527,254 @@ class Wikipedia(Local):
 
 def rules(*rows, who="*"):
     return "\n".join([f"User-agent: {who}", *rows]).encode()
+
+
+class Addresses(Local):
+    """D131: the address that is looked at is the address that is called, and only one of the open internet. `called` holds
+    every connection a listener here took, also one that sent nothing."""
+
+    def setUp(self):
+        super().setUp()
+        p = mock.patch.object(R, "_pool", SAFE_POOL)
+        p.start()
+        self.addCleanup(p.stop)
+        self.called, self.port, self.asked = [], self.srv.server_port, []
+        for ip in ("127.0.0.1", "127.0.0.71", "127.0.0.72"):
+            self.listen(ip)
+
+    def listen(self, ip, family=socket.AF_INET):
+        outer = self
+
+        class Srv(http.server.ThreadingHTTPServer):
+            address_family = family
+
+            def get_request(self):
+                got = super().get_request()
+                outer.called.append(ip)
+                return got
+
+            def handle_error(self, *a):
+                pass
+        if ip == "127.0.0.1":
+            self.srv.get_request = lambda real=self.srv.get_request: (real(), self.called.append(ip))[0]
+            return self.srv
+        srv = Srv((ip, self.port), Handler)
+        srv.pages, srv.seen, srv.every = self.srv.pages, self.srv.seen, self.srv.every
+        threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
+        self.addCleanup(srv.server_close)
+        self.addCleanup(srv.shutdown)
+        return srv
+
+    def only(self, *open_):
+        p = mock.patch.object(R, "_public", lambda ip: ip in open_)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def names(self, *answers):
+        """The name servers of this test: each question gets the next answer, the last one stays. A number needs no server."""
+        left, real = list(answers), REAL_LOOK
+        self.asked.clear()
+
+        def ask(host, port, *a, **kw):
+            if host.startswith("127.") or ":" in host:
+                return real(host, port, *a, **kw)
+            self.asked.append(host)
+            now = left.pop(0) if len(left) > 1 else left[0]
+            if isinstance(now, Exception):
+                raise now
+            return [(socket.AF_INET6 if ":" in ip else socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, port) + ((0, zone) if ":" in ip else ()))
+                    for ip, zone in ((x, 0) if isinstance(x, str) else x for x in now)]
+        p = mock.patch.object(socket, "getaddrinfo", ask)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def go(self, host="site.example", path="/a"):
+        R._known.clear()
+        self.called.clear()
+        self.srv.every.clear()
+        got = R.article({"link": f"http://{host}:{self.port}{path}"})[0]["reading"]
+        time.sleep(0.05 if got["status"] == "FAILED" else 0)                       # a call that sent nothing is counted a moment later
+        return (got["reasons"] or ["OK"])[0] if got["status"] == "FAILED" else "OK"
+
+    def test_what_is_public(self):
+        for ip in ("8.8.8.8", "1.1.1.1", "151.101.1.140", "185.15.59.224", "192.0.1.1", "192.88.98.1", "223.255.255.254", "168.63.129.15", "168.63.129.17", "168.63.128.16", "2606:4700::1111", "2a02:ec80:300:ed1a::1", "2001:4860:4860::8888",
+        "2001:200::1", "2a04:4e42::396", "2003::1", "2400:cb00::1"):
+            self.assertTrue(PUBLIC(ip), ip)
+        for ip in ("0.0.0.0", "0.1.2.3", "10.0.0.8", "100.64.0.1", "100.127.255.254", "127.0.0.1", "127.9.9.9", "169.254.169.254", "172.16.0.1", "172.31.255.254", "192.0.0.1",
+        "192.0.0.9", "192.0.0.10", "192.0.0.170", "192.0.2.1", "192.88.99.1", "192.168.1.1", "198.18.0.1", "198.19.255.254", "198.51.100.1", "203.0.113.1", "224.0.0.1",
+        "239.255.255.250", "240.0.0.1", "255.255.255.255", "168.63.129.16",
+        "::", "::1", "::127.0.0.1", "::8.8.8.8", "::ffff:127.0.0.1", "::ffff:10.0.0.8", "::ffff:8.8.8.8", "::ffff:168.63.129.16", "64:ff9b::a83f:8110", "::ffff:0:7f00:1", "64:ff9b::7f00:1", "64:ff9b::808:808", "64:ff9b:1::1", "100::1",
+        "2001::1", "2001:0:7f00:1::1", "2001:1::1", "2001:2::1", "2001:3::1", "2001:4:112::1", "2001:10::1", "2001:20::1", "2001:30::1", "2001:1ff::1", "2001:db8::1", "2002::1",
+        "2002:7f00:1::1", "2002:808:808::1", "3ffe::1", "3fff::1", "4000::1", "5f00::1", "fc00::1", "fd00:ec2::254", "fe80::1", "fec0::1", "ff02::1", "ff0e::1",
+        "fe80::1%eth0", "2606:4700::1111%eth0", "", "localhost", "1", "0x7f.1", "010.0.0.1", "8.8.8.8 ", "8.8.8", "[::1]"):
+            self.assertFalse(PUBLIC(ip), ip)
+
+    def test_a_public_address_is_read(self):
+        self.put("/a", page([LAST]))
+        self.only("127.0.0.71", "127.0.0.72")
+        self.names(["127.0.0.71", "127.0.0.72"])
+        self.assertEqual((self.go(), self.called), ("OK", ["127.0.0.71"] * 2))                              # robots.txt and the page
+        self.assertEqual({h for _, h, _ in self.srv.every}, {"site.example"})                               # by its name
+
+    def test_an_inner_address_is_not_even_called(self):
+        self.put("/a", page([LAST]))
+        self.only("127.0.0.71", "127.0.0.72")
+        for answer in (["127.0.0.1"], ["127.0.0.71", "127.0.0.1"], ["127.0.0.1", "127.0.0.71"], ["127.0.0.71", "::1"], ["::ffff:127.0.0.71"], ["127.0.0.71", "64:ff9b::7f00:1"], [("127.0.0.71", 0), ("::1", 2)]):
+            self.names(answer)
+            self.assertEqual((self.go(), self.called), ("ROBOTS_UNKNOWN", []), answer)
+        with mock.patch.object(R, "_public", PUBLIC):
+            for host in ("127.0.0.1", "[::1]", "[::ffff:127.0.0.1]"):                                       # a number in the link itself
+                self.assertEqual((self.go(host), self.called), ("ROBOTS_UNKNOWN", []), host)
+            with mock.patch.object(socket, "getaddrinfo", REAL_LOOK):
+                for host in ("2130706433", "0x7f.1", "0177.0.0.1", "127.1", "0"):                           # however it is written
+                    self.assertEqual((self.go(host), self.called), ("ROBOTS_UNKNOWN", []), host)
+
+    def test_the_platform_under_the_machine(self):
+        """168.63.129.16, Azure's own (his decision 2026-12-23): no call goes out, whoever names it."""
+        calls, here = [], socket.create_connection
+        self.put("/a", page([LAST]))
+        self.srv.pages["/hop"] = (302, {"Location": "http://platform.example/a", "Content-Length": "0"}, b"")
+        self.srv.pages["old.example", "/robots.txt"] = (302, {"Location": "http://platform.example/robots.txt", "Content-Length": "0"}, b"")
+
+        def call(at, *a, **kw):                                                                             # 8.8.8.9 stands for a site of the open internet
+            calls.append(at[0])
+            return here(("127.0.0.71", self.port), 5)
+        bad, good = ["168.63.129.16"], ["8.8.8.9"]
+        with mock.patch.object(urllib3.util.connection, "create_connection", call), mock.patch.object(socket.socket, "getpeername", lambda s: ("8.8.8.9", 80)):
+            for answer in (bad, good + bad, bad + good, bad + ["2606:4700::1111"]):
+                for path in ("/a", "/robots.txt"):
+                    self.names(answer)
+                    self.assertEqual((self.go(path=path), calls, self.called), ("ROBOTS_UNKNOWN", [], []), answer)
+            for host in ("168.63.129.16", "[::ffff:168.63.129.16]", "[::ffff:a83f:8110]"):
+                with mock.patch.object(socket, "getaddrinfo", REAL_LOOK):
+                    self.assertEqual((self.go(host), calls), ("ROBOTS_UNKNOWN", []), host)
+            with mock.patch.object(socket, "getaddrinfo", REAL_LOOK):
+                for host in ("2822734096", "0xa83f8110", "168.63.33040", "0250.077.0201.020"):              # the same number, written otherwise
+                    self.assertEqual((self.go(host), calls), ("ROBOTS_UNKNOWN", []), host)
+            for path, host, answers, why in (("/hop", "site.example", (good, good, bad), "ROBOTS_UNKNOWN"),  # a page that sends there
+                                             ("/a", "old.example", (good, bad), "ROBOTS_UNKNOWN"),          # a robots.txt that sends there
+                                             ("/a", "site.example", (good, bad), "NO_ANSWER")):             # a name that changes its answer
+                calls.clear()
+                self.names(*answers)
+                self.assertEqual((self.go(host, path), set(calls)), (why, {"8.8.8.9"}), (host, path))
+            calls.clear()
+            self.names(good)
+            self.assertEqual((self.go(), calls), ("OK", ["8.8.8.9"] * 2))                                   # the test itself lets a public one through
+
+    def test_a_zone_is_not_public(self):
+        """Also when the name servers' answer has it apart from the address."""
+        with mock.patch.object(R, "_public", PUBLIC), mock.patch.object(urllib3.util.connection, "create_connection", side_effect=AssertionError("called")):
+            self.names([("2606:4700::1111", 2)])
+            with self.assertRaises(OSError):
+                R._where("site.example", 80)
+            self.names([("2606:4700::1111", 0), "8.8.8.8", "8.8.8.8"])
+            self.assertEqual(R._where("site.example", 80), ["2606:4700::1111", "8.8.8.8"])
+
+    def test_a_name_nobody_can_tell(self):
+        self.put("/a", page([LAST]))
+        self.only("127.0.0.1", "127.0.0.71")
+        for trouble in (socket.gaierror(-2, "no name"), socket.gaierror(-3, "later"), TimeoutError(), OSError(), UnicodeError("label"), []):
+            self.names(trouble)
+            self.assertEqual((self.go(), self.called), ("ROBOTS_UNKNOWN", []), repr(trouble))
+
+    def test_a_name_that_changes_its_answer(self):
+        """DNS rebinding: public at the look, inside a moment later. Each connection has one look, and it is the one that counts."""
+        self.put("/a", page([LAST]))
+        self.only("127.0.0.71", "127.0.0.72")
+        self.names(["127.0.0.71"], ["127.0.0.72"], ["127.0.0.1"])
+        self.assertEqual((self.go(), self.called, len(self.asked)), ("OK", ["127.0.0.71", "127.0.0.72"], 2))
+        self.names(["127.0.0.71"], ["127.0.0.1"])                                                           # after robots.txt it is inside
+        self.assertEqual((self.go(), self.called), ("NO_ANSWER", ["127.0.0.71"]))
+        self.srv.pages["/hop"] = (302, {"Location": f"http://inner.example:{self.port}/a", "Content-Length": "0"}, b"")
+        self.names(["127.0.0.71"], ["127.0.0.71"], ["127.0.0.1"])                                           # and a redirect that leads inside
+        self.assertEqual((self.go(path="/hop"), self.called), ("ROBOTS_UNKNOWN", ["127.0.0.71"] * 2))
+
+    def test_no_other_address_than_the_looked_at(self):
+        """The library calls somebody else, or goes its own way after an update: nothing is sent, so nothing is read."""
+        self.put("/a", page([LAST]))
+        self.only("127.0.0.71")
+        self.names(["127.0.0.71"])
+        real, base = urllib3.util.connection.create_connection, urllib3.connection.HTTPConnection
+        with mock.patch.object(urllib3.util.connection, "create_connection", lambda at, *a, **kw: real(("127.0.0.72", at[1]), *a, **kw)):
+            self.assertEqual((self.go(), self.srv.every), ("ROBOTS_UNKNOWN", []))
+        for _ in range(200):                                                                                # it was called, and heard nothing
+            time.sleep(0 if self.called else 0.05)
+        self.assertEqual((set(self.called), self.srv.every), ({"127.0.0.72"}, []))
+
+        def own_way(self_):
+            return real(("127.0.0.71", self_.port), 5)
+        with mock.patch.object(R._Looked, "_new_conn", own_way):
+            self.assertEqual((self.go(), self.srv.every), ("ROBOTS_UNKNOWN", []))
+        self.assertTrue(issubclass(R._Http, base) and issubclass(R._Https, urllib3.connection.HTTPSConnection))
+        self.assertEqual(self.go(), "OK")
+
+    def test_the_next_address_of_the_same_look(self):
+        self.put("/a", page([LAST]))
+        self.only("127.0.0.71", "127.0.0.73", "2606:4700::1111")
+        self.names(["127.0.0.73", "127.0.0.71"])                                                            # nobody listens on the first
+        self.assertEqual((self.go(), self.called), ("OK", ["127.0.0.71"] * 2))
+        self.names(["127.0.0.73"])
+        self.assertEqual((self.go(), self.called), ("ROBOTS_UNKNOWN", []))
+        tried, real = [], urllib3.util.connection.create_connection
+
+        def call(at, *a, **kw):
+            tried.append(at[0])
+            if ":" in at[0]:
+                raise OSError("no way there")
+            return real(at, *a, **kw)
+        with mock.patch.object(urllib3.util.connection, "create_connection", call):                         # both families, in the order of the answer
+            self.names(["2606:4700::1111", "127.0.0.71"], ["127.0.0.71"])
+            self.assertEqual((self.go(), tried), ("OK", ["2606:4700::1111", "127.0.0.71", "127.0.0.71"]))
+
+    def test_ipv6_on_the_wire(self):
+        try:
+            srv = self.listen("::1", socket.AF_INET6)
+        except OSError:
+            self.skipTest("no IPv6 on this machine")
+        self.assertTrue(srv)
+        self.put("/a", page([LAST]))
+        self.only("::1")
+        self.names(["::1"])
+        self.assertEqual((self.go(), self.called), ("OK", ["::1"] * 2))
+        with mock.patch.object(R, "_public", PUBLIC):
+            self.assertEqual((self.go(), self.called), ("ROBOTS_UNKNOWN", []))
+
+    def test_the_certificate_is_of_the_name(self):
+        """https to the looked at address: the name goes to the server and must be the one in the certificate."""
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=site.example", "-addext", "subjectAltName=DNS:site.example",
+                            "-keyout", f"{tmp}/k", "-out", f"{tmp}/c"], check=True, capture_output=True)
+            ctx, told = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER), []
+            ctx.load_cert_chain(f"{tmp}/c", f"{tmp}/k")
+            ctx.sni_callback = lambda s, name, c: told.append(name)
+            srv = http.server.ThreadingHTTPServer(("127.0.0.74", 0), Handler)
+            srv.pages, srv.seen, srv.every, srv.handle_error = {"/a": (200, {"Content-Length": "2"}, b"ok")}, [], [], lambda *a: None
+            srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+            threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
+            self.addCleanup(srv.server_close)
+            self.addCleanup(srv.shutdown)
+            self.only("127.0.0.74")
+            self.names(["127.0.0.74"])
+            import certifi
+            with mock.patch.object(certifi, "where", lambda: f"{tmp}/c"):
+                self.assertEqual(R.fetch(f"https://site.example:{srv.server_port}/a"), (b"ok", True))
+                with self.assertRaises(R.Failed) as e:
+                    R.fetch(f"https://other.example:{srv.server_port}/a")
+                self.assertEqual((e.exception.args, set(told)), (("ROBOTS_UNKNOWN",), {"site.example", "other.example"}))
+                told.clear()
+                self.only("127.0.0.71")                                                                     # and https has the same look
+                R._known.clear()
+                with self.assertRaises(R.Failed):
+                    R.fetch(f"https://site.example:{srv.server_port}/a")
+                time.sleep(0.05)
+                self.assertEqual(told, [])
+
+    def test_a_proxy_of_the_machine_is_not_asked(self):
+        self.put("/a", page([LAST]))
+        self.only("127.0.0.71")
+        self.names(["127.0.0.71"])
+        with mock.patch.dict(os.environ, {k: f"http://127.0.0.72:{self.port}" for k in ("http_proxy", "HTTP_PROXY", "https_proxy", "HTTPS_PROXY", "ALL_PROXY")}):
+            self.assertEqual((self.go(), self.called), ("OK", ["127.0.0.71"] * 2))
 
 
 class RobotsFile(Local):

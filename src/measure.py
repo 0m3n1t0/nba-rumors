@@ -37,7 +37,7 @@ PRIVATE = "0m3n1t0/nba-rumors-state"
 PLACE = Path("nba/v2/measure/p1")           # one place = one series
 SRC = Path(__file__).resolve().parent
 PARTS = ("dossier.py", "identity.py", "investigate.py", "quote_diff.py", "final_read.py", "script.py",
-         "evidence_audit.py", "audit_worker.py", "measure.py", "source_reader.py")
+         "evidence_audit.py", "audit_worker.py", "measure.py", "source_reader.py", "robots.py")
 RULE = ("the 10 lowest sha256(seed:number), seed = sha256 of the sealed story list and the code commit; "
         "a picked story without a dossier is not replaced")
 

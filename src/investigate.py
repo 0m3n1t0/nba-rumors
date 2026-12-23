@@ -178,13 +178,10 @@ class Investigation:
         return rows
 
 
-def google_news(params: dict, parse=None) -> list[dict]:
+def google_news(params: dict, parse) -> list[dict]:
     """Handler for news_search and quote_search: the last `days` days of Google News headlines, or all
-    it has when days is None."""
+    it has when days is None. `parse` asks for the address (source_reader.news): there is no way to the network from here."""
     import evergreen
-    if parse is None:
-        import feedparser
-        parse = feedparser.parse
     words = f'"{params["phrase"]}"' if "phrase" in params else params["query"]
     url = evergreen.GOOGLE if params["days"] else evergreen.GOOGLE.replace("+when:{days}d", "")
     url = url.format(q=urllib.parse.quote_plus(words), days=params["days"])

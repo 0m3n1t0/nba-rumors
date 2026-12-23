@@ -78,7 +78,8 @@ READING = {"status": STR, "reasons": LIST, "marks": LIST, "chars": (int,), "text
            "revision": (int, type(None))}
 READ_CODES = {
     "FAILED": {"LINK_REFUSED", "LINK_NOT_DECODED", "NO_ANSWER", "BAD_STATUS", "TRANSFER_CUT", "BODY_UNFINISHED", "BODY_DAMAGED",
-               "ENCODING_NOT_SUPPORTED", "TOO_LARGE", "NO_TEXT", "API_ERROR", "OTHER_REVISION"},
+               "ENCODING_NOT_SUPPORTED", "TOO_LARGE", "NO_TEXT", "API_ERROR", "OTHER_REVISION",
+               "ROBOTS", "ROBOTS_UNKNOWN"},          # forbidden there; not clear whether it is (2026-12-23)
     "PARTIAL": {"PUBLISHER_SAYS_LOCKED", "BODY_END_MISSING"},
     "UNPROVEN": {"TRANSFER_END_UNPROVEN", "BODY_SENTENCE_MISSING"},
     "NO_CUT_FOUND": set(),

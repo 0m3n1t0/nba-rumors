@@ -62,6 +62,25 @@ def chunk(*parts, end=b"0\r\n\r\n"):
     return b"".join(b"%x\r\n" % len(p) + p + b"\r\n" for p in parts) + end
 
 
+class Decoder:
+    """In place of the link decoder: it answers what it was told to."""
+
+    def __init__(self, r):
+        self.r = r
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        pass
+
+    def close(self):
+        pass
+
+    def decode_google_news_url(self, link):
+        return self.r
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -70,8 +89,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         srv = self.server
-        srv.seen.append((self.path, dict(self.headers)))
-        answer = srv.pages.get(self.path.split("?")[0])
+        srv.every.append((self.command, self.headers["Host"].split(":")[0], self.path))
+        if self.path != "/robots.txt":
+            srv.seen.append((self.path, dict(self.headers)))
+        answer = srv.pages.get((self.headers["Host"].split(":")[0], self.path)) or srv.pages.get(self.path.split("?")[0])
         if callable(answer):
             answer = answer(self)
         status, headers, body = answer or (404, {}, b"gone")
@@ -84,13 +105,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(body)
         self.close_connection = True
 
+    def do_POST(self):
+        self.server.sent = self.rfile.read(int(self.headers["Content-Length"]))
+        self.do_GET()
+
 
 class Local(unittest.TestCase):
-    """A server on this machine; the safe pool, which refuses such an address, is tested by itself (W8, W9)."""
+    """A server on this machine; the safe pool, which refuses such an address, is tested by itself (W8, W9). `seen` holds the
+    pages it was asked for, `every` all requests, robots.txt too; without a page of that name it answers 404."""
 
     def setUp(self):
         self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.srv.pages, self.srv.seen = {}, []
+        self.srv.pages, self.srv.seen, self.srv.every = {}, [], []
+        R._known.clear()
+        self.addCleanup(R._known.clear)
         threading.Thread(target=self.srv.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
         self.addCleanup(self.srv.server_close)
         self.addCleanup(self.srv.shutdown)
@@ -151,7 +179,7 @@ class Article(Local):
         links = [f"{self.base}/{CANARY}/{x}" for x in ("whole", "cut", "missing", "pack", "junk")]
         links += [f"http://127.0.0.1:9/{CANARY}", f"ftp://x.example/{CANARY}", f"https://news.google.com/rss/articles/{CANARY}"]
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), warnings.catch_warnings(record=True) as warned, \
-                mock.patch.dict(sys.modules, {"googlenewsdecoder": types.SimpleNamespace(gnewsdecoder=self.loud)}):
+                mock.patch.dict(sys.modules, {"googlenewsdecoder": types.SimpleNamespace(GoogleDecoder=self.loud)}):
             warnings.simplefilter("always")
             got = [R.article({"link": x})[0] for x in links]
             for x in links[1:]:
@@ -170,10 +198,10 @@ class Article(Local):
         self.assertIn("the log works again", log.getvalue())
 
     @staticmethod
-    def loud(link, timeout):
-        print(link)
-        logging.getLogger("decoder").error(link)
-        raise OSError(link)
+    def loud():
+        print(CANARY)
+        logging.getLogger("decoder").error(CANARY)
+        raise OSError(CANARY)
 
     def test_w3_a_broken_transfer_gives_nothing(self):
         whole = page(lines(60) + [LAST])
@@ -252,8 +280,9 @@ class Article(Local):
             with mock.patch.object(lib, "create_pool", lambda ssrf_protection, **kw: real(ssrf_protection=False, **kw)):
                 return SAFE_POOL()
         with mock.patch.object(R, "_pool", pool):
-            self.assertEqual(R.article({"link": link})[0]["reading"]["reasons"], ["NO_ANSWER"])
-        self.assertEqual(self.srv.seen, [])
+            self.assertEqual(R.article({"link": link})[0]["reading"]["reasons"], ["ROBOTS_UNKNOWN"])      # not even its robots.txt
+        self.assertEqual(self.srv.every, [])
+        R._known.clear()
         with mock.patch.object(R, "_pool", lambda: urllib3.PoolManager(cert_reqs="CERT_NONE")), warnings.catch_warnings():
             warnings.simplefilter("ignore")
             self.assertEqual(R.article({"link": link})[0]["reading"]["status"], "NO_CUT_FOUND")         # the server itself works
@@ -261,18 +290,19 @@ class Article(Local):
     def test_w9_addresses_that_are_not_read(self):
         with mock.patch.object(R, "_pool", SAFE_POOL):                              # the real one: no address inside a network
             link = self.put("/a", page([LAST]))
-            self.assertEqual(R.article({"link": link})[0]["reading"]["reasons"], ["NO_ANSWER"])
-            self.assertEqual(self.srv.seen, [])
+            self.assertEqual(R.article({"link": link})[0]["reading"]["reasons"], ["ROBOTS_UNKNOWN"])
+            self.assertEqual(self.srv.every, [])
+        R._known.clear()
         hop = self.srv.pages["/hop"] = (302, {"Location": "/a", "Content-Length": "0"}, b"")
         self.assertTrue(hop)
         self.assertEqual(R.article({"link": self.base + "/hop"})[0]["reading"]["status"], "NO_CUT_FOUND")
         self.srv.seen.clear()
-        for link in ("https://www.youtube.com/watch?v=1", "https://youtu.be/1", "file:///etc/passwd", "ftp://x.example/a", "https:///a"):
+        for link in ("https://www.youtube.com/watch?v=1", "https://youtu.be/1", "file:///etc/passwd", "ftp://x.example/a", "https:///a", "http://[broken", ""):
             self.assertEqual(R.article({"link": link})[0]["reading"]["reasons"], ["LINK_REFUSED"], link)
         for answer in ({"success": False}, {"success": True, "decoded_url": "https://news.google.com/x"}, {"success": True}):
-            with mock.patch.dict(sys.modules, {"googlenewsdecoder": types.SimpleNamespace(gnewsdecoder=lambda *a, r=answer, **k: r)}):
+            with mock.patch.dict(sys.modules, {"googlenewsdecoder": types.SimpleNamespace(GoogleDecoder=lambda r=answer: Decoder(r))}):
                 self.assertEqual(R.article({"link": "https://news.google.com/rss/1"})[0]["reading"]["reasons"], ["LINK_NOT_DECODED"])
-        with mock.patch.dict(sys.modules, {"googlenewsdecoder": types.SimpleNamespace(gnewsdecoder=lambda *a, **k: {"success": True, "decoded_url": self.base + "/a"})}):
+        with mock.patch.dict(sys.modules, {"googlenewsdecoder": types.SimpleNamespace(GoogleDecoder=lambda: Decoder({"success": True, "decoded_url": self.base + "/a"}))}):
             self.assertEqual(R.article({"link": "https://news.google.com/rss/1"})[0]["reading"]["status"], "NO_CUT_FOUND")
         self.assertEqual(len(self.srv.seen), 1)
         x = I.Investigation(R.handlers())                                           # a link the AI made up
@@ -286,7 +316,7 @@ class Article(Local):
         x.start_round()
         rows = x.run([T.req("news_search", query="a", days=3), T.req("article_read", link=dead), T.req("article_read", link=good),
                       T.req("stats", team="76ers"), T.req("archive", person="Jaylen Stone")])
-        self.assertEqual([(r["result"], r["why"]) for r in rows], [("ran", None), ("failed", "NO_ANSWER"), ("ran", None)] + [("refused", "no handler for this type")] * 2)
+        self.assertEqual([(r["result"], r["why"]) for r in rows], [("ran", None), ("failed", "ROBOTS_UNKNOWN"), ("ran", None)] + [("refused", "no handler for this type")] * 2)
         self.assertEqual({k: r["status"] for k, r in x.readings.items()}, {dead: "FAILED", good: "NO_CUT_FOUND"})
         self.assertEqual((set(x.texts), x.articles_left), ({good}, I.ARTICLES - 2))
         self.assertNotIn(LAST, json.dumps(rows))                                   # W27: the log holds no text
@@ -495,6 +525,303 @@ class Wikipedia(Local):
         with mock.patch.object(wiki_http, "TOKEN", [CANARY]):                      # and an article's own site never gets it
             R.article({"link": self.put("/a", page([LAST]))})
         self.assertNotIn("Authorization", self.srv.seen[-1][1])
+
+
+def rules(*rows, who="*"):
+    return "\n".join([f"User-agent: {who}", *rows]).encode()
+
+
+class RobotsFile(Local):
+    """R21-R40 (his decisions 2026-12-23). What counts is `every`: the list of what the server was really asked."""
+
+    def setUp(self):
+        super().setUp()
+        self.other = self.base.replace("127.0.0.1", "localhost")                    # the same server under another name: another host
+        for path in ("/a", "/b", "/c/d", "/w/api.php"):
+            self.put(path, page([LAST]))
+
+    def file(self, body, host="127.0.0.1", status=200, headers=None):
+        self.srv.pages[host, "/robots.txt"] = (status, {"Content-Length": str(len(body)), **(headers or {})}, body)
+
+    def hop(self, path, to, status=302):
+        self.srv.pages[path] = (status, {"Location": to, "Content-Length": "0"}, b"")
+
+    def ask(self, link, want, every):
+        R._known.clear()
+        self.srv.every.clear()
+        got = R.article({"link": link if "://" in link else self.base + link})[0]
+        self.assertEqual(got["reading"]["reasons"] or got["reading"]["status"], [want] if want.startswith("ROBOTS") or want in D.READ_CODES["FAILED"] else want, link)
+        self.assertEqual("text" in got, want == "NO_CUT_FOUND")
+        self.assertIsNone(D.reading_problem(got["reading"], got.get("text")))
+        self.assertEqual([(h if h != "127.0.0.1" else "") + p for _, h, p in self.srv.every], every, link)
+
+    def test_r21_r24_a_forbidden_page_is_not_asked_for(self):
+        self.file(rules("Disallow: /b"))
+        self.ask("/b", "ROBOTS", ["/robots.txt"])
+        self.ask("/b?x=1#y", "ROBOTS", ["/robots.txt"])
+        self.ask("/a", "NO_CUT_FOUND", ["/robots.txt", "/a"])
+        self.assertEqual(self.srv.seen[-1][1]["User-Agent"], "NBARumorsPipeline/1.0 (https://github.com/0m3n1t0/nba-rumors)")
+        self.file(rules("Disallow: /", who="nbarumorspipeline") + b"\n\n" + rules("Allow: /"))
+        self.ask("/a", "ROBOTS", ["/robots.txt"])
+        for who in ("trafilatura", "GPTBot", "NBARumors", "NBARumorsPipeline-News"):       # a ban for somebody else
+            self.file(rules("Disallow: /", who=who))
+            self.ask("/a", "NO_CUT_FOUND", ["/robots.txt", "/a"])
+
+    def test_r22_r23_searches_too_and_a_ban_is_not_nothing_found(self):
+        import evergreen
+        self.file(rules("Disallow: /w/", "Disallow: /rss"))
+        with mock.patch.object(R, "WIKI_API", self.base + "/w/api.php"), mock.patch.object(evergreen, "GOOGLE", self.base + "/rss?q={q}+when:{days}d"):
+            x = I.Investigation(R.handlers())
+            x.start_round()
+            rows = x.run([T.req("wiki", query="Stone"), T.req("news_search", query="stone", days=3), T.req("quote_search", phrase="never said the word", days=7)])
+            self.assertEqual([(r["result"], r["why"]) for r in rows], [("failed", "ROBOTS")] * 3)
+            got = R.article({"link": "https://en.wikipedia.org/w/index.php?title=Page_1&oldid=1001"})[0]
+        self.assertEqual(got["reading"]["reasons"], ["ROBOTS"])
+        self.assertEqual([p for _, _, p in self.srv.every], ["/robots.txt"])
+
+    def test_r25_one_host_is_asked_once(self):
+        self.file(rules("Disallow: /b"))
+        for path, want in (("/a", 1), ("/b", 0), ("/c/d", 1), ("/a", 1)):
+            self.assertEqual("text" in R.article({"link": self.base + path})[0], bool(want))
+        self.assertEqual([p for _, _, p in self.srv.every], ["/robots.txt", "/a", "/c/d", "/a"])
+        with mock.patch.object(R, "ROBOTS_KEPT", -1):                               # a day later it is read again
+            R.article({"link": self.base + "/a"})
+        self.assertEqual([p for _, _, p in self.srv.every][-2:], ["/robots.txt", "/a"])
+        self.file(b"", status=503)
+        R._known.clear()
+        self.srv.every.clear()
+        for _ in range(3):                                                          # an unclear one is remembered as well
+            self.assertEqual(R.article({"link": self.base + "/a"})[0]["reading"]["reasons"], ["ROBOTS_UNKNOWN"])
+        self.assertEqual(len(self.srv.every), 1)
+
+    def test_r26_r29_every_hop_by_the_rules_of_its_own_host(self):
+        self.file(rules("Disallow: /b"))
+        for status in R.HOPS:
+            self.hop("/go", "/b", status)
+            self.ask("/go", "ROBOTS", ["/robots.txt", "/go"])
+        self.hop("/go", "/c/d")
+        self.ask("/go", "NO_CUT_FOUND", ["/robots.txt", "/go", "/c/d"])
+        self.hop("/go", self.other + "/a")
+        self.file(rules("Disallow: /a"), "localhost")
+        self.ask("/go", "ROBOTS", ["/robots.txt", "/go", "localhost/robots.txt"])
+        self.hop("/go", self.other + "/b")                                          # forbidden here, not there
+        self.ask("/go", "NO_CUT_FOUND", ["/robots.txt", "/go", "localhost/robots.txt", "localhost/b"])
+        self.hop("/go", "/go2")
+        self.hop("/go2", "/b")
+        self.ask("/go", "ROBOTS", ["/robots.txt", "/go", "/go2"])
+        self.file(b"", "localhost", 500)
+        self.hop("/go", self.other + "/c/d")
+        self.ask("/go", "ROBOTS_UNKNOWN", ["/robots.txt", "/go", "localhost/robots.txt"])
+
+    def test_r30_scheme_and_port_make_another_host(self):
+        for a, b, same in (("http://x.example/a", "http://x.example:80/b", True), ("https://x.example/a", "https://X.example:443", True), ("http://x.example/a", "https://x.example/a", False),
+                           ("http://x.example/a", "http://x.example:8080/a", False), ("https://x.example/", "https://www.x.example/", False)):
+            self.assertEqual(R.robots.origin(R.robots.address(a)) == R.robots.origin(R.robots.address(b)), same, (a, b))
+        second = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        second.pages, second.seen, second.every = {"/robots.txt": (200, {"Content-Length": "26"}, rules("Disallow: /b").ljust(26))}, [], []
+        threading.Thread(target=second.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
+        self.addCleanup(second.server_close)
+        self.addCleanup(second.shutdown)
+        self.hop("/go", f"http://127.0.0.1:{second.server_port}/b")
+        self.ask("/go", "ROBOTS", ["/robots.txt", "/go"])
+        self.assertEqual([p for _, _, p in second.every], ["/robots.txt"])
+
+    def test_r31_another_spelling_opens_nothing(self):
+        self.file(rules("Disallow: /b"))
+        for to in ("/x/../b", "/%62", "/./b", "/x/%2e%2E/b", "b", "//127.0.0.1:%d/b" % self.srv.server_port, "/b#a", "  /b"):
+            self.hop("/go", to)
+            self.ask("/go", "ROBOTS", ["/robots.txt", "/go"])
+        for path in ("/x/../b", "/%62", "/x/%2E%2e/b"):
+            self.ask(path, "ROBOTS", ["/robots.txt"])
+
+    def test_r32_where_a_redirect_ends(self):
+        self.hop("/1", "/a")
+        self.hop("/2", "/1")
+        self.hop("/3", "/2")
+        self.ask("/2", "NO_CUT_FOUND", ["/robots.txt", "/2", "/1", "/a"])
+        self.ask("/3", "BAD_STATUS", ["/robots.txt", "/3", "/2", "/1"])
+        self.srv.pages["/go"] = (302, {"Content-Length": "0"}, b"")
+        self.ask("/go", "BAD_STATUS", ["/robots.txt", "/go"])
+        for to in ("file:///etc/passwd", "ftp://127.0.0.1/a", "https://", "http://[" + CANARY, "http://x.example:port/"):
+            self.hop("/go", to)
+            self.ask("/go", "LINK_REFUSED", ["/robots.txt", "/go"])
+
+    def test_r33_r35_what_is_not_clear_is_no_permission(self):
+        good = rules("Disallow: /b")
+        g = gzip.compress(good)
+        for status in (401, 403, 429, 400, 418, 451, 500, 503, 204, 206, 304):
+            self.file(b"", status=status)
+            self.ask("/a", "ROBOTS_UNKNOWN", ["/robots.txt"])
+        for body, head in ((good[:9], {"Content-Length": "500"}), (g[:-9], {"Content-Encoding": "gzip", "Content-Length": str(len(g) - 9)})):
+            self.file(body, headers=head)
+            self.ask("/a", "ROBOTS_UNKNOWN", ["/robots.txt"] * 2)                   # a broken transfer has its second chance
+        for body, head in ((b"<!DOCTYPE html><html><body>Welcome</body></html>", {}), (b"\n <html></html>", {}), (rules("Disallow: /\xe9".encode("latin-1").decode("latin-1")).decode().encode("latin-1"), {}),
+                           (good + b"\n#" + b"x" * R.ROBOTS_BYTES, {}), (g, {"Content-Encoding": "br"})):
+            self.file(body, headers=head)
+            self.ask("/a", "ROBOTS_UNKNOWN", ["/robots.txt"])
+        self.file(b"", status=302, headers={"Location": "http://[broken"})
+        self.ask("/a", "ROBOTS_UNKNOWN", ["/robots.txt"])
+        self.srv.pages["127.0.0.1", "/robots.txt"] = (200, {}, good)                # it came, but nothing says that it is all
+        self.ask("/a", "ROBOTS_UNKNOWN", ["/robots.txt"])
+        self.file(b"", status=302, headers={"Location": "/robots.txt"})
+        self.ask("/a", "ROBOTS_UNKNOWN", ["/robots.txt"] * 6)
+        with mock.patch.object(R, "SILENCE", 0.3):
+            self.srv.pages["127.0.0.1", "/robots.txt"] = lambda _: __import__("time").sleep(0.8)
+            self.ask("/a", "ROBOTS_UNKNOWN", ["/robots.txt"] * 2)
+
+    def test_r34_the_second_chance_is_enough(self):
+        good = rules("Disallow: /b")
+        answers = [(200, {"Content-Length": "500"}, good), (200, {"Content-Length": str(len(good))}, good)] * 2
+        self.srv.pages["127.0.0.1", "/robots.txt"] = lambda _: answers.pop(0)
+        self.ask("/a", "NO_CUT_FOUND", ["/robots.txt"] * 2 + ["/a"])
+        self.ask("/b", "ROBOTS", ["/robots.txt"] * 2)
+
+    def test_r36_no_file_forbids_nothing(self):
+        for status in (404, 410):
+            self.file(b"<html>no such page</html>", status=status)
+            self.ask("/a", "NO_CUT_FOUND", ["/robots.txt", "/a"])
+        for body in (b"", b"\n", b"# nothing here\n", b"Sitemap: https://x.example/s.xml\n", b"User-agent: *\nDisallow:\n"):
+            self.file(body)
+            self.ask("/a", "NO_CUT_FOUND", ["/robots.txt", "/a"])
+        g = gzip.compress(rules("Disallow: /b"))
+        self.file(g, headers={"Content-Encoding": "gzip"})
+        self.ask("/a", "NO_CUT_FOUND", ["/robots.txt", "/a"])
+        self.ask("/b", "ROBOTS", ["/robots.txt"])
+        self.file(chunk(rules("Disallow: /b")), headers={"Transfer-Encoding": "chunked"})
+        self.srv.pages["127.0.0.1", "/robots.txt"][1].pop("Content-Length")
+        self.ask("/b", "ROBOTS", ["/robots.txt"])
+
+    def moved(self, to, host="127.0.0.1", status=302):
+        self.file(b"", host, status, {"Location": to})
+
+    def test_r37_a_file_that_moved_speaks_for_the_host_it_was_asked_of(self):
+        for status in R.HOPS:
+            self.moved(self.other + "/robots.txt", status=status)
+            self.file(rules("Disallow: /b"), "localhost")
+            self.ask("/b", "ROBOTS", ["/robots.txt", "localhost/robots.txt"])
+            self.ask("/a", "NO_CUT_FOUND", ["/robots.txt", "localhost/robots.txt", "/a"])
+        for to in ("/x/../robots.txt", "/robots%2Etxt", "/%72obots.txt", "/robots.txt#x"):      # the same address, spelled otherwise
+            self.moved(self.other + to)
+            self.ask("/b", "ROBOTS", ["/robots.txt", "localhost/robots.txt"])
+        self.file(b"", "localhost", 404)
+        self.ask("/b", "NO_CUT_FOUND", ["/robots.txt", "localhost/robots.txt", "/b"])
+        for status in (401, 403, 429, 500):
+            self.file(b"", "localhost", status)
+            self.ask("/a", "ROBOTS_UNKNOWN", ["/robots.txt", "localhost/robots.txt"])
+
+    def test_r41_a_file_that_moved_opens_no_page(self):
+        """His final check of 2026-12-23 found it: a host's robots.txt that sent to a page forbidden on another host had
+        that page asked for. The first case is that one."""
+        self.put("/secret", page([LAST]))
+        self.file(rules("Disallow: /secret"), "localhost")
+        self.moved(self.other + "/secret")
+        self.ask("/a", "ROBOTS_UNKNOWN", ["/robots.txt"])
+        self.put("/rules/here", rules("Disallow: /b"))
+        for theirs in (rules("Disallow: /"), rules("Disallow:"), b""):                # nor when that host would allow it
+            self.file(theirs, "localhost")
+            for to in ("/rules/here", "/secret", "/a", "/", "/robots.txt?x=1", "/robots.txt/", "/robots.txt/../secret", "//robots.txt", "/ROBOTS.TXT", "/robots.txt%2F", "/x/robots.txt", "/robots.txt%00"):
+                for status in R.HOPS if to == "/secret" else (301,):
+                    self.moved(self.other + to, status=status)
+                    self.ask("/a", "ROBOTS_UNKNOWN", ["/robots.txt"])
+        for to in ("/rules/here", "rules/here", "/secret", "//localhost:%d/secret" % self.srv.server_port, "http://u:p@localhost:%d/secret" % self.srv.server_port,
+                   "file:///etc/passwd", "ftp://localhost/robots.txt", "http://[broken"):
+            self.moved(to)
+            self.ask("/a", "ROBOTS_UNKNOWN", ["/robots.txt"])
+        self.moved(self.other + "/robots.txt")                                       # the second step is looked at as the first
+        self.moved("/secret", "localhost")
+        self.ask("/a", "ROBOTS_UNKNOWN", ["/robots.txt", "localhost/robots.txt"])
+        self.moved(self.base + "/robots.txt", "localhost")                           # each sends to the other
+        self.ask("/a", "ROBOTS_UNKNOWN", ["/robots.txt", "localhost/robots.txt"] * 3)
+
+    def test_r41_nor_on_the_way_of_a_page_a_search_or_a_link(self):
+        self.put("/secret", page([LAST]))
+        self.file(rules("Disallow: /secret"))
+        self.moved(self.base + "/secret", "localhost")
+        self.hop("/go", self.other + "/a")
+        self.ask("/go", "ROBOTS_UNKNOWN", ["/robots.txt", "/go", "localhost/robots.txt"])
+        for ask in (lambda: R.fetch(self.other + "/a"), lambda: R._Door().get(self.other + "/a"), lambda: R._Door().post(self.other + "/a", {}, b"x")):
+            R._known.clear()
+            self.srv.every.clear()
+            with self.assertRaises(R.Failed) as e:
+                ask()
+            self.assertEqual((e.exception.args, [p for _, _, p in self.srv.every]), (("ROBOTS_UNKNOWN",), ["/robots.txt"]))
+        with mock.patch.object(R, "WIKI_API", self.other + "/w/api.php"):
+            for query in ("Stone", "Marsh"):
+                with self.assertRaises(R.Failed) as e:
+                    R.wiki_search({"query": query})
+                self.assertEqual(e.exception.args, ("ROBOTS_UNKNOWN",))
+        self.srv.every.clear()                                                       # the door itself: no page as "rules"
+        for path in ("/a", "/secret", "/robots.txt?x", "/x/robots.txt"):
+            self.assertEqual(R._send(self.base + path, {}, asks_rules=True).code, "ROBOTS_UNKNOWN")
+        self.assertEqual(self.srv.every, [])
+
+    def test_r39_the_link_decoder_has_only_this_door(self):
+        """The real library, its two addresses on this server; its own web client is never used."""
+        import googlenewsdecoder
+        import googlenewsdecoder._parse as P
+        import googlenewsdecoder.decoder as G
+        import httpx
+        got = [["wrb.fr", "Fbv4je", json.dumps(["garturlres", self.base + "/a", 1]), None, None, None, "0"]]
+        self.put("/rss/articles/ID1", b'<html><c-wiz><div jscontroller="x" data-n-a-sg="s" data-n-a-ts="1"></div></c-wiz></html>')
+        self.put("/_/x", b")]}'\n\n" + json.dumps(got).encode())
+        link, true = "https://news.google.com/rss/articles/ID1?oc=5", R._send
+        here = lambda url, *a, **k: true(url.replace("https://news.google.com", self.base).split("?")[0], *a, **k)
+        self.assertTrue(googlenewsdecoder and P.article_id(link))
+        with mock.patch.object(G, "BATCHEXECUTE_URL", self.base + "/_/x"), mock.patch.object(R, "_send", here), \
+                mock.patch.object(httpx.Client, "send", side_effect=AssertionError("its own client")):
+            for ban, want, asked in ((None, None, ["/rss/articles/ID1", "/_/x"]), ("/rss/articles/", "ROBOTS", []), ("/_/", "ROBOTS", ["/rss/articles/ID1"]), ("/", "ROBOTS", [])):
+                R._known.clear()
+                self.srv.every.clear()
+                self.file(rules(f"Disallow: {ban}" if ban else "Disallow:"))
+                if want:
+                    with self.assertRaises(R.Failed) as e:
+                        R._address(link)
+                    self.assertEqual((e.exception.args, e.exception.__context__), ((want,), None))
+                else:
+                    self.assertEqual(R._address(link), self.base + "/a")
+                    self.assertEqual(self.srv.every[-1][0], "POST")
+                    self.assertIn(b"ID1", urllib.parse.unquote_to_bytes(self.srv.sent))
+                self.assertEqual([p for _, _, p in self.srv.every], ["/robots.txt", *asked])
+            self.file(b"", status=500)
+            R._known.clear()
+            with self.assertRaises(R.Failed) as e:
+                R._address(link)
+            self.assertEqual(e.exception.args, ("ROBOTS_UNKNOWN",))
+
+    def test_r40_two_hundred_ways_into_a_closed_host(self):
+        import evergreen
+        import random
+        rnd = random.Random(11)
+        self.file(rules("Disallow: /"))
+        self.hop("/hop", "/a")
+        with mock.patch.object(R, "WIKI_API", self.base + "/w/api.php"), mock.patch.object(evergreen, "GOOGLE", self.base + "/rss?q={q}&d={days}"):
+            for i in range(200):
+                part = "".join(rnd.choice(("a", "%61", "/", "//", ".", "..", "%2F", "%2e", "?", "&x=", "*", "$", "\\", " ", "é", ";", "%", ":")) for _ in range(rnd.randint(1, 8)))
+                with contextlib.suppress(R.Failed):
+                    (lambda: R.article({"link": f"{self.base}/{part}"}), lambda: R.fetch(self.base + "/" + part), lambda: R.wiki_search({"query": part}),
+                     lambda: R.news({"query": part, "days": i}), lambda: R.fetch(self.base + "/hop", redirects=2))[i % 5]()
+        self.assertEqual({p for _, _, p in self.srv.every}, {"/robots.txt"})
+
+    def test_a_key_does_not_follow_a_redirect_to_another_host(self):
+        self.hop("/go", "/a")
+        R.fetch(self.base + "/go", {"Authorization": CANARY})
+        self.assertEqual(self.srv.seen[-1][1]["Authorization"], CANARY)
+        self.hop("/go", self.other + "/a")
+        R.fetch(self.base + "/go", {"Authorization": CANARY})
+        self.assertNotIn("Authorization", self.srv.seen[-1][1])
+        self.assertNotIn(CANARY, json.dumps([h for p, h in self.srv.seen if p == "/robots.txt"]))
+
+    def test_there_is_one_door(self):
+        """Only _send speaks to a server, and it has one way past the rules: to read the rules."""
+        import ast
+        src = (ROOT / "src/source_reader.py").read_text(encoding="utf-8")
+        self.assertEqual((src.count("_pool()."), src.count(".request("), src.count("asks_rules=True")), (1, 1, 1))
+        holds = {f.name for f in ast.walk(ast.parse(src)) if isinstance(f, ast.FunctionDef) for x in ast.walk(f) if isinstance(x, ast.Name) and x.id == "_pool"}
+        self.assertEqual(holds, {"_send"})
+        for f in ("source_reader", "investigate", "robots"):
+            text = (ROOT / "src" / f"{f}.py").read_text(encoding="utf-8")
+            for word in ("urlopen", "import requests", "import httpx", "gnewsdecoder(", "feedparser.parse(url", "exempt"):
+                self.assertNotIn(word, text, f)
 
 
 class Integrity(unittest.TestCase):

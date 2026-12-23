@@ -948,7 +948,7 @@ class TextsStayOut(Base):
 
     def test_w26_the_code_has_no_store_and_no_writer_of_a_text(self):
         """Changes only with stage 3: until then nothing in src/ can be given to Series as a store."""
-        mine = ("dossier", "identity", "investigate", "quote_diff", "measure", "source_reader", "evidence_audit", "audit_worker")
+        mine = ("dossier", "identity", "investigate", "quote_diff", "measure", "source_reader", "robots", "evidence_audit", "audit_worker")
         for f in mine:
             tree = ast.parse((ROOT / "src" / f"{f}.py").read_text(encoding="utf-8"))
             for c in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)):
@@ -957,7 +957,7 @@ class TextsStayOut(Base):
                 calls = {getattr(n.func, "attr", getattr(n.func, "id", "")) for n in ast.walk(tree) if isinstance(n, ast.Call)}
                 self.assertFalse(calls & {"open", "write_text", "write_bytes", "dump", "mkdir"}, f)
         self.assertNotIn("core/texts", (ROOT / "src/measure.py").read_text(encoding="utf-8"))
-        self.assertIn("source_reader.py", M.PARTS)
+        self.assertLessEqual({"source_reader.py", "robots.py"}, set(M.PARTS))
 
     def test_w14_a_text_changed_after_it_was_read(self):
         self.opened()

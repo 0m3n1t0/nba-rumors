@@ -857,7 +857,7 @@ class DifferencesInTheAudit(unittest.TestCase):
 class NotInProduction(unittest.TestCase):
     def test_no_stage_imports_p1_and_p1_calls_no_model(self):
         root = ROOT
-        mine = {"dossier", "investigate", "evidence_audit", "identity", "quote_diff", "measure", "audit_worker", "source_reader"}
+        mine = {"dossier", "investigate", "evidence_audit", "identity", "quote_diff", "measure", "audit_worker", "source_reader", "robots"}
         for f in sorted((root / "src").glob("*.py")):
             text = f.read_text(encoding="utf-8")
             if f.stem in mine:

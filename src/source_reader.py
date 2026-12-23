@@ -9,6 +9,10 @@ what is returned to the caller: nothing here writes a file.
 Two things are checked apart, and one never stands for the other: that the HTTP transfer ended as it was
 announced, and that the compressed stream inside it unpacks to its own end. So the raw bytes are taken as they come
 (no library unpacks them on the way) and unpacked here.
+
+robots.txt is asked in one place, _send, the only one that speaks to a server: before every request, on every hop of a
+redirect, by the rules of the host asked (his decisions 2026-12-23). The one address that is asked for without a rule is a
+host's own /robots.txt, and a robots.txt that sends elsewhere is not followed there: there is no way past the door.
 """
 from __future__ import annotations
 
@@ -19,22 +23,27 @@ import io
 import json
 import logging
 import re
+import time
+import types
 import urllib.parse
 import warnings
 import zlib
 
 import dossier
 import investigate
+import robots
 from investigate import Failed
 from script import _toks
 
 MAX_BYTES = 20_000_000       # the pinned library's own limit; over it a page is refused, never cut
 SILENCE, TRIES = 300, 2      # as v1 reads: seconds without a byte, and a second chance for a transfer that broke
 REDIRECTS = 2
+HOPS = (301, 302, 303, 307, 308)
+ROBOTS_HOPS, ROBOTS_BYTES, ROBOTS_KEPT = 5, 512 * 1024, 86400       # RFC 9309: five redirects, 500 KiB or more, a day at most
 ENCODINGS = "gzip,deflate"   # all that Python's zlib unpacks; nothing else is asked for or taken
 WIKI_API = "https://en.wikipedia.org/w/api.php"
 WIKI_PAGE = re.compile(r"https://en\.wikipedia\.org/w/index\.php\?title=[^&#]+&oldid=(\d+)")
-WIKI_AGENT = "NBARumorsPipeline/1.0 (https://github.com/0m3n1t0/nba-rumors)"
+AGENT = "NBARumorsPipeline/1.0 (https://github.com/0m3n1t0/nba-rumors)"       # our own name everywhere (his decision 2026-12-23)
 CANDIDATES = 10              # his decision 2026-12-22: at most ten, and the AI picks
 VIDEO = re.compile(r"(^|//|\.)(youtube\.com|youtu\.be)(/|$)", re.I)
 AGAIN = ("NO_ANSWER", "TRANSFER_CUT", "BODY_UNFINISHED", "BODY_DAMAGED")       # what a second try may mend
@@ -60,11 +69,6 @@ def _pool():
     import certifi
     from trafilatura.downloads import create_pool
     return create_pool(ssrf_protection=True, ca_certs=certifi.where(), cert_reqs="CERT_REQUIRED")
-
-
-def _agent() -> str:
-    from trafilatura.downloads import USER_AGENT
-    return USER_AGENT
 
 
 def _inflate(data: bytes, wbits: int, members: bool) -> tuple[str | None, bytes]:
@@ -105,38 +109,96 @@ def unpack(raw: bytes, encoding: str) -> tuple[str | None, bytes]:
     return unpack(body, "") if code is None else (code, b"")
 
 
-def _transfer(url: str, headers: dict, redirects: int) -> tuple[str | None, bytes, bool]:
-    """(code or None, the body, was the transfer's end proven). Proven only by a Content-Length that was received
-    to the last byte, or by the closing part of a chunked transfer (his rule 2026-12-22)."""
-    import urllib3
+def _answer(code: str | None = None, status: int = 0, headers=None, body: bytes = b"", ended: bool = False):
+    return types.SimpleNamespace(code=code, status=status, headers=headers or {}, body=body, ended=ended)
+
+
+def _next(url: str, a) -> str:
+    """Where a redirect sends, or "", which the door refuses: a broken address would name itself in an error."""
+    try:
+        return urllib.parse.urljoin(url, a.headers["Location"])
+    except ValueError:
+        return ""
+
+
+_known: dict[str, tuple[float, dict | None]] = {}       # origin -> (when it was read, its rules or None = unclear); memory only
+
+
+def _rules(origin: str) -> dict | None:
+    """The rules of a host, or None: it is not clear what they are, and then nothing is asked there. Clear is a whole
+    file that can be read, and 404 or 410: there is no file, so nothing is forbidden. RFC 9309 would take any other
+    4xx for "no file" as well; he does not (2026-12-23): 401, 403, 429 and whatever else is no permission."""
+    at, rules = _known.get(origin, (None, None))
+    if at is not None and time.monotonic() - at < ROBOTS_KEPT:
+        return rules
+    for _ in range(TRIES):
+        url = origin + "/robots.txt"
+        for _ in range(ROBOTS_HOPS + 1):           # another host's /robots.txt, reached this way, speaks for this one
+            a = _send(url, {"User-Agent": AGENT}, asks_rules=True)
+            if a.status not in HOPS or not a.headers.get("Location"):
+                break
+            url = _next(url, a)
+        if a.code not in AGAIN:
+            break
+    rules = {} if a.status in (404, 410) else None
+    if a.code is None and a.ended and len(a.body) <= ROBOTS_BYTES:
+        rules = robots.read(a.body)
+    _known[origin] = (time.monotonic(), rules)
+    return rules
+
+
+def _send(url: str, headers: dict, method: str = "GET", content: bytes | None = None, asks_rules: bool = False):
+    """One request and no redirect. The answer's `ended` says that the transfer's end is proven: only by a Content-Length
+    that was received to the last byte, or by the closing part of a chunked transfer (his rule 2026-12-22)."""
+    url = robots.address(url)
+    if url is None:
+        return _answer("LINK_REFUSED")
+    if not asks_rules:
+        rules = _rules(robots.origin(url))
+        if rules is None:
+            return _answer("ROBOTS_UNKNOWN")
+        if not robots.allows(rules, url):
+            return _answer("ROBOTS")
+    elif url != robots.origin(url) + "/robots.txt":       # a file that moved to a page: the page may be forbidden there, so
+        return _answer("ROBOTS_UNKNOWN")                  # it is not asked for and the rules stay unclear (2026-12-23)
     raw, answer, code = bytearray(), None, None
     try:
-        answer = _pool().request("GET", url, headers={**headers, "Accept-Encoding": ENCODINGS}, preload_content=False,
-                                 decode_content=False, timeout=SILENCE, redirect=bool(redirects),
-                                 retries=urllib3.util.Retry(total=redirects, redirect=redirects, connect=0, read=0, status=0,
-                                                            respect_retry_after_header=False))
+        answer = _pool().request(method, url, headers={"User-Agent": AGENT, **headers, "Accept-Encoding": ENCODINGS}, body=content,
+                                 preload_content=False, decode_content=False, timeout=SILENCE, redirect=False, retries=False)
         if answer.status != 200:
-            return "BAD_STATUS", b"", False
+            return _answer("BAD_STATUS", answer.status, answer.headers)
         for part in answer.stream(2 ** 16, decode_content=False):
             raw += part
             if len(raw) > MAX_BYTES:
-                return "TOO_LARGE", b"", False
+                return _answer("TOO_LARGE", 200)
     except Exception:                          # whatever it says, it names the address: only the code goes on
         code = "NO_ANSWER" if answer is None else "TRANSFER_CUT"
     finally:
         if answer is not None:
             answer.close()
     if code:
-        return code, b"", False
+        return _answer(code)
     how, length = answer.headers.get("Transfer-Encoding", "").strip().lower(), answer.headers.get("Content-Length", "").strip()
     if how not in ("", "chunked"):             # packed on the way as well: not something this reader unpacks
-        return "ENCODING_NOT_SUPPORTED", b"", False
+        return _answer("ENCODING_NOT_SUPPORTED", 200)
     if not how and length.isdecimal() and len(raw) != int(length):
-        return "TRANSFER_CUT", b"", False
+        return _answer("TRANSFER_CUT", 200)
     # a chunked answer without its closing part has already failed above, inside the library
     ended = how == "chunked" or length.isdecimal()
     code, body = unpack(bytes(raw), answer.headers.get("Content-Encoding", ""))
-    return code, body, ended and code is None
+    return _answer(code, 200, answer.headers, body, ended and code is None)
+
+
+def _transfer(url: str, headers: dict, redirects: int) -> tuple[str | None, bytes, bool]:
+    """(code or None, the body, was the transfer's end proven). Every hop is a request of its own, asked of robots.txt."""
+    a = _send(url, headers)
+    while a.status in HOPS and a.headers.get("Location") and redirects:
+        there, redirects = _next(url, a), redirects - 1
+        if robots.origin(robots.address(there) or "") != robots.origin(robots.address(url)):
+            headers = {}                       # a key is for the host it was given for
+        url = there
+        a = _send(url, headers)
+    return a.code, a.body, a.ended
 
 
 def fetch(url: str, headers: dict | None = None, redirects: int = REDIRECTS) -> tuple[bytes, bool]:
@@ -144,7 +206,7 @@ def fetch(url: str, headers: dict | None = None, redirects: int = REDIRECTS) -> 
     code = None
     for _ in range(TRIES):
         with quiet():
-            code, body, ended = _transfer(url, headers or {"User-Agent": _agent()}, redirects)
+            code, body, ended = _transfer(url, headers or {}, redirects)
         if code is None:
             return body, ended
         if code not in AGAIN:
@@ -224,22 +286,49 @@ def _reading(status: str, reasons=(), marks=(), text: str | None = None, revisio
             "text_sha256": dossier.text_hash(text) if text else None, "read_at": _now(), "revision": revision}
 
 
+class _Door:
+    """What the link decoder gets in place of its own web client: the same questions, asked through _send."""
+
+    def get(self, url, follow_redirects=False):
+        return self._ask(url, {})
+
+    def post(self, url, headers, content):
+        return self._ask(url, headers, "POST", content if isinstance(content, bytes) else content.encode())
+
+    @staticmethod
+    def _ask(url, headers, method="GET", content=None):
+        a = _send(url, headers, method, content)
+        if a.code in ("ROBOTS", "ROBOTS_UNKNOWN"):
+            raise Failed(a.code)
+
+        def raise_for_status():
+            if a.code:
+                raise ValueError
+        return types.SimpleNamespace(is_redirect=a.status in HOPS, is_success=a.code is None, headers=a.headers,
+                                     text=a.body.decode("utf-8", "replace"), raise_for_status=raise_for_status)
+
+    def close(self):
+        pass
+
+
 def _address(link: str) -> str:
-    """The publisher's own address, or Failed: nothing but a public page of text is read."""
-    parts = urllib.parse.urlsplit(link)
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        raise Failed("LINK_REFUSED")
-    if parts.hostname == "news.google.com":
-        got = None
+    """The publisher's own address, or Failed. What is no web address at all is refused at the door (_send)."""
+    if urllib.parse.urlsplit(robots.address(link) or "").hostname == "news.google.com":
+        got, code = None, "LINK_NOT_DECODED"
         with quiet():
             try:
-                from googlenewsdecoder import gnewsdecoder
-                r = gnewsdecoder(link, timeout=15)
+                from googlenewsdecoder import GoogleDecoder
+                with GoogleDecoder() as decoder:
+                    decoder.close()
+                    decoder.client = _Door()
+                    r = decoder.decode_google_news_url(link)
                 got = r.get("decoded_url") if r.get("success") else None
+            except Failed as exc:
+                code = exc.args[0]
             except Exception:
                 got = None
-        if not isinstance(got, str) or urllib.parse.urlsplit(got).hostname in (None, "news.google.com"):
-            raise Failed("LINK_NOT_DECODED")
+        if not isinstance(got, str) or urllib.parse.urlsplit(robots.address(got) or "").hostname in (None, "news.google.com"):
+            raise Failed(code)
         return _address(got)
     if VIDEO.search(link):
         raise Failed("LINK_REFUSED")
@@ -251,7 +340,7 @@ def _wiki(params: dict) -> tuple[dict, bool]:
     wiki_http gives it for no other address, and a redirect is not followed. A limit is a failure, not a wait."""
     import wiki_http
     url = WIKI_API + "?" + urllib.parse.urlencode({**params, "format": "json", "formatversion": 2})
-    body, ended = fetch(url, wiki_http.headers(url, WIKI_AGENT), redirects=0)
+    body, ended = fetch(url, wiki_http.headers(url, AGENT), redirects=0)
     try:
         got = json.loads(body)
     except ValueError:

@@ -9214,6 +9214,18 @@ class NoNetworkInTests(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("transport 'https' not allowed", r.stderr)
 
+    def test_a_proxy_of_the_environment_is_no_way_out(self):
+        """Found by the pre-push hook, 2026-12-25: through a proxy on localhost a request passed the ban."""
+        import subprocess
+        code = ("import sys; sys.path.insert(0, 'tests'); import clean_env, urllib.request as u\n"
+                "assert u.getproxies() == {}, u.getproxies()\n"
+                "try: u.urlopen('https://example.org', timeout=3)\n"
+                "except clean_env.NetworkInTest: print('refused')")
+        for name in ("https_proxy", "HTTPS_PROXY", "ALL_PROXY", "OTHER_TOOL_HTTPS_PROXY"):
+            r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True,
+                               env={**os.environ, name: "http://127.0.0.1:9", "NO_PROXY": "localhost"})
+            self.assertEqual(r.stdout.strip(), "refused", (name, r.stderr[-300:]))
+
     def test_the_limit_is_written_where_the_ban_is(self):
         """A child other than git is not covered: nobody may take the ban for a full isolation."""
         text = " ".join((ROOT / "tests" / "clean_env.py").read_text(encoding="utf-8").replace("#", " ").split())

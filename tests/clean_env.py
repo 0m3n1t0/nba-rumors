@@ -65,7 +65,8 @@ _subprocess.run = _run
 #  2. git, when a test gives it an environment of its own: only GIT_ALLOW_PROTOCOL holds it to local folders;
 #  3. code that goes round Python's socket module: a C library with its own connections, or _socket itself;
 #  4. whatever runs before this file is imported, and a test file that does not import it;
-#  5. a proxy or tunnel on this computer itself: localhost stays allowed;
+#  5. a proxy or tunnel on this computer itself, when the code names it (localhost stays allowed); the proxy
+#     settings of the environment are taken away below, so nothing finds one by itself;
 #  6. in a forked copy of the tests' process an attempt is refused but not counted in the parent's list.
 # A test must not start a child with an outside address. Only the system can close all of it (a network
 # namespace: unshare -rn); the "Safety tests" step of the workflows does not run in one.
@@ -74,6 +75,10 @@ import socket as _socket
 import unittest as _unittest
 
 os.environ["GIT_ALLOW_PROTOCOL"] = "file"
+# 2026-12-25: a Claude cloud session reaches the internet through a proxy on localhost, named by these settings: a
+# test's request went out that way, past the ban. The children of the tests do not get them either.
+for _name in [n for n in os.environ if n.lower().endswith("_proxy")]:         # every name Python's urllib takes for one
+    os.environ.pop(_name)
 NETWORK_CALLS: list[str] = []         # every refused attempt
 
 

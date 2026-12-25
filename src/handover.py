@@ -11,7 +11,10 @@ They become files of a DRAFT release of the private repository; then <channel>/h
 sha256 and size of each, is pushed there: that push starts the private workflow. The list goes last, so what it
 names is already there. Any failure: exit 1 (a Short that was not handed over is not silently lost).
 
-Usage: python src/handover.py [--build-only]"""
+--test (smoke.yml, by hand only): the stored Short goes the same way as a trial. Its draft release is called
+mixtest-<run> and holds the list too (handover.json); nothing is pushed, so no history changes and nothing starts.
+
+Usage: python src/handover.py [--build-only | --test]"""
 import hashlib
 import json
 import os
@@ -106,6 +109,10 @@ def send(manifest: dict, out: Path, token: str, api=call) -> None:
             got = api("POST", f"{base}?name={f['name']}", token, (out / f["name"]).read_bytes(), "application/octet-stream")
             if got.get("size") != f["bytes"]:
                 raise Failed(f"{f['name']} did not arrive whole")
+    if manifest.get("test"):                           # a trial is not pushed: its list goes last, beside the files
+        body = json.dumps(manifest, indent=1, ensure_ascii=False).encode()
+        if api("POST", f"{base}?name=handover.json", token, body, "application/json").get("size") != len(body):
+            raise Failed("the list did not arrive whole")
 
 
 def main(argv: list[str]) -> int:
@@ -116,7 +123,12 @@ def main(argv: list[str]) -> int:
         if not re.fullmatch(r"(local|\d+)(-\d+)?", run):
             raise Failed("the run has no number")
         manifest = pack(DATA, OUT, ROOT, run, os.environ.get("GITHUB_SHA", ""))
+        test = "--test" in argv
+        if test:
+            manifest |= {"test": True, "release": f"mixtest-{run}"}
         if not manifest["shorts"]:
+            if test:
+                raise Failed("the stored Short was not made")
             print("[i] no finished Short to hand over")
             return 0
         if "--build-only" not in argv:
@@ -124,6 +136,9 @@ def main(argv: list[str]) -> int:
             if not token or not (state.STATE / ".git").exists():
                 raise Failed("the private state repository is not available")
             send(manifest, OUT, token)
+            if test:
+                print(f"[+] trial {run}: handed over, nothing was pushed")
+                return 0
             target = state.HOME / "handover" / f"{run}.json"
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

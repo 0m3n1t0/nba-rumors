@@ -15,6 +15,8 @@ name: Smoke test (after every code push)
 # No music (2026-12-25, his order: public workflows do not read the private music library): this test starts
 # by itself, so it never opens that repository. The Short is then made without a music bed; mixing music is
 # not tested here any more.
+# mix_test (only by hand, only when ticked): the finished stored Short is also handed over to the private side
+# as a trial, to test the mix there (handover.py --test). It pushes nothing and starts nothing.
 on:
   push:
     branches: [main]
@@ -26,6 +28,11 @@ on:
       - "requirements*.txt"
       - ".github/workflows/**"
   workflow_dispatch:
+    inputs:
+      mix_test:
+        description: "Also hand the stored Short over to the private side, as a trial of the mix"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -101,3 +108,9 @@ jobs:
 
       - name: Was the Short made whole?
         run: python src/smoke.py check
+
+      - name: Hand the stored Short over as a trial (by hand only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mix_test }}
+        env:
+          STATE_REPO_TOKEN: ${{ secrets.STATE_REPO_TOKEN }}
+        run: python src/handover.py --test

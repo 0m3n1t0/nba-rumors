@@ -7149,7 +7149,7 @@ class HandedOverForItsMusic(unittest.TestCase):
                     handover.pack(data, data / "handover", root, "77", "")
                 (data / gone).write_bytes(body)
 
-    def go(self, root, api, env=None):
+    def go(self, root, api, env=None, argv=()):
         import contextlib, io, handover, state
         out = io.StringIO()
         pushed = []
@@ -7158,7 +7158,7 @@ class HandedOverForItsMusic(unittest.TestCase):
                 patch.multiple(state, STATE=root / "state", HOME=root / "state/nba", commit_and_push=pushed.append), \
                 patch.object(handover.send, "__defaults__", (api,)), contextlib.redirect_stdout(out), \
                 patch.dict("os.environ", {"GITHUB_RUN_ID": "77", "GITHUB_SHA": "c" * 40, "STATE_REPO_TOKEN": "TOKEN-CANARY", **(env or {})}):
-            code = handover.main([])
+            code = handover.main(list(argv))
         return code, out.getvalue(), pushed
 
     def test_the_files_first_the_list_last(self):
@@ -7198,6 +7198,37 @@ class HandedOverForItsMusic(unittest.TestCase):
                 self.assertIn("::error::handover", out)
                 self.assertNotIn("TOKEN-CANARY", out)
             self.assertEqual(self.go(root, None, {"STATE_REPO_TOKEN": ""})[0], 1)
+
+    def test_a_trial_pushes_nothing(self):
+        """163. The stored Short's trial (smoke.yml, mix_test): the same files, a release of another name, the list in it last."""
+        import tempfile, handover
+        sent = {}
+        def api(method, url, token, body=None, kind=""):
+            if "name=" not in url:
+                sent["release"] = json.loads(body)
+                return {"id": 5, "draft": True, "upload_url": f"https://uploads.github.com/repos/{handover.REPO}/releases/5/assets{{?name}}"}
+            sent[url.split("name=")[1]] = body
+            return {"size": len(body)}
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            data = self.run_of(root)
+            code, out, pushed = self.go(root, api, argv=["--test"])
+            self.assertEqual((code, pushed, (root / "state/nba/handover").exists()), (0, [], False), out)
+            self.assertEqual((sent["release"]["tag_name"], sent["release"]["draft"]), ("mixtest-77", True))
+            self.assertEqual(list(sent)[-1], "handover.json")
+            listed = json.loads(sent["handover.json"])
+            self.assertEqual((listed["test"], listed["release"], listed["release_id"]), (True, "mixtest-77", 5))
+            self.assertEqual({f["name"] for f in listed["shorts"][0]["files"].values()}, set(sent) - {"release", "handover.json"})
+            short = lambda m, u, t, b=None, k="": {"size": 1} if u.endswith("handover.json") else api(m, u, t, b, k)
+            self.assertEqual(self.go(root, short, argv=["--test"])[0], 1)                # a list cut short is red
+            (data / "video/short_1.mp4").unlink()
+            self.assertEqual(self.go(root, api, argv=["--test"])[0], 1)                  # nothing made: red, not a quiet pass
+        smoke = (ROOT / ".github" / "workflows" / "smoke.yml").read_text(encoding="utf-8")
+        step = smoke[smoke.index("      - name: Hand the stored Short over"):]
+        self.assertIn("if: ${{ github.event_name == 'workflow_dispatch' && inputs.mix_test }}\n", step)
+        self.assertIn("run: python src/handover.py --test\n", step)
+        self.assertEqual((smoke.count("handover.py --test\n"), smoke.count("default: false")), (1, 1))
+        self.assertNotIn("--test", (ROOT / ".github" / "workflows" / "collect.yml").read_text(encoding="utf-8"))
 
     def test_the_workflow_and_the_picture_stage(self):
         wf = (ROOT / ".github" / "workflows" / "collect.yml").read_text(encoding="utf-8")

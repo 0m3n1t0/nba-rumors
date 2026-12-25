@@ -216,6 +216,8 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 162. His order 2026-12-25: no public workflow that starts by itself (a push, the clock) reads the private music
+     library; smoke.yml makes its Short without music. collect.yml and eval.yml, by hand only, still read it.
  161. D133 phase 4 (2026-12-25): [skip smoke] in a push's last commit message skips smoke.yml for that push only:
      no other workflow, never a run by hand, no running test cancelled, and "skipped" is never "passed".
  160. D134 (class R1, 2026-12-25): the tests' own process reaches no internet, on GitHub, in the hook or
@@ -7030,6 +7032,22 @@ class SmokeTest(unittest.TestCase):
         for other in (ROOT / ".github" / "workflows").glob("*.yml"):
             if other.name != "smoke.yml":
                 self.assertNotIn("[skip smoke]", other.read_text(encoding="utf-8"), other.name)
+
+    def test_nothing_that_starts_by_itself_reads_the_music_library(self):
+        """162. His order 2026-12-25: a workflow that a push or the clock starts never opens the private music library, nor
+        does one it calls. Two started by hand only still do: the daily run and the eval (the channel's own music)."""
+        folder, readers, own_start = ROOT / ".github" / "workflows", set(), set()
+        for f in sorted(folder.glob("*.yml")):
+            text = "\n".join(x for x in f.read_text(encoding="utf-8").split("\n") if not x.lstrip().startswith("#"))
+            on = text[text.index("\non:"):]
+            on = on[:re.search(r"\n(?=[a-z])", on[4:]).start() + 4]
+            if "music-library" in text or "MUSIC_REPO_TOKEN" in text:
+                readers.add(f.name)
+            if re.search(r"(?m)^  (?!workflow_dispatch|workflow_call)[a-z_]+:", on):
+                own_start |= {f.name, *re.findall(r"uses: \./\.github/workflows/(\S+)", text)}
+        self.assertEqual(own_start, {"knowledge-code.yml", "knowledge-code-weekly.yml", "smoke.yml"})
+        self.assertEqual(readers & own_start, set())
+        self.assertEqual(readers, {"collect.yml", "eval.yml"})
 
 
 class TrendsAboutHim(unittest.TestCase):

@@ -12,6 +12,9 @@ name: Smoke test (after every code push)
 # which the mark never stops). Such a run gets a concurrency group of its own, so that it does not
 # cancel the test of an earlier push that is still running. The message is only compared here, never
 # put into a script.
+# No music (2026-12-25, his order: public workflows do not read the private music library): this test starts
+# by itself, so it never opens that repository. The Short is then made without a music bed; mixing music is
+# not tested here any more.
 on:
   push:
     branches: [main]
@@ -83,15 +86,7 @@ jobs:
           pip install -r requirements-voice.txt
           python src/install_voice_model.py
 
-      - name: Music library (private repo; skipped if not set up)
-        continue-on-error: true
-        uses: actions/checkout@v5
-        with:
-          repository: 0m3n1t0/music-library
-          token: ${{ secrets.MUSIC_REPO_TOKEN }}
-          path: music_library
-
-      - name: The stored story, its pictures and one fixed music track
+      - name: The stored story and its pictures (no music, see the top)
         env:
           WIKIMEDIA_TOKEN: ${{ secrets.WIKIMEDIA_TOKEN }}
         run: python src/smoke.py prepare

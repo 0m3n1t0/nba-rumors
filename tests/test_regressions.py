@@ -216,6 +216,10 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 160. D134 (class R1, 2026-12-25): the tests' own process reaches no internet, on GitHub, in the hook or
+     anywhere: tests/clean_env.py refuses every connection but this computer's own, and a test whose code
+     hides the refusal is failed too. Not covered: child processes other than git (the file says which). Found: RedoOneShortsPictures.test_refused_never_offered had no
+     stand-in for media.prewarm_searches (in collect_for since D96 module 3) and asked Commons twice.
  159. D124 P0 (decision 19, his answers 2026-12-15): additive measurement only, v1 unchanged: the run
      bundle also keeps data/topics.json (every candidate, not only the editor's 40); the four
      log_claude_usage copies (editor, script, media, skills) add input_tokens, cache_read_tokens,
@@ -5732,8 +5736,10 @@ class RedoOneShortsPictures(unittest.TestCase):
     def test_refused_never_offered(self):
         import media
         seen = []
-        saved = (media.plan, media.shortlist_photos, media.candidates, media.contact_sheet, media.spoken)
+        saved = (media.plan, media.shortlist_photos, media.candidates, media.contact_sheet, media.spoken,
+                 media.prewarm_searches)
         try:
+            media.prewarm_searches = lambda short: None          # D134: it asked Commons for real
             media.plan = lambda short: [{"person": "Steve Kerr", "queries": []}]
             media.spoken = lambda short: [{"say": "Kerr called it terrible."}]
             media.shortlist_photos = lambda *a, **k: None
@@ -5750,7 +5756,8 @@ class RedoOneShortsPictures(unittest.TestCase):
             self.assertEqual(seen, ["pa"])
             self.assertIn("pb", media.REJECTED)                 # the fill and the VS card skip it too
         finally:
-            media.plan, media.shortlist_photos, media.candidates, media.contact_sheet, media.spoken = saved
+            (media.plan, media.shortlist_photos, media.candidates, media.contact_sheet, media.spoken,
+             media.prewarm_searches) = saved
             media.REFUSED.clear()
 
     def test_replaced_stay_marked(self):
@@ -8939,6 +8946,83 @@ class NoRealModelInTests(unittest.TestCase):
         self.assertFalse(any("sounds like a fact" in p for p in answered), answered)
         self.assertIsNone(clean_env._answer)
 
+
+
+class NoNetworkInTests(unittest.TestCase):
+    """160. D134 (class R1): the tests' own process reaches no internet; an attempt fails the test even when the
+    code hides it. Child processes other than git are not covered (tests/clean_env.py)."""
+
+    def refused(self, call, host):
+        with self.assertRaises(clean_env.NetworkInTest):
+            call()
+        self.assertEqual(clean_env.NETWORK_CALLS.pop(), host)            # expected here: not counted against this test
+
+    def test_every_way_out_is_refused(self):
+        import socket
+        import urllib.request
+        self.refused(lambda: urllib.request.urlopen("https://commons.wikimedia.org/w/api.php", timeout=3), "commons.wikimedia.org")
+        self.refused(lambda: socket.create_connection(("api.github.com", 443), 3), "api.github.com")
+        self.refused(lambda: socket.gethostbyname("example.org"), "example.org")
+        with socket.socket() as s:                                        # refused before the socket itself is asked
+            for address in (("93.184.216.34", 80), ("2606:2800:220:1::1", 80), ("::ffff:93.184.216.34", 80)):
+                self.refused(lambda: s.connect(address), address[0])
+                self.refused(lambda: s.connect_ex(address), address[0])
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            self.refused(lambda: s.sendto(b"x", ("8.8.8.8", 53)), "8.8.8.8")
+            self.refused(lambda: s.sendto(b"x", 0, ("8.8.8.8", 53)), "8.8.8.8")
+            self.refused(lambda: s.sendmsg([b"x"], [], 0, ("8.8.8.8", 53)), "8.8.8.8")
+        self.refused(lambda: socket.gethostbyaddr("8.8.8.8"), "8.8.8.8")
+        self.refused(lambda: socket.getnameinfo(("8.8.8.8", 53), 0), "8.8.8.8")
+        self.assertEqual(socket.getnameinfo(("8.8.8.8", 53), socket.NI_NUMERICHOST | socket.NI_NUMERICSERV), ("8.8.8.8", "53"))
+        self.assertFalse(issubclass(clean_env.NetworkInTest, Exception))  # "except Exception" does not hide it
+
+    def test_an_attempt_the_code_hides_fails_the_test(self):
+        import socket
+
+        class Hidden(unittest.TestCase):
+            def test_it(self):
+                try:
+                    socket.getaddrinfo("example.org", 443)
+                except BaseException:                                     # as five places of src/ do
+                    pass
+        result = unittest.TestResult()
+        Hidden("test_it").run(result)
+        self.assertEqual((result.testsRun, len(result.errors)), (1, 1))
+        self.assertIn("tried to reach example.org and the code hid it", result.errors[0][1])
+        clean_env.NETWORK_CALLS.pop()
+
+    def test_this_computer_itself_is_allowed(self):
+        import socket
+        for host in (None, "", "localhost", "127.0.0.1", "127.8.8.8", "::1", "::ffff:127.0.0.1", b"127.0.0.1"):
+            self.assertTrue(clean_env._local(host), host)
+        for host in ("127.example.org", "localhost.example.org", "10.0.0.1", "169.254.169.254", "::ffff:10.0.0.1"):
+            self.assertFalse(clean_env._local(host), host)
+        for number in ("93.184.216.34", "2130706433", "0x7f.1"):          # read here, no name server asked ...
+            socket.getaddrinfo(number, 80)
+        self.refused(lambda: socket.create_connection(("93.184.216.34", 80), 3), "93.184.216.34")   # ... but not called
+        with socket.socket() as s:                                        # asked for real, whatever this machine answers
+            s.settimeout(3)
+            try:
+                s.connect(("127.0.0.1", 1))
+            except OSError:
+                pass
+        a, b = socket.socketpair()
+        a.close()
+        b.close()
+
+    def test_git_as_a_child_process(self):
+        import subprocess
+        r = subprocess.run(["git", "ls-remote", "https://github.com/0m3n1t0/nba-rumors.git"], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("transport 'https' not allowed", r.stderr)
+
+    def test_the_limit_is_written_where_the_ban_is(self):
+        """A child other than git is not covered: nobody may take the ban for a full isolation."""
+        text = " ".join((ROOT / "tests" / "clean_env.py").read_text(encoding="utf-8").replace("#", " ").split())
+        self.assertIn("NOT A FULL ISOLATION", text)
+        for limit in ("another Python", "ffmpeg", "curl", "environment of its own", "_socket itself", "does not import it",
+                      "localhost stays allowed", "forked copy", "does not run in one"):
+            self.assertIn(limit, text.split("NOT A FULL ISOLATION", 1)[1])
 
 
 class V2MeasurementInstruments(unittest.TestCase):

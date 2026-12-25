@@ -4,6 +4,7 @@ the "Safety tests" step inherited them, so a test that assumed the format off fa
 (run 45772374347). Every test file imports this module before any module of src/, so the tests see
 the code's own defaults wherever they run; a test that needs a setting sets it itself."""
 import os
+import sys
 
 WORKFLOW_SETTINGS = ("CHANNEL", "SHORTS_PER_RUN", "CLAUDE_MODEL", "CLAUDE_MODEL_LIGHT", "MUSIC_UNDER_DB",
                      "NBA_FORMATS")
@@ -53,3 +54,97 @@ def model_answers(fn):
 
 
 _subprocess.run = _run
+
+# D134 (class R1, 2026-12-25): the tests' own process does not reach the internet, wherever it runs. One
+# test had asked Wikimedia Commons for real, and nothing showed it: the code catches a failed connection and
+# goes on. Here the attempt itself raises what `except Exception` does not catch, and a test whose code caught
+# even that is failed when it ends. This computer itself (localhost, unix sockets) stays allowed. Production
+# code is not changed: it never imports this file.
+# NOT A FULL ISOLATION. What this file cannot stop:
+#  1. a child process other than git (another Python, ffmpeg, ffprobe, curl): it has sockets of its own;
+#  2. git, when a test gives it an environment of its own: only GIT_ALLOW_PROTOCOL holds it to local folders;
+#  3. code that goes round Python's socket module: a C library with its own connections, or _socket itself;
+#  4. whatever runs before this file is imported, and a test file that does not import it;
+#  5. a proxy or tunnel on this computer itself: localhost stays allowed;
+#  6. in a forked copy of the tests' process an attempt is refused but not counted in the parent's list.
+# A test must not start a child with an outside address. Only the system can close all of it (a network
+# namespace: unshare -rn); the "Safety tests" step of the workflows does not run in one.
+import ipaddress as _ipaddress
+import socket as _socket
+import unittest as _unittest
+
+os.environ["GIT_ALLOW_PROTOCOL"] = "file"
+NETWORK_CALLS: list[str] = []         # every refused attempt
+
+
+class NetworkInTest(BaseException):
+    """A test tried to reach the internet: give it a stand-in for that call."""
+
+
+def _local(host) -> bool:
+    host = host.decode("ascii", "replace") if isinstance(host, bytes) else host
+    if host in (None, "", "localhost"):
+        return True
+    try:
+        ip = _ipaddress.ip_address(str(host).split("%")[0])
+    except ValueError:
+        return False                                                  # a name: it would be asked for outside
+    return (getattr(ip, "ipv4_mapped", None) or ip).is_loopback
+
+
+def _refuse(host) -> None:
+    NETWORK_CALLS.append(str(host))
+    raise NetworkInTest(f"this test tried to reach {host}: no test may use the network (tests/clean_env.py)")
+
+
+_real_lookup = _socket.getaddrinfo
+
+
+def _asks_nobody(host) -> bool:
+    """An address written as a number, in any form, is read on this computer: no name server is asked."""
+    try:
+        return _local(host) or bool(_real_lookup(host, None, flags=_socket.AI_NUMERICHOST))
+    except (OSError, UnicodeError):
+        return False
+
+
+def _guard(real, host_of, allowed):
+    def guarded(*args, **kw):
+        host = host_of(*args, **kw)
+        if not allowed(host):
+            _refuse(host)
+        return real(*args, **kw)
+    return guarded
+
+
+def _address(sock, address, *_):
+    return address[0] if isinstance(address, tuple) else None         # a unix socket's address is a path
+
+
+for _name in ("getaddrinfo", "gethostbyname", "gethostbyname_ex"):
+    setattr(_socket, _name, _guard(getattr(_socket, _name), lambda host, *a, **kw: host, _asks_nobody))
+for _name in ("connect", "connect_ex"):
+    setattr(_socket.socket, _name, _guard(getattr(_socket.socket, _name), _address, _local))
+_socket.socket.sendmsg = _guard(_socket.socket.sendmsg, lambda sock, data, anc=(), flags=0, to=None: _address(sock, to), _local)
+_socket.gethostbyaddr = _guard(_socket.gethostbyaddr, lambda host: host, _local)            # these two ask a name server
+_socket.getnameinfo = _guard(_socket.getnameinfo, lambda address, flags: None if flags & _socket.NI_NUMERICHOST else address[0], _local)
+_socket.socket.sendto = _guard(_socket.socket.sendto, lambda sock, data, *to: _address(sock, to[-1]), _local)   # UDP: no connect before it
+
+_real_test_run = _unittest.TestCase.run
+
+
+def _test_run(self, result=None):
+    before = len(NETWORK_CALLS)
+    result = result if result is not None else self.defaultTestResult()
+    bad = len(result.errors) + len(result.failures)
+    _real_test_run(self, result)
+    tried = NETWORK_CALLS[before:]
+    if tried and len(result.errors) + len(result.failures) == bad:    # the code hid it: say it here
+        try:
+            raise NetworkInTest(f"this test tried to reach {', '.join(tried)} and the code hid it")
+        except NetworkInTest:
+            result.addError(self, sys.exc_info())
+    return result
+
+
+_unittest.TestCase.run = _test_run

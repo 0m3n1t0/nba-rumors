@@ -1,25 +1,22 @@
 # knowledge-code (D118 stage 4b, his yes 2026-12-14): the code graph of this repository, made by
 # Graphify 0.9.129 (pinned with hashes in requirements-graphify.txt; "update . --force
 # --no-cluster": tree-sitter only, no model, no secret) and published to its own branch:
-#   push to main touching code    -> branch knowledge-code
+#   every push to main             -> branch knowledge-code (D133 phase 3: kq uses the graph only when
+#                                     it is of public main's exact source tree, so a push of a document
+#                                     alone needs it too; the same graph is then confirmed for the commit)
 #   push to knowledge-test/**      -> branch knowledge-code-test (the test channel)
 #   run by hand on main, or called by knowledge-code-weekly.yml -> knowledge-code
 # Two jobs: "build" runs Graphify with a READ-ONLY token and checks the graph; "publish" never
 # runs Graphify and only runs scripts/knowledge_code.py, which writes nothing but the target
-# branch (main and every other branch refused), makes no commit when the graph is the same,
-# refuses a graph that lost more than 30% of its nodes, never replaces a graph with one of an
-# older commit (a late run), never force-pushes, and on any failure
-# keeps the old graph (the reason is in this log). No private data: this workflow reads only
-# this public repository.
+# branch (main and every other branch refused), refuses a graph that lost more than 30% of its
+# nodes, never replaces a graph with one of an older commit (a late or repeated run: SUPERSEDED,
+# green), never force-pushes, and on any failure keeps the old graph (the reason is in this log).
+# No private data: this workflow reads only this public repository.
 name: knowledge-code
 
 on:
   push:
     branches: [main, "knowledge-test/**"]
-    paths:
-      - "**.py"
-      - ".github/workflows/**"
-      - requirements-graphify.txt
   workflow_dispatch:
   workflow_call:
 
@@ -70,6 +67,7 @@ jobs:
     concurrency:
       group: knowledge-code-${{ github.ref == 'refs/heads/main' && 'main' || 'test' }}
       cancel-in-progress: false
+      queue: max                    # the default keeps one waiting run and drops the others
     env:
       TARGET: ${{ github.ref == 'refs/heads/main' && 'knowledge-code' || 'knowledge-code-test' }}
     steps:

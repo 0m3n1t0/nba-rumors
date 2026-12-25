@@ -9,13 +9,19 @@ Graphify. It has two commands, one per job of .github/workflows/knowledge-code.y
            builds of the same commit give the same graph; every tracked src/*.py is in it; every
            file it names is a file tracked here; no absolute path left) and writes the
            normalized graph.json for the publish job.
-  publish  (publish job, write token, no Graphify): compares that graph with the one on the
-           target branch: the same graph (the commit number aside) makes NO commit; a graph that
-           lost more than 30% of the published graph's nodes is refused (his answer 5,
-           2026-12-09); a graph of a commit that is not newer than the published graph's commit
-           (an older run finishing late) makes no commit; otherwise ONE commit whose tree holds only graph.json and manifest.json,
-           its parent the branch's last commit, pushed without force (3 tries when the branch
-           moved).
+  publish  (publish job, write token, no Graphify): compares this run's commit with the one of the
+           published graph, by git ancestry, before every push (D133 phase 3):
+             older     -> SUPERSEDED: no commit, the run is green and says so;
+             newer     -> one commit, also when the graph is the same: the manifest then names the
+                          newer commit ("confirmed"), so that kq finds the graph of public main's
+                          own source tree and a late older run finds itself older;
+             the same  -> no commit (one only when the published graph is damaged);
+             unrelated -> refused on knowledge-code; the test channel takes it (its branches are
+                          not on one line);
+             not readable (a shallow checkout, a failed fetch) -> refused, never guessed.
+           A graph that lost more than 30% of the published graph's nodes is refused (his answer 5,
+           2026-12-09). A commit's tree holds only graph.json and manifest.json, its parent is the
+           branch's last commit, pushed without force (3 tries when the branch moved).
 Only two target branches exist: knowledge-code (from main) and knowledge-code-test (from the
 knowledge-test/* branches); main or any other branch, and any repository but nba-rumors, are
 refused before any git command. Any failure: "::error::" in the log, nothing published, the old
@@ -27,6 +33,7 @@ Usage: python3 scripts/knowledge_code.py check --graph A.json --again B.json --o
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -37,6 +44,7 @@ FILES = ("graph.json", "manifest.json")
 MAX_NODE_LOSS = 0.30          # his answer 5 (2026-12-09), verified on history before use
 VOLATILE = ("built_at_commit",)
 TRIES = 3
+SHA = re.compile(r"^[0-9a-f]{40}$")
 BOT = ("github-actions[bot]", "41898283+github-actions[bot]@users.noreply.github.com")
 
 
@@ -170,6 +178,40 @@ def published(repo, head):
     return out
 
 
+def last_graph(repo, head):
+    """(the files of head, or None when they are damaged; the source commit and the node count of the
+    branch's last whole graph). A damaged one is only ever made by hand: the history still says which
+    commit was published last, so an older run cannot use the damage."""
+    for c in git(repo, "rev-list", "--first-parent", head).stdout.split():
+        old = published(repo, c)
+        try:
+            source = json.loads(old["manifest.json"])["source_commit"] if old else None
+            nodes = len(json.loads(old["graph.json"])["nodes"]) if old else 0
+        except (ValueError, KeyError, TypeError):
+            continue
+        if nodes and SHA.match(str(source or "")):
+            return (old if c == head else None), source, nodes
+    return None, None, 0
+
+
+def order(repo, remote, theirs, ours):
+    """Where this run's commit stands to the published graph's one, by git ancestry: "same", "newer",
+    "older" or "unrelated". What cannot be compared is Refused, never guessed."""
+    if theirs == ours:
+        return "same"
+    if git(repo, "rev-parse", "--is-shallow-repository").stdout.strip() != "false":
+        raise Refused("this checkout is shallow: which graph is newer cannot be decided (fetch-depth: 0 is needed)")
+    if git(repo, "cat-file", "-e", f"{theirs}^{{commit}}", check=False).returncode != 0:
+        git(repo, "fetch", "--no-tags", remote, theirs)          # pushed after this run's checkout
+    for a, b, word in ((theirs, ours, "newer"), (ours, theirs, "older")):
+        p = git(repo, "merge-base", "--is-ancestor", a, b, check=False)
+        if p.returncode == 0:
+            return word
+        if p.returncode != 1:
+            raise Refused(f"the ancestry of {theirs[:12]} and {ours[:12]} cannot be read: {p.stderr.strip()}")
+    return "unrelated"
+
+
 def make_commit(repo, files, parent, nodes):
     entries = []
     for f in sorted(files):
@@ -189,30 +231,32 @@ def publish(repo, remote, branch, graph_path, log=print):
     g = json.loads(read(graph_path))
     check_graph(g, repo)
     files = payload(g, repo)
+    ours = json.loads(files["manifest.json"])["source_commit"]
     for attempt in range(1, TRIES + 1):
         head = remote_head(repo, remote, branch)
-        old = published(repo, head) if head else None
-        if old is not None:
-            if old["graph.json"] == files["graph.json"]:
-                log(f"knowledge-code: the graph on {branch} is already this one ({head[:12]}); no commit")
-                return "unchanged", head
-            ours = json.loads(files["manifest.json"])["source_commit"]
-            theirs = json.loads(old["manifest.json"]).get("source_commit", "")
-            if theirs and theirs != ours and git(repo, "merge-base", "--is-ancestor", theirs, ours,
-                                                 check=False).returncode != 0:
-                log(f"knowledge-code: the graph on {branch} is of {theirs[:12]}, not older than this "
-                    f"commit {ours[:12]}; no commit")
-                return "older", head
-            before = len(json.loads(old["graph.json"])["nodes"])
+        old, theirs, before = last_graph(repo, head) if head else (None, None, 0)
+        word = "updated" if old else "repaired" if head else "created"
+        if theirs:
+            where = order(repo, remote, theirs, ours)
+            if where == "older":
+                log(f"::notice::knowledge-code: SUPERSEDED - the graph on {branch} ({head[:12]}) is of {theirs[:12]}, "
+                    f"newer than this run's {ours[:12]}; no commit")
+                return "superseded", head
+            if where == "unrelated" and branch == TARGETS[0]:
+                raise Refused(f"the graph on {branch} is of {theirs[:12]}, not on one line with this run's {ours[:12]}")
+            if old and old["graph.json"] == files["graph.json"]:
+                if where != "newer":
+                    log(f"knowledge-code: the graph on {branch} is already this one ({head[:12]}); no commit")
+                    return "unchanged", head
+                word = "confirmed"       # the same graph, now of the newer commit
             if len(g["nodes"]) < before * (1 - MAX_NODE_LOSS):
                 raise Refused(f"the new graph has {len(g['nodes'])} nodes, the published one {before}: "
                               f"more than {int(MAX_NODE_LOSS * 100)}% lost")
         commit = make_commit(repo, files, head, len(g["nodes"]))
         p = git(repo, "push", "--porcelain", remote, f"{commit}:refs/heads/{branch}", check=False)
         if p.returncode == 0:
-            log(f"knowledge-code: {branch} {'created' if not head else 'updated'} -> {commit[:12]} "
-                f"({len(g['nodes'])} nodes)")
-            return ("created" if not head else "updated"), commit
+            log(f"knowledge-code: {branch} {word} -> {commit[:12]} ({len(g['nodes'])} nodes, code at {ours[:12]})")
+            return word, commit
         log(f"knowledge-code: push refused (attempt {attempt} of {TRIES}): {p.stderr.strip() or p.stdout.strip()}")
     raise Refused(f"the push to {branch} was refused {TRIES} times (the branch kept moving)")
 

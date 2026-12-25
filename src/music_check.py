@@ -103,8 +103,8 @@ def measure_library(library: Path, cache_path: Path) -> dict:
     return out
 
 
-if __name__ == "__main__":  # python src/music_check.py music_library  -> prints the table
+if __name__ == "__main__":  # python src/music_check.py music_local  -> prints the table
     import sys
-    lib = Path(sys.argv[1] if len(sys.argv) > 1 else "music_library")
+    lib = Path(sys.argv[1] if len(sys.argv) > 1 else "music_local")
     for k, v in measure_library(lib, Path("/tmp/music_features.json")).items():
         print(k, {x: v.get(x) for x in ("bpm", "beat", "bass", "bright", "steady")}, "bed", v["bed"])

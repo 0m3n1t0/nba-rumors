@@ -110,14 +110,6 @@ jobs:
           # English model for the voice engine: from the cache, else Hugging Face, else GitHub
           python src/install_voice_model.py
 
-      - name: Music library (private repo with YouTube Audio Library tracks; skipped if not set up)
-        continue-on-error: true
-        uses: actions/checkout@v5
-        with:
-          repository: 0m3n1t0/music-library
-          token: ${{ secrets.MUSIC_REPO_TOKEN }}
-          path: music_library
-
       - name: "Eval: make the stories again (stops cleanly on the Claude limit)"
         env:
           EVAL_LABEL: ${{ github.event.inputs.label }}

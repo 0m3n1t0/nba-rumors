@@ -7,7 +7,7 @@ import os
 import sys
 
 WORKFLOW_SETTINGS = ("CHANNEL", "SHORTS_PER_RUN", "CLAUDE_MODEL", "CLAUDE_MODEL_LIGHT", "MUSIC_UNDER_DB",
-                     "NBA_FORMATS")
+                     "NBA_FORMATS", "MUSIC_MIX")
 for _name in WORKFLOW_SETTINGS:
     os.environ.pop(_name, None)
 

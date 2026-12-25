@@ -216,8 +216,13 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
- 162. His order 2026-12-25: no public workflow that starts by itself (a push, the clock) reads the private music
-     library; smoke.yml makes its Short without music. collect.yml and eval.yml, by hand only, still read it.
+ 163. His order 2026-12-25: our own music is laid under the Short on the private side. MUSIC_MIX=private: the picture
+     stage keeps the Openverse track only as a reserve (not credited, not recorded as used), the Short is made without
+     music, src/handover.py sends it with its parts INTO the private repository, the list last; a failure is red.
+ 162. His order 2026-12-25: NO public workflow reads the private music library, however it is started (a push, the
+     clock, by hand, called by another), and no script they run names it. smoke.yml makes its Short without music.
+     The chosen tracks are kept: collect.yml makes the Short without music and hands it over (163). eval.yml
+     only measures; when it renders, Openverse, as the 17 kept Shorts of 2026-11-17 to 12-01 had it.
  161. D133 phase 4 (2026-12-25): [skip smoke] in a push's last commit message skips smoke.yml for that push only:
      no other workflow, never a run by hand, no running test cancelled, and "skipped" is never "passed".
  160. D134 (class R1, 2026-12-25): the tests' own process reaches no internet, on GitHub, in the hook or
@@ -7033,21 +7038,180 @@ class SmokeTest(unittest.TestCase):
             if other.name != "smoke.yml":
                 self.assertNotIn("[skip smoke]", other.read_text(encoding="utf-8"), other.name)
 
-    def test_nothing_that_starts_by_itself_reads_the_music_library(self):
-        """162. His order 2026-12-25: a workflow that a push or the clock starts never opens the private music library, nor
-        does one it calls. Two started by hand only still do: the daily run and the eval (the channel's own music)."""
-        folder, readers, own_start = ROOT / ".github" / "workflows", set(), set()
-        for f in sorted(folder.glob("*.yml")):
-            text = "\n".join(x for x in f.read_text(encoding="utf-8").split("\n") if not x.lstrip().startswith("#"))
-            on = text[text.index("\non:"):]
-            on = on[:re.search(r"\n(?=[a-z])", on[4:]).start() + 4]
-            if "music-library" in text or "MUSIC_REPO_TOKEN" in text:
-                readers.add(f.name)
-            if re.search(r"(?m)^  (?!workflow_dispatch|workflow_call)[a-z_]+:", on):
-                own_start |= {f.name, *re.findall(r"uses: \./\.github/workflows/(\S+)", text)}
-        self.assertEqual(own_start, {"knowledge-code.yml", "knowledge-code-weekly.yml", "smoke.yml"})
-        self.assertEqual(readers & own_start, set())
-        self.assertEqual(readers, {"collect.yml", "eval.yml"})
+    WORKFLOWS = ROOT / ".github" / "workflows"
+
+    @staticmethod
+    def triggers(text):
+        """The ways a workflow starts, from its own "on:" part (comments left out)."""
+        on = text[text.index("\non:"):]
+        on = on[:re.search(r"\n(?=[a-z])", on[4:]).start() + 4]
+        return set(re.findall(r"(?m)^  ([a-z_]+):", on))
+
+    def texts(self):
+        return {f.name: "\n".join(x for x in f.read_text(encoding="utf-8").split("\n") if not x.lstrip().startswith("#"))
+                for f in sorted([*self.WORKFLOWS.glob("*.yml"), *self.WORKFLOWS.glob("*.yaml")])}
+
+    def test_no_workflow_reads_the_music_library_however_it_starts(self):
+        """162. His order 2026-12-25. Every way in is looked at for every workflow: the repositories it checks out (a fixed name
+        each, never put together from an input), the secrets, the scripts, what it downloads, the workflow it calls."""
+        texts, starts = self.texts(), set()
+        self.assertGreaterEqual(len(texts), 11)
+        for name, text in texts.items():
+            for how in self.triggers(text):
+                starts.add(how)
+                with self.subTest(workflow=name, started_by=how):              # no step has it, so no condition or input can turn it on
+                    self.assertNotRegex(text.lower(), r"music[-_ ]?(library|repo)")
+                    self.assertLessEqual(set(re.findall(r"(?m)^\s+repository: *(.+?) *$", text)), {"0m3n1t0/nba-rumors-state"})
+                    self.assertLessEqual(set(re.findall(r"secrets\.([A-Z_]+)", text)),
+                                         {"BALLDONTLIE_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "OPENVERSE_CLIENT_ID", "OPENVERSE_CLIENT_SECRET",
+                                          "PIXABAY_API_KEY", "STATE_REPO_TOKEN", "WIKIMEDIA_TOKEN", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"})
+                    self.assertNotRegex(text, r"secrets\[|toJSON\(secrets|secrets: inherit")          # no way to take a secret unnamed
+                    self.assertNotRegex(text, r"git clone|git fetch|gh repo|gh api|gh release|git submodule|submodules:")
+                    for used in re.findall(r"uses: (\S+)", text):
+                        self.assertRegex(used, r"^(actions/[a-z-]+@v\d+|\./\.github/workflows/[a-z-]+\.yml)$")
+        self.assertEqual(starts, {"push", "schedule", "workflow_dispatch", "workflow_call"})   # a new way to start is looked at first
+
+    def test_no_script_names_the_music_library(self):
+        """162. Whatever a workflow runs, with everything it imports, is in src/ or scripts/: none of it names the repository, its
+        token or the folder it used to be put in."""
+        run = {m for text in self.texts().values() for m in re.findall(r"python3? ((?:src|scripts)/\w+\.py)", text)}
+        self.assertGreater(len(run), 20)
+        for path in run:
+            self.assertTrue((ROOT / path).is_file(), path)
+        for f in [*(ROOT / "src").rglob("*.py"), *(ROOT / "scripts").rglob("*"), *(ROOT / "config").rglob("*")]:
+            if f.is_file() and "__pycache__" not in f.parts:
+                self.assertNotRegex(f.read_text(encoding="utf-8", errors="ignore").lower(), r"music[-_](library|repo)", f.name)
+        self.assertFalse((ROOT / ".gitmodules").exists())
+
+    def test_music_without_the_library(self):
+        """162. The music itself stays: Openverse as before; nothing found: a Short without music, which the gate passes."""
+        import tempfile, gate, media, smoke
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "music_library" / "dark").mkdir(parents=True)               # even when the old folder is there
+            (root / "music_library" / "dark" / "a.mp3").write_text("x")
+            track = {"kind": "music", "url": "https://x/t.mp3", "title": "t", "license": "by", "score": 1}
+
+            def download(url, path, timeout):
+                Path(path).write_bytes(b"0" * 200_000)
+                return True
+            names = (media.LIBRARY.name, smoke.LIBRARY.name)
+            self.assertEqual(names, ("music_local", "music_local"))
+            with patch.multiple(media, ROOT=root, LIBRARY=root / names[0], _music_cache={}, MUSIC_LOG=[], download=download,
+                                music_tracks=lambda mood: [track]):
+                got = media.pick_music("dark", root, set())
+                self.assertEqual((got["url"], got.get("library")), ("https://x/t.mp3", None))
+            with patch.multiple(media, ROOT=root, LIBRARY=root / names[0], _music_cache={}, MUSIC_LOG=[], music_tracks=lambda mood: []):
+                self.assertIsNone(media.pick_music("dark", root, set()))
+        self.assertEqual(gate.check_music(None), (gate.C.PASS, ["no music"]))
+
+
+class HandedOverForItsMusic(unittest.TestCase):
+    """163. His order 2026-12-25: the public side never reads our music; it hands the Short over without any."""
+
+    def run_of(self, root, **left_out):
+        """What a finished run leaves in data/, small files standing for the real ones."""
+        data = root / "data"
+        put = lambda p, x: (p.parent.mkdir(parents=True, exist_ok=True), p.write_bytes(x if isinstance(x, bytes) else json.dumps(x).encode()))
+        put(data / "scripts/short_1.json", {"headline": "H", "titles": [{"title": "T"}], "description": "D"})
+        put(data / "video/short_1.mp4", b"video")
+        put(data / "video/_short_1/mix.json", {"total": 30.5, "lifts": [[1, 2.8]], "under_db": 14.0, "sfx": "sfx.wav"})
+        put(data / "video/_short_1/sfx.wav", b"sfx")
+        put(data / "audio/short_1.mp3", b"voice")
+        put(data / "gate/short_1.json", {"verdict": "PASS"})
+        put(data / "media/short_1_music.json", None)
+        put(data / "media/short_1/music.mp3", b"openverse")
+        put(data / "media/short_1_reserve.json", {"mood": "tense", "track": {"file": "data/media/short_1/music.mp3", "license": "CC BY 3.0", "page": "p"}})
+        return data
+
+    def test_the_pack(self):
+        import hashlib, tempfile, handover
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            data = self.run_of(root)
+            m = handover.pack(data, data / "handover", root, "77", "c" * 40)
+            s = m["shorts"][0]
+            self.assertEqual((m["schema"], m["release"], s["mood"], s["gate"], s["mix"]),
+                             (1, "handover-77", "tense", "PASS", {"total": 30.5, "lifts": [[1, 2.8]], "under_db": 14.0}))
+            self.assertEqual({k: f["name"] for k, f in s["files"].items()}, {"video": "short_1.mp4", "voice": "short_1_voice.mp3",
+                                                                          "sfx": "short_1_sfx.wav", "reserve": "short_1_reserve.mp3"})
+            self.assertEqual(s["files"]["voice"]["sha256"], hashlib.sha256(b"voice").hexdigest())
+            self.assertNotIn("file", s["reserve"])                                        # no path of this machine
+            (data / "video/short_2.mp4").write_bytes(b"x")                               # a video without a script: not ours
+            (data / "media/short_1_music.json").write_text('{"kind": "music"}')
+            with self.assertRaisesRegex(handover.Failed, "already mixed"):
+                handover.pack(data, data / "handover", root, "77", "")
+            (data / "media/short_1_music.json").write_text("null")
+            for gone in ("audio/short_1.mp3", "video/_short_1/mix.json", "gate/short_1.json"):
+                body = (data / gone).read_bytes()
+                (data / gone).unlink()
+                with self.assertRaises(handover.Failed, msg=gone):
+                    handover.pack(data, data / "handover", root, "77", "")
+                (data / gone).write_bytes(body)
+
+    def go(self, root, api, env=None):
+        import contextlib, io, handover, state
+        out = io.StringIO()
+        pushed = []
+        (root / "state" / ".git").mkdir(parents=True, exist_ok=True)
+        with patch.multiple(handover, ROOT=root, DATA=root / "data", OUT=root / "data/handover"), \
+                patch.multiple(state, STATE=root / "state", HOME=root / "state/nba", commit_and_push=pushed.append), \
+                patch.object(handover.send, "__defaults__", (api,)), contextlib.redirect_stdout(out), \
+                patch.dict("os.environ", {"GITHUB_RUN_ID": "77", "GITHUB_SHA": "c" * 40, "STATE_REPO_TOKEN": "TOKEN-CANARY", **(env or {})}):
+            code = handover.main([])
+        return code, out.getvalue(), pushed
+
+    def test_the_files_first_the_list_last(self):
+        import tempfile, handover
+        calls = []
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self.run_of(root)
+            listed = root / "state/nba/handover/77.json"
+
+            def api(method, url, token, body=None, kind=""):
+                calls.append((method, url.split("?")[-1]))
+                self.assertFalse(listed.exists())                                        # nothing is announced before it is there
+                self.assertTrue(url.startswith(("https://api.github.com/repos/0m3n1t0/nba-rumors-state/", "https://uploads.github.com/repos/0m3n1t0/nba-rumors-state/")))
+                if "name=" not in url:
+                    self.assertTrue(json.loads(body)["draft"])
+                    return {"id": 5, "draft": True, "upload_url": f"https://uploads.github.com/repos/{handover.REPO}/releases/5/assets{{?name,label}}"}
+                return {"size": len(body)}
+            code, out, pushed = self.go(root, api)
+            self.assertEqual((code, pushed), (0, ["nba: handover 77"]), out)
+            self.assertEqual([c[1] for c in calls[1:]], ["name=short_1.mp4", "name=short_1_voice.mp3", "name=short_1_sfx.wav", "name=short_1_reserve.mp3"])
+            self.assertEqual(json.loads(listed.read_text())["release_id"], 5)
+            listed.unlink()
+            self.assertEqual(self.go(root, api, {"GITHUB_RUN_ATTEMPT": "2"})[0], 0)       # a repeated run never writes over the first
+            self.assertTrue((root / "state/nba/handover/77-2.json").exists())
+            self.assertFalse(listed.exists())
+
+    def test_a_failure_is_red_and_names_no_secret(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self.run_of(root)
+            whole = {"id": 5, "draft": True, "upload_url": "https://uploads.github.com/repos/0m3n1t0/nba-rumors-state/releases/5/assets{?name}"}
+            for first, size in (({**whole, "draft": False}, len), ({**whole, "upload_url": "https://evil.example/x"}, len), (whole, lambda b: 1)):
+                code, out, pushed = self.go(root, lambda m, u, t, b=None, k="", f=first, n=size: {"size": n(b)} if "name=" in u else f)
+                self.assertEqual((code, pushed, (root / "state/nba/handover").exists()), (1, [], False), out)
+                self.assertIn("::error::handover", out)
+                self.assertNotIn("TOKEN-CANARY", out)
+            self.assertEqual(self.go(root, None, {"STATE_REPO_TOKEN": ""})[0], 1)
+
+    def test_the_workflow_and_the_picture_stage(self):
+        wf = (ROOT / ".github" / "workflows" / "collect.yml").read_text(encoding="utf-8")
+        self.assertIn('  MUSIC_MIX: "private"', wf)
+        self.assertLess(wf.index("python src/gate.py"), wf.index("python src/state.py save"))
+        self.assertLess(wf.index("python src/state.py save"), wf.index("python src/handover.py"))
+        step = wf[wf.index("      - name: Hand the Shorts over"):wf.index('      - name: "Download 1')]
+        self.assertNotIn("continue-on-error", step)                                      # not handed over is never green
+        src = (ROOT / "src" / "media.py").read_text(encoding="utf-8")
+        part = src[src.index("        if MUSIC_PRIVATE:\n"):src.index("        record_assets(name, short, shots")]
+        self.assertLess(part.index("music = None"), part.index('f"{name}_music.json"'))   # before it is written, credited or recorded
+        self.assertLess(part.index("music = None"), part.index("credits(shots + [music])"))
+        import media
+        self.assertFalse(media.MUSIC_PRIVATE)                                            # only collect.yml turns it on
 
 
 class TrendsAboutHim(unittest.TestCase):

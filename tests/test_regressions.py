@@ -216,6 +216,8 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 161. D133 phase 4 (2026-12-25): [skip smoke] in a push's last commit message skips smoke.yml for that push only:
+     no other workflow, never a run by hand, no running test cancelled, and "skipped" is never "passed".
  160. D134 (class R1, 2026-12-25): the tests' own process reaches no internet, on GitHub, in the hook or
      anywhere: tests/clean_env.py refuses every connection but this computer's own, and a test whose code
      hides the refusal is failed too. Not covered: child processes other than git (the file says which). Found: RedoOneShortsPictures.test_refused_never_offered had no
@@ -7014,6 +7016,20 @@ class SmokeTest(unittest.TestCase):
                                        "python src/render.py", "python src/gate.py", "python src/smoke.py check")]
         self.assertEqual(steps, sorted(steps))
         self.assertIn("contents: read", wf)
+
+    def test_the_skip_mark(self):
+        """161. D133 phase 4: [skip smoke] skips this workflow for that push only, does not cancel a running test and is
+        never a pass; a run by hand is never skipped. GitHub reads the two lines, so they are held word for word."""
+        wf = (ROOT / ".github" / "workflows" / "smoke.yml").read_text(encoding="utf-8")
+        code = "\n".join(line for line in wf.split("\n") if not line.lstrip().startswith("#"))
+        self.assertIn("    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip smoke]') }}\n", code)
+        self.assertIn("  group: ${{ contains(github.event.head_commit.message, '[skip smoke]') && "
+                      "format('smoke-skip-{0}', github.run_id) || 'smoke-test' }}\n  cancel-in-progress: true", code)
+        self.assertEqual(code.count("head_commit"), 2)                               # nowhere else: never in a script
+        self.assertIn("not passed", wf)
+        for other in (ROOT / ".github" / "workflows").glob("*.yml"):
+            if other.name != "smoke.yml":
+                self.assertNotIn("[skip smoke]", other.read_text(encoding="utf-8"), other.name)
 
 
 class TrendsAboutHim(unittest.TestCase):

@@ -5,6 +5,13 @@ name: Smoke test (after every code push)
 # failure (no MP4, the gate's technical check not PASS, a picture that cannot be downloaded) turns
 # this run red. It never saves anything back and never uploads. The writing and the picture
 # choice are checked by the unit tests and the eval, not here.
+# [skip smoke] in the message of the push's LAST commit (D133 phase 4; used only with the owner's separate
+# yes for that one push, never as a habit): this workflow alone does not test
+# that push; the other workflows run as usual. The run is then SKIPPED - not passed: that commit has
+# no smoke result, and the test is due with the next push without the mark or by hand ("Run workflow",
+# which the mark never stops). Such a run gets a concurrency group of its own, so that it does not
+# cancel the test of an earlier push that is still running. The message is only compared here, never
+# put into a script.
 on:
   push:
     branches: [main]
@@ -21,11 +28,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: smoke-test
+  group: ${{ contains(github.event.head_commit.message, '[skip smoke]') && format('smoke-skip-{0}', github.run_id) || 'smoke-test' }}
   cancel-in-progress: true      # a newer push replaces the older one's smoke test
 
 jobs:
   smoke:
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip smoke]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

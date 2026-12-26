@@ -1,0 +1,43 @@
+# D134, ONLY on the branch runner-test/d134, never merged: does scripts/offline_tests.sh work on GitHub's own machine?
+# No secrets, no write access, no private repository, no Claude, no news, no video. The machine, Python and the packages
+# are those of collect.yml's "Safety tests" step.
+name: D134 runner check (test branch only)
+
+on:
+  push:
+    branches: ["runner-test/d134"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d134-runner-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: "1. The machine"
+        run: bash scripts/d134_runner_check.sh machine
+
+      - name: "2. With the network cut: nothing gets out"
+        run: bash scripts/d134_runner_check.sh isolated
+
+      - name: "3. The network cannot be cut: no test starts"
+        run: bash scripts/d134_runner_check.sh refused
+
+      - name: "4. The full suite, as production will run it"
+        run: bash scripts/d134_runner_check.sh suite

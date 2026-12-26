@@ -68,7 +68,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Safety tests (monetization checks must work before anything is made)
-        run: python -m unittest discover -s tests
+        run: bash scripts/offline_tests.sh
 
       - name: Restore the channel's history (private repository wins over the cache)
         run: python src/state.py restore

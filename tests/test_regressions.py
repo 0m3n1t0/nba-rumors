@@ -216,6 +216,9 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 164. D134 (class R1): the "Safety tests" step has no network at all, its child programs (ffmpeg, curl, git) neither:
+     every workflow that runs the tests runs them through scripts/offline_tests.sh, which refuses to start them when
+     the network is still there or cannot be taken away. Nothing in that step may turn a red result into a green one.
  163. His order 2026-12-25: our own music is laid under the Short on the private side. MUSIC_MIX=private: the picture
      stage keeps the Openverse track only as a reserve (not credited, not recorded as used), the Short is made without
      music, src/handover.py sends it with its parts INTO the private repository, the list last; a failure is red.
@@ -9262,7 +9265,7 @@ class NoNetworkInTests(unittest.TestCase):
         text = " ".join((ROOT / "tests" / "clean_env.py").read_text(encoding="utf-8").replace("#", " ").split())
         self.assertIn("NOT A FULL ISOLATION", text)
         for limit in ("another Python", "ffmpeg", "curl", "environment of its own", "_socket itself", "does not import it",
-                      "localhost stays allowed", "forked copy", "does not run in one"):
+                      "localhost stays allowed", "forked copy", "has only this file"):
             self.assertIn(limit, text.split("NOT A FULL ISOLATION", 1)[1])
 
 
@@ -9610,3 +9613,35 @@ class V2MeasurementInstruments(unittest.TestCase):
                 calib.main()
             self.assertIsNone(e.exception.code)
             self.assertFalse((Path(d) / "calib").exists())
+
+
+class TestsWithoutAnyNetwork(unittest.TestCase):
+    """164. D134: the Safety tests run where there is no network, for the programs they start too."""
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def test_every_workflow_that_runs_the_tests(self):
+        found = []
+        for f in sorted((self.ROOT / ".github/workflows").glob("*.yml")):
+            lines = f.read_text(encoding="utf-8").split("\n")
+            for i, x in enumerate(lines):
+                if x.strip().startswith("#"):
+                    continue
+                self.assertNotIn("unittest", x, f"{f.name}: the tests run past scripts/offline_tests.sh")
+                if "offline_tests" in x:                         # the whole step is these two lines: no "|| true", no if, no
+                    self.assertTrue(lines[i - 1].startswith("      - name: Safety tests"), f.name)     # continue-on-error
+                    self.assertEqual(x, "        run: bash scripts/offline_tests.sh", f.name)
+                    self.assertEqual(lines[i + 1], "", f.name)
+                    found.append(f.name)
+        self.assertEqual(found, ["calib.yml", "collect.yml", "eval.yml"])
+
+    def test_the_script_refuses_before_it_starts_the_tests(self):
+        text = (self.ROOT / "scripts/offline_tests.sh").read_text(encoding="utf-8")
+        code = [x for x in text.split("\n") if x.strip() and not x.strip().startswith("#")]
+        self.assertEqual(code[0], "set -euo pipefail")
+        steps = ("unshare --net --", "/proc/self/net/dev", "/proc/self/net/route", '"$cards" != lo', "exit 1", "unittest discover")
+        order = [next((i for i, x in enumerate(code) if part in x), -1) for part in steps]
+        self.assertNotIn(-1, order)
+        self.assertEqual(order, sorted(order))
+        self.assertEqual([x for x in code if "unittest" in x], [code[-1]])          # one way to the tests, the last line
+        for part in ("exec setpriv ", "--reuid", "--clear-groups", "--no-new-privs"):
+            self.assertIn(part, code[-1])

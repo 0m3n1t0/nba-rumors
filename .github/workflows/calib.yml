@@ -43,7 +43,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Safety tests
-        run: python -m unittest discover -s tests
+        run: bash scripts/offline_tests.sh
 
       - name: Install Claude Code
         run: |

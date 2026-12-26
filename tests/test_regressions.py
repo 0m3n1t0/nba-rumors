@@ -216,6 +216,11 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 164. D134 (class R1): the "Safety tests" step has no network at all, its child programs (ffmpeg, curl, git) neither:
+     every workflow that runs the tests runs them through scripts/offline_tests.sh, which refuses to start them when
+     the network is still there or cannot be taken away. Nothing in that step may turn a red result into a green one.
+     The script itself is run here with stand-ins for sudo, unshare, setpriv and python: a text check let the refusal
+     be switched off unseen (2026-12-27).
  163. His order 2026-12-25: our own music is laid under the Short on the private side. MUSIC_MIX=private: the picture
      stage keeps the Openverse track only as a reserve (not credited, not recorded as used), the Short is made without
      music, src/handover.py sends it with its parts INTO the private repository, the list last; a failure is red.
@@ -9262,7 +9267,7 @@ class NoNetworkInTests(unittest.TestCase):
         text = " ".join((ROOT / "tests" / "clean_env.py").read_text(encoding="utf-8").replace("#", " ").split())
         self.assertIn("NOT A FULL ISOLATION", text)
         for limit in ("another Python", "ffmpeg", "curl", "environment of its own", "_socket itself", "does not import it",
-                      "localhost stays allowed", "forked copy", "does not run in one"):
+                      "localhost stays allowed", "forked copy", "has only this file"):
             self.assertIn(limit, text.split("NOT A FULL ISOLATION", 1)[1])
 
 
@@ -9610,3 +9615,102 @@ class V2MeasurementInstruments(unittest.TestCase):
                 calib.main()
             self.assertIsNone(e.exception.code)
             self.assertFalse((Path(d) / "calib").exists())
+
+
+class TestsWithoutAnyNetwork(unittest.TestCase):
+    """164. D134: the Safety tests run where there is no network, for the programs they start too."""
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def test_every_workflow_that_runs_the_tests(self):
+        found = []
+        for f in sorted((self.ROOT / ".github/workflows").glob("*.y*ml")):
+            lines = f.read_text(encoding="utf-8").split("\n")
+            for i, x in enumerate(lines):
+                if x.strip().startswith("#"):
+                    continue
+                self.assertNotRegex(x, r"unittest|pytest|\btests/", f"{f.name}: the tests run past scripts/offline_tests.sh")
+                if "offline_tests" in x:                         # the whole step is these two lines: no "|| true", no if, no
+                    self.assertTrue(lines[i - 1].startswith("      - name: Safety tests"), f.name)     # continue-on-error
+                    self.assertEqual(x, "        run: bash scripts/offline_tests.sh", f.name)
+                    self.assertEqual(lines[i + 1], "", f.name)
+                    found.append(f.name)
+        self.assertEqual(found, ["calib.yml", "collect.yml", "eval.yml"])
+        for name in found:                                       # nor may the job around the step hide a red one,
+            text = (self.ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"(?m)^ {0,4}(continue-on-error|defaults):", name)
+            self.assertLess(text.index("bash scripts/offline_tests.sh"),          # and nothing is made before it
+                            min(text.index(x) for x in ("- name: Install Claude Code", "run: python src/")), name)
+        for f in sorted((self.ROOT / "scripts").iterdir()):
+            if f.is_file() and f.name != "offline_tests.sh":
+                self.assertNotRegex(f.read_text(encoding="utf-8", errors="replace"), r"unittest discover|\bpytest\b", f.name)
+
+    def test_the_script_refuses_before_it_starts_the_tests(self):
+        text = (self.ROOT / "scripts/offline_tests.sh").read_text(encoding="utf-8")
+        code = [x for x in text.split("\n") if x.strip() and not x.strip().startswith("#")]
+        self.assertEqual(code[0], "set -euo pipefail")
+        steps = ("unshare --net --", "/proc/self/net/dev", "/proc/self/net/route", '"$cards" != lo', "exit 1", "unittest discover")
+        order = [next((i for i, x in enumerate(code) if part in x), -1) for part in steps]
+        self.assertNotIn(-1, order)
+        self.assertEqual(order, sorted(order))
+        self.assertEqual([x for x in code if "unittest" in x], [code[-1]])          # one way to the tests, the last line
+        for part in ("exec setpriv ", "--reuid", "--clear-groups", "--no-new-privs"):
+            self.assertIn(part, code[-1])
+        self.assertTrue(code[-1].endswith('"$4" -m unittest discover -s tests'))     # nothing after it
+
+    LO = "    lo:  0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0\n"
+    ETH = "  eth0:  9 9 0 0 0 0 0 0  9 9 0 0 0 0 0 0\n"
+
+    def run_script(self, cards=LO, routes="", broken="", suite=0):
+        """The real script, in a folder of its own. The programs that need rights are stand-ins that write down how they
+        were called; what the kernel says of the network is given here. (exit code, output, the calls in order)"""
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "scripts").mkdir()
+            (d / "bin").mkdir()
+            shutil.copy(self.ROOT / "scripts/offline_tests.sh", d / "scripts")
+            (d / "dev").write_text("Inter-| Receive\n face |bytes\n" + cards)
+            (d / "route").write_text("Iface Destination Gateway\n" + routes)
+            log = f'echo "$(basename "$0") $*" >> "{d}/calls"\n'
+            stop = {x: (f'echo "{x}: no" >&2; exit 1\n' if broken == x else "") for x in ("sudo", "unshare", "lo", "setpriv")}
+            for name, body in {
+                    "id": 'case "$1" in -u) echo 1001;; -g) echo 121;; esac\n',
+                    "tail": f'case "$3" in */net/dev) f="{d}/dev";; */net/route) f="{d}/route";; *) exit 9;; esac\n'
+                            f'exec "{shutil.which("tail")}" "$1" "$2" "$f"\n',
+                    "sudo": log + stop["sudo"] + 'while [ "${1#-}" != "$1" ]; do shift; done\nexec "$@"\n',
+                    "unshare": log + stop["unshare"] + 'while [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n',
+                    "setpriv": log + stop["setpriv"] + 'while [ "$1" != --no-new-privs ]; do shift; done\nshift\nexec "$@"\n',
+                    "python": f'if [ "$1" = -c ]; then echo "python -c" >> "{d}/calls"\n{stop["lo"]}exit 0; fi\n' + log + f"exit {suite}\n"}.items():
+                (d / "bin" / name).write_text("#!/bin/sh\n" + body)
+                (d / "bin" / name).chmod(0o755)
+            r = subprocess.run(["bash", str(d / "scripts/offline_tests.sh")], capture_output=True, text=True, timeout=60,
+                               env={**os.environ, "PATH": f"{d / 'bin'}:{os.environ['PATH']}"})
+            calls = (d / "calls").read_text().splitlines() if (d / "calls").exists() else []
+            return r.returncode, r.stdout + r.stderr, calls
+
+    SUITE = "python -m unittest discover -s tests"
+
+    def test_the_script_takes_the_network_and_the_rights_away_then_runs_the_tests(self):
+        code, out, calls = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual([x.split()[0] for x in calls], ["sudo", "unshare", "python", "setpriv", "python"])
+        self.assertTrue(calls[0].startswith("sudo -n --preserve-env unshare --net -- env PATH="), calls[0])
+        self.assertTrue(calls[3].startswith("setpriv --reuid 1001 --regid 121 --clear-groups --inh-caps=-all --no-new-privs "), calls[3])
+        self.assertEqual(calls[4], self.SUITE)
+
+    def test_a_red_suite_is_a_red_step(self):
+        for suite in (1, 5):
+            code, out, calls = self.run_script(suite=suite)
+            self.assertEqual((code, calls[-1]), (suite, self.SUITE), out)
+
+    def test_no_test_starts_while_the_network_is_there_or_cannot_be_cut(self):
+        way = "eth0 00000000 0100000A 0003 0 0 0 00000000 0 0 0\n"
+        for said in ({"cards": self.ETH + self.LO, "routes": way}, {"cards": self.ETH + self.LO}, {"routes": way}, {"cards": self.ETH}, {"cards": ""}):
+            code, out, calls = self.run_script(**said)
+            self.assertEqual(code, 1, said)
+            self.assertIn("OFFLINE TESTS REFUSED: the network is still there", out)
+            self.assertNotIn(self.SUITE, calls, said)
+        for broken in ("sudo", "unshare", "lo", "setpriv"):
+            code, out, calls = self.run_script(broken=broken)
+            self.assertNotEqual(code, 0, broken)
+            self.assertNotIn(self.SUITE, calls, broken)

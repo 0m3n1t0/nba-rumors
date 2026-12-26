@@ -68,8 +68,9 @@ _subprocess.run = _run
 #  5. a proxy or tunnel on this computer itself, when the code names it (localhost stays allowed); the proxy
 #     settings of the environment are taken away below, so nothing finds one by itself;
 #  6. in a forked copy of the tests' process an attempt is refused but not counted in the parent's list.
-# A test must not start a child with an outside address. Only the system can close all of it (a network
-# namespace: unshare -rn); the "Safety tests" step of the workflows does not run in one.
+# A test must not start a child with an outside address. Only the system can close all of it: the "Safety tests"
+# step of the workflows runs in scripts/offline_tests.sh, a network of its own with this computer alone in it. An
+# ordinary "python -m unittest" (by hand, the pre-push hook) has only this file.
 import ipaddress as _ipaddress
 import socket as _socket
 import unittest as _unittest

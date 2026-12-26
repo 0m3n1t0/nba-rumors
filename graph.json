@@ -1185,6 +1185,114 @@
    "confidence_score": 1.0,
    "context": "call",
    "relation": "calls",
+   "source": "src_feeds_clean_link",
+   "source_file": "src/feeds.py",
+   "source_location": "L121",
+   "target": "re",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_leads",
+   "source_file": "src/feeds.py",
+   "source_location": "L144",
+   "target": "feedparser",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_leads",
+   "source_file": "src/feeds.py",
+   "source_location": "L159",
+   "target": "re",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_leads",
+   "source_file": "src/feeds.py",
+   "source_location": "L162",
+   "target": "hashlib",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_load",
+   "source_file": "src/feeds.py",
+   "source_location": "L208",
+   "target": "json",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_plain",
+   "source_file": "src/feeds.py",
+   "source_location": "L113",
+   "target": "html",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_plain",
+   "source_file": "src/feeds.py",
+   "source_location": "L113",
+   "target": "re",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_save",
+   "source_file": "src/feeds.py",
+   "source_location": "L214",
+   "target": "json",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_whole_stories",
+   "source_file": "src/feeds.py",
+   "source_location": "L128",
+   "target": "re",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "context": "call",
+   "relation": "calls",
    "source": "src_final_read_confirmed",
    "source_file": "src/final_read.py",
    "source_location": "L197",
@@ -8156,6 +8264,72 @@
    "source_file": "src/evergreen.py",
    "source_location": "L176",
    "target": "src_evergreen_used",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_leads",
+   "source_file": "src/feeds.py",
+   "source_location": "L149",
+   "target": "src_feeds_whole_stories",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_leads",
+   "source_file": "src/feeds.py",
+   "source_location": "L152",
+   "target": "src_feeds_clean_link",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_leads",
+   "source_file": "src/feeds.py",
+   "source_location": "L152",
+   "target": "src_feeds_plain",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_read",
+   "source_file": "src/feeds.py",
+   "source_location": "L177",
+   "target": "src_feeds_closed_by_robots",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_read",
+   "source_file": "src/feeds.py",
+   "source_location": "L188",
+   "target": "src_feeds_leads",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "src_feeds_samesite_redirect_request",
+   "source_file": "src/feeds.py",
+   "source_location": "L70",
+   "target": "src_feeds_site",
    "weight": 1.0
   },
   {
@@ -17007,6 +17181,534 @@
    "confidence": "EXTRACTED",
    "context": "call",
    "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_cut_feed_gives_its_whole_stories_and_is_asked_for_again",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L105",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_cut_feed_gives_its_whole_stories_and_is_asked_for_again",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L105",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_cut_feed_gives_its_whole_stories_and_is_asked_for_again",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L106",
+   "target": "tests_test_feeds_web_ca84d1",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_cut_feed_keeps_the_marks_of_the_last_good_reading",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L139",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_cut_feed_keeps_the_marks_of_the_last_good_reading",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L139",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_cut_feed_keeps_the_marks_of_the_last_good_reading",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L140",
+   "target": "tests_test_feeds_web_ca84d1",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_failed_feed_is_never_no_news",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L94",
+   "target": "tests_test_feeds_web_ca84d1",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_failed_feed_is_never_no_news",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L95",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_failed_feed_is_never_no_news",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L95",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_failure_takes_nothing_from_the_history",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L149",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_failure_takes_nothing_from_the_history",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L149",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_failure_takes_nothing_from_the_history",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L149",
+   "target": "tests_test_feeds_web_ca84d1",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_feed_cut_at_any_byte",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L118",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_feed_cut_at_any_byte",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L118",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_lead_holds_no_article_and_no_photo",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L69",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_lead_holds_no_article_and_no_photo",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L69",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_lead_holds_no_article_and_no_photo",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L69",
+   "target": "tests_test_feeds_web_ca84d1",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request_answer",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L238",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request_answer",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L238",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request_http_open",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L249",
+   "target": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request_answer",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request_https_open",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L245",
+   "target": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request_answer",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_small_fault_in_a_whole_file_is_no_cut",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L113",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_a_small_fault_in_a_whole_file_is_no_cut",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L113",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_an_unchanged_feed_is_not_sent_twice",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L196",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_an_unchanged_feed_is_not_sent_twice",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L196",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_an_unchanged_feed_is_not_sent_twice",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L196",
+   "target": "tests_test_feeds_web_ca84d1",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_damage_inside_a_file",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L128",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_damage_inside_a_file",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L128",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_dates",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L205",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_dates",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L205",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_dates",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L205",
+   "target": "tests_test_feeds_web_ca84d1",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_links",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L215",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_links",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L215",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_links",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L215",
+   "target": "tests_test_feeds_web_ca84d1",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_one_dead_feed_stops_no_other",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L164",
+   "target": "tests_test_feeds_web_ca84d1",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_one_dead_feed_stops_no_other",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L165",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_one_dead_feed_stops_no_other",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L165",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_one_story_in_two_feeds_is_one_lead",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L157",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_one_story_in_two_feeds_is_one_lead",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L157",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_one_story_in_two_feeds_is_one_lead",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L157",
+   "target": "tests_test_feeds_web_ca84d1",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_robots",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L172",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_robots",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L172",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_robots",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L172",
+   "target": "tests_test_feeds_web_ca84d1",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_several_readings_keep_what_the_feed_lost",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L81",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_several_readings_keep_what_the_feed_lost",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L81",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_several_readings_keep_what_the_feed_lost",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L81",
+   "target": "tests_test_feeds_web_ca84d1",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_reader_test_the_two_kinds_of_request_of_a_whole_run",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L184",
+   "target": "tests_test_feeds_web_a8323a",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
+   "source": "tests_test_feeds_web_ca84d1",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L57",
+   "target": "tests_test_feeds_web_a8323a",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "call",
+   "relation": "calls",
    "source": "tests_test_knowledge_code_check_setup",
    "source_file": "tests/test_knowledge_code.py",
    "source_location": "L116",
@@ -21242,6 +21944,105 @@
    "confidence": "EXTRACTED",
    "context": "import",
    "relation": "imports",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L18",
+   "target": "hashlib",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L19",
+   "target": "html",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L20",
+   "target": "json",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L21",
+   "target": "re",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L22",
+   "target": "urllib_error",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L23",
+   "target": "urllib_request",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L24",
+   "target": "urllib_robotparser",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L25",
+   "target": "xml_parsers_expat",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L31",
+   "target": "feedparser",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
    "source": "src_final_read",
    "source_file": "src/final_read.py",
    "source_location": "L17",
@@ -23376,6 +24177,116 @@
    "confidence": "EXTRACTED",
    "context": "import",
    "relation": "imports",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L17",
+   "target": "tests_clean_env",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L2",
+   "target": "io",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L20",
+   "target": "src_feeds",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L3",
+   "target": "json",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L4",
+   "target": "sys",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L5",
+   "target": "tempfile",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L6",
+   "target": "unittest",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L7",
+   "target": "urllib_error",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L8",
+   "target": "urllib_request",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L9",
+   "target": "urllib_response",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports",
    "source": "tests_test_knowledge_code",
    "source_file": "tests/test_knowledge_code.py",
    "source_location": "L10",
@@ -24124,6 +25035,50 @@
    "confidence": "EXTRACTED",
    "context": "import",
    "relation": "imports_from",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L26",
+   "target": "calendar",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports_from",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L27",
+   "target": "src_feeds_py_datetime",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports_from",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L28",
+   "target": "pathlib",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports_from",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L29",
+   "target": "urllib_parse",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports_from",
    "source": "src_final_read",
    "source_file": "src/final_read.py",
    "source_location": "L21",
@@ -24575,6 +25530,61 @@
    "confidence": "EXTRACTED",
    "context": "import",
    "relation": "imports_from",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L10",
+   "target": "datetime",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports_from",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L11",
+   "target": "email_message",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports_from",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L12",
+   "target": "pathlib",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports_from",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L13",
+   "target": "unittest",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports_from",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L14",
+   "target": "urllib_parse",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "import",
+   "relation": "imports_from",
    "source": "tests_test_knowledge_code",
    "source_file": "tests/test_knowledge_code.py",
    "source_location": "L13",
@@ -24766,6 +25776,50 @@
    "source_file": "src/evergreen.py",
    "source_location": "L175",
    "target": "src_evergreen_py_datetime",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "parameter_type",
+   "relation": "references",
+   "source": "src_feeds_leads",
+   "source_file": "src/feeds.py",
+   "source_location": "L140",
+   "target": "src_feeds_py_datetime",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "parameter_type",
+   "relation": "references",
+   "source": "src_feeds_load",
+   "source_file": "src/feeds.py",
+   "source_location": "L206",
+   "target": "src_feeds_py_path",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "parameter_type",
+   "relation": "references",
+   "source": "src_feeds_read",
+   "source_file": "src/feeds.py",
+   "source_location": "L169",
+   "target": "src_feeds_py_datetime",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "context": "parameter_type",
+   "relation": "references",
+   "source": "src_feeds_save",
+   "source_file": "src/feeds.py",
+   "source_location": "L211",
+   "target": "src_feeds_py_path",
    "weight": 1.0
   },
   {
@@ -31251,6 +32305,116 @@
    "_origin": "ast",
    "confidence": "EXTRACTED",
    "relation": "contains",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L112",
+   "target": "src_feeds_plain",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L116",
+   "target": "src_feeds_clean_link",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L125",
+   "target": "src_feeds_whole_stories",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L140",
+   "target": "src_feeds_leads",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L169",
+   "target": "src_feeds_read",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L206",
+   "target": "src_feeds_load",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L211",
+   "target": "src_feeds_save",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L60",
+   "target": "src_feeds_samesite",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L75",
+   "target": "src_feeds_site",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L79",
+   "target": "src_feeds_fetch",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "src_feeds",
+   "source_file": "src/feeds.py",
+   "source_location": "L94",
+   "target": "src_feeds_closed_by_robots",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
    "source": "src_final_read",
    "source_file": "src/final_read.py",
    "source_location": "L101",
@@ -36661,6 +37825,86 @@
    "_origin": "ast",
    "confidence": "EXTRACTED",
    "relation": "contains",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L26",
+   "target": "tests_test_feeds_item",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L32",
+   "target": "tests_test_feeds_rss",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L37",
+   "target": "tests_test_feeds_web_a8323a",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L56",
+   "target": "tests_test_feeds_web_ca84d1",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "tests_test_feeds",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L64",
+   "target": "tests_test_feeds_reader",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L233",
+   "target": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request_answer",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L244",
+   "target": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request_https_open",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L248",
+   "target": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request_http_open",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
    "source": "tests_test_knowledge_code",
    "source_file": "tests/test_knowledge_code.py",
    "source_location": "L102",
@@ -40491,6 +41735,16 @@
    "_origin": "ast",
    "confidence": "EXTRACTED",
    "relation": "method",
+   "source": "src_feeds_samesite",
+   "source_file": "src/feeds.py",
+   "source_location": "L64",
+   "target": "src_feeds_samesite_redirect_request",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
    "source": "src_tts_performer",
    "source_file": "src/tts.py",
    "source_location": "L122",
@@ -41145,6 +42399,226 @@
    "source_file": "tests/test_compliance.py",
    "source_location": "L97",
    "target": "tests_test_compliance_story_test_04_repeated_report_is_one",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L104",
+   "target": "tests_test_feeds_reader_test_a_cut_feed_gives_its_whole_stories_and_is_asked_for_again",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L112",
+   "target": "tests_test_feeds_reader_test_a_small_fault_in_a_whole_file_is_no_cut",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L116",
+   "target": "tests_test_feeds_reader_test_a_feed_cut_at_any_byte",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L126",
+   "target": "tests_test_feeds_reader_test_damage_inside_a_file",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L138",
+   "target": "tests_test_feeds_reader_test_a_cut_feed_keeps_the_marks_of_the_last_good_reading",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L147",
+   "target": "tests_test_feeds_reader_test_a_failure_takes_nothing_from_the_history",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L156",
+   "target": "tests_test_feeds_reader_test_one_story_in_two_feeds_is_one_lead",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L163",
+   "target": "tests_test_feeds_reader_test_one_dead_feed_stops_no_other",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L169",
+   "target": "tests_test_feeds_reader_test_robots",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L183",
+   "target": "tests_test_feeds_reader_test_the_two_kinds_of_request_of_a_whole_run",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L194",
+   "target": "tests_test_feeds_reader_test_an_unchanged_feed_is_not_sent_twice",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L203",
+   "target": "tests_test_feeds_reader_test_dates",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L210",
+   "target": "tests_test_feeds_reader_test_links",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L218",
+   "target": "tests_test_feeds_reader_test_a_feed_does_not_move_to_another_site",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L229",
+   "target": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L273",
+   "target": "tests_test_feeds_reader_test_the_list_and_nothing_calls_it_yet",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L65",
+   "target": "tests_test_feeds_reader_test_a_lead_holds_no_article_and_no_photo",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L79",
+   "target": "tests_test_feeds_reader_test_several_readings_keep_what_the_feed_lost",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_reader",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L93",
+   "target": "tests_test_feeds_reader_test_a_failed_feed_is_never_no_news",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_web_a8323a",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L40",
+   "target": "tests_test_feeds_web_a8323a_init",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_web_a8323a",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L43",
+   "target": "tests_test_feeds_web_a8323a_count",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_feeds_web_a8323a",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L48",
+   "target": "tests_test_feeds_web_a8323a_call",
    "weight": 1.0
   },
   {
@@ -49171,6 +50645,96 @@
    "_origin": "ast",
    "confidence": "EXTRACTED",
    "relation": "rationale_for",
+   "source": "src_feeds_rationale_1",
+   "source_file": "src/feeds.py",
+   "source_location": "L1",
+   "target": "src_feeds",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
+   "source": "src_feeds_rationale_117",
+   "source_file": "src/feeds.py",
+   "source_location": "L117",
+   "target": "src_feeds_clean_link",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
+   "source": "src_feeds_rationale_126",
+   "source_file": "src/feeds.py",
+   "source_location": "L126",
+   "target": "src_feeds_whole_stories",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
+   "source": "src_feeds_rationale_141",
+   "source_file": "src/feeds.py",
+   "source_location": "L141",
+   "target": "src_feeds_leads",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
+   "source": "src_feeds_rationale_170",
+   "source_file": "src/feeds.py",
+   "source_location": "L170",
+   "target": "src_feeds_read",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
+   "source": "src_feeds_rationale_207",
+   "source_file": "src/feeds.py",
+   "source_location": "L207",
+   "target": "src_feeds_load",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
+   "source": "src_feeds_rationale_61",
+   "source_file": "src/feeds.py",
+   "source_location": "L61",
+   "target": "src_feeds_samesite",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
+   "source": "src_feeds_rationale_80",
+   "source_file": "src/feeds.py",
+   "source_location": "L80",
+   "target": "src_feeds_fetch",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
+   "source": "src_feeds_rationale_95",
+   "source_file": "src/feeds.py",
+   "source_location": "L95",
+   "target": "src_feeds_closed_by_robots",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
    "source": "src_final_read_rationale_1",
    "source_file": "src/final_read.py",
    "source_location": "L1",
@@ -52621,6 +54185,56 @@
    "_origin": "ast",
    "confidence": "EXTRACTED",
    "relation": "rationale_for",
+   "source": "tests_test_feeds_rationale_1",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L1",
+   "target": "tests_test_feeds",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
+   "source": "tests_test_feeds_rationale_117",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L117",
+   "target": "tests_test_feeds_reader_test_a_feed_cut_at_any_byte",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
+   "source": "tests_test_feeds_rationale_127",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L127",
+   "target": "tests_test_feeds_reader_test_damage_inside_a_file",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
+   "source": "tests_test_feeds_rationale_170",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L170",
+   "target": "tests_test_feeds_reader_test_robots",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
+   "source": "tests_test_feeds_rationale_230",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L230",
+   "target": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
    "source": "tests_test_knowledge_code_rationale_1",
    "source_file": "tests/test_knowledge_code.py",
    "source_location": "L1",
@@ -55801,6 +57415,18 @@
    "confidence_score": 0.85,
    "context": "call",
    "relation": "calls",
+   "source": "tests_test_feeds_reader_test_the_two_kinds_of_request_of_a_whole_run",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L187",
+   "target": "tests_test_feeds_web_a8323a_count",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "INFERRED",
+   "confidence_score": 0.85,
+   "context": "call",
+   "relation": "calls",
    "source": "tests_test_knowledge_code_check_check",
    "source_file": "tests/test_knowledge_code.py",
    "source_location": "L125",
@@ -57218,6 +58844,20 @@
    "_callable_class": true,
    "_origin": "ast",
    "file_type": "code",
+   "id": "src_feeds_samesite",
+   "label": "_SameSite",
+   "metadata": {
+    "python_opaque_bases": true,
+    "type_path": "_SameSite"
+   },
+   "source_file": "src/feeds.py",
+   "source_location": "L60"
+  },
+  {
+   "_callable": true,
+   "_callable_class": true,
+   "_origin": "ast",
+   "file_type": "code",
    "id": "src_handover_failed",
    "label": "Failed",
    "metadata": {
@@ -57402,6 +59042,33 @@
    },
    "source_file": "tests/test_compliance.py",
    "source_location": "L49"
+  },
+  {
+   "_callable": true,
+   "_callable_class": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader",
+   "label": "Reader",
+   "metadata": {
+    "python_opaque_bases": true,
+    "type_path": "Reader"
+   },
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L64"
+  },
+  {
+   "_callable": true,
+   "_callable_class": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_web_a8323a",
+   "label": "Web",
+   "metadata": {
+    "type_path": "Web"
+   },
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L37"
   },
   {
    "_callable": true,
@@ -61097,6 +62764,105 @@
    "label": "wikipedia_item()",
    "source_file": "src/evergreen.py",
    "source_location": "L219"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "src_feeds_clean_link",
+   "label": "clean_link()",
+   "source_file": "src/feeds.py",
+   "source_location": "L116"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "src_feeds_closed_by_robots",
+   "label": "closed_by_robots()",
+   "source_file": "src/feeds.py",
+   "source_location": "L94"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "src_feeds_fetch",
+   "label": "fetch()",
+   "source_file": "src/feeds.py",
+   "source_location": "L79"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "src_feeds_leads",
+   "label": "leads()",
+   "source_file": "src/feeds.py",
+   "source_location": "L140"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "src_feeds_load",
+   "label": "load()",
+   "source_file": "src/feeds.py",
+   "source_location": "L206"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "src_feeds_plain",
+   "label": "_plain()",
+   "source_file": "src/feeds.py",
+   "source_location": "L112"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "src_feeds_read",
+   "label": "read()",
+   "source_file": "src/feeds.py",
+   "source_location": "L169"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "src_feeds_samesite_redirect_request",
+   "label": ".redirect_request()",
+   "source_file": "src/feeds.py",
+   "source_location": "L64"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "src_feeds_save",
+   "label": "save()",
+   "source_file": "src/feeds.py",
+   "source_location": "L211"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "src_feeds_site",
+   "label": "_site()",
+   "source_file": "src/feeds.py",
+   "source_location": "L75"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "src_feeds_whole_stories",
+   "label": "_whole_stories()",
+   "source_file": "src/feeds.py",
+   "source_location": "L125"
   },
   {
    "_callable": true,
@@ -66299,6 +68065,258 @@
    "label": ".test_13_valid_controversial_story_passes()",
    "source_file": "tests/test_compliance.py",
    "source_location": "L193"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_item",
+   "label": "item()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L26"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_a_cut_feed_gives_its_whole_stories_and_is_asked_for_again",
+   "label": ".test_a_cut_feed_gives_its_whole_stories_and_is_asked_for_again()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L104"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_a_cut_feed_keeps_the_marks_of_the_last_good_reading",
+   "label": ".test_a_cut_feed_keeps_the_marks_of_the_last_good_reading()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L138"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_a_failed_feed_is_never_no_news",
+   "label": ".test_a_failed_feed_is_never_no_news()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L93"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_a_failure_takes_nothing_from_the_history",
+   "label": ".test_a_failure_takes_nothing_from_the_history()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L147"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_a_feed_cut_at_any_byte",
+   "label": ".test_a_feed_cut_at_any_byte()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L116"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_a_feed_does_not_move_to_another_site",
+   "label": ".test_a_feed_does_not_move_to_another_site()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L218"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_a_lead_holds_no_article_and_no_photo",
+   "label": ".test_a_lead_holds_no_article_and_no_photo()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L65"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request",
+   "label": ".test_a_refused_redirect_sends_no_second_request()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L229"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request_answer",
+   "label": "answer()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L233"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request_http_open",
+   "label": "http_open()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L248"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_a_refused_redirect_sends_no_second_request_https_open",
+   "label": "https_open()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L244"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_a_small_fault_in_a_whole_file_is_no_cut",
+   "label": ".test_a_small_fault_in_a_whole_file_is_no_cut()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L112"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_an_unchanged_feed_is_not_sent_twice",
+   "label": ".test_an_unchanged_feed_is_not_sent_twice()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L194"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_damage_inside_a_file",
+   "label": ".test_damage_inside_a_file()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L126"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_dates",
+   "label": ".test_dates()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L203"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_links",
+   "label": ".test_links()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L210"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_one_dead_feed_stops_no_other",
+   "label": ".test_one_dead_feed_stops_no_other()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L163"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_one_story_in_two_feeds_is_one_lead",
+   "label": ".test_one_story_in_two_feeds_is_one_lead()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L156"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_robots",
+   "label": ".test_robots()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L169"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_several_readings_keep_what_the_feed_lost",
+   "label": ".test_several_readings_keep_what_the_feed_lost()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L79"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_the_list_and_nothing_calls_it_yet",
+   "label": ".test_the_list_and_nothing_calls_it_yet()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L273"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_reader_test_the_two_kinds_of_request_of_a_whole_run",
+   "label": ".test_the_two_kinds_of_request_of_a_whole_run()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L183"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_rss",
+   "label": "rss()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L32"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_web_a8323a_call",
+   "label": ".__call__()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L48"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_web_a8323a_count",
+   "label": ".count()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L43"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_web_a8323a_init",
+   "label": ".__init__()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L40"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds_web_ca84d1",
+   "label": "web()",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L56"
   },
   {
    "_callable": true,
@@ -77304,6 +79322,30 @@
   {
    "_origin": "ast",
    "file_type": "code",
+   "id": "src_feeds",
+   "label": "feeds.py",
+   "source_file": "src/feeds.py",
+   "source_location": "L1"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "src_feeds_py_datetime",
+   "label": "datetime",
+   "source_file": "",
+   "source_location": ""
+  },
+  {
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "src_feeds_py_path",
+   "label": "Path",
+   "source_file": "",
+   "source_location": ""
+  },
+  {
+   "_origin": "ast",
+   "file_type": "code",
    "id": "src_final_read",
    "label": "final_read.py",
    "source_file": "src/final_read.py",
@@ -77739,6 +79781,14 @@
    "id": "tests_test_compliance",
    "label": "test_compliance.py",
    "source_file": "tests/test_compliance.py",
+   "source_location": "L1"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_feeds",
+   "label": "test_feeds.py",
+   "source_file": "tests/test_feeds.py",
    "source_location": "L1"
   },
   {
@@ -79498,6 +81548,78 @@
    "label": "D96 module 6 part 4: ONE small call for the (title, a, b) whose only sign is an…",
    "source_file": "src/evergreen.py",
    "source_location": "L65"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "src_feeds_rationale_1",
+   "label": "D18: the reader of the open RSS feeds. PREPARED, called by nothing yet:…",
+   "source_file": "src/feeds.py",
+   "source_location": "L1"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "src_feeds_rationale_117",
+   "label": "The same page without its tracking tail: one story is one lead, however it was…",
+   "source_file": "src/feeds.py",
+   "source_location": "L117"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "src_feeds_rationale_126",
+   "label": "A damaged file without its damage: its head and those stories that begin, end…",
+   "source_file": "src/feeds.py",
+   "source_location": "L126"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "src_feeds_rationale_141",
+   "label": "(state, the feed's leads, newest first). NOT_A_FEED: a page of HTML and the…",
+   "source_file": "src/feeds.py",
+   "source_location": "L141"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "src_feeds_rationale_170",
+   "label": "Reads every feed once (each host's robots.txt before it, once) and adds what is…",
+   "source_file": "src/feeds.py",
+   "source_location": "L170"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "src_feeds_rationale_207",
+   "label": "An unreadable store stops here: starting empty would call every old story new.",
+   "source_file": "src/feeds.py",
+   "source_location": "L207"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "src_feeds_rationale_61",
+   "label": "A feed may move inside its own site: https, the same host (\"www.\" apart), port…",
+   "source_file": "src/feeds.py",
+   "source_location": "L61"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "src_feeds_rationale_80",
+   "label": "One request (for a feed or for a robots.txt), and what _SameSite allows after…",
+   "source_file": "src/feeds.py",
+   "source_location": "L80"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "src_feeds_rationale_95",
+   "label": "True only when a robots.txt that could be read closes this very path. Anything…",
+   "source_file": "src/feeds.py",
+   "source_location": "L95"
   },
   {
    "_origin": "ast",
@@ -82262,6 +84384,62 @@
   {
    "_origin": "ast",
    "file_type": "rationale",
+   "id": "tests_test_feeds_rationale_1",
+   "label": "D18: src/feeds.py, the reader of the open RSS feeds. No network: every answer…",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L1"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "tests_test_feeds_rationale_117",
+   "label": "Wherever the file breaks off: never OK, never a half story, and every whole…",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L117"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "tests_test_feeds_rationale_127",
+   "label": "The end is there, the middle is not right: CUT too, and only the stories that…",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L127"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "tests_test_feeds_rationale_170",
+   "label": "D127, the owner's wording: unread is no ban; a closed path is closed, and only…",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L170"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "tests_test_feeds_rationale_230",
+   "label": "The real urllib opener that fetch() builds; only the line itself is replaced.…",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L230"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "tests_test_feeds_rationale_38",
+   "label": "answers: url -> (status, body, marks) or an exception; robots.txt is 404 unless…",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L38"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "tests_test_feeds_rationale_44",
+   "label": "(requests for a robots.txt, requests for a feed)",
+   "source_file": "tests/test_feeds.py",
+   "source_location": "L44"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
    "id": "tests_test_knowledge_code_rationale_1",
    "label": "D118 stage 4b (his yes 2026-12-14) and D133 phase 3: scripts/knowledge_code.py…",
    "source_file": "tests/test_knowledge_code.py",
@@ -83806,6 +85984,14 @@
   {
    "external": true,
    "file_type": "concept",
+   "id": "calendar",
+   "label": "calendar",
+   "source_file": "",
+   "type": "external"
+  },
+  {
+   "external": true,
+   "file_type": "concept",
    "id": "collections",
    "label": "collections",
    "source_file": "",
@@ -83840,6 +86026,14 @@
    "file_type": "concept",
    "id": "datetime",
    "label": "datetime",
+   "source_file": "",
+   "type": "external"
+  },
+  {
+   "external": true,
+   "file_type": "concept",
+   "id": "email_message",
+   "label": "email_message",
    "source_file": "",
    "type": "external"
   },
@@ -84088,6 +86282,30 @@
    "file_type": "concept",
    "id": "urllib_request",
    "label": "urllib_request",
+   "source_file": "",
+   "type": "external"
+  },
+  {
+   "external": true,
+   "file_type": "concept",
+   "id": "urllib_response",
+   "label": "urllib_response",
+   "source_file": "",
+   "type": "external"
+  },
+  {
+   "external": true,
+   "file_type": "concept",
+   "id": "urllib_robotparser",
+   "label": "urllib_robotparser",
+   "source_file": "",
+   "type": "external"
+  },
+  {
+   "external": true,
+   "file_type": "concept",
+   "id": "xml_parsers_expat",
+   "label": "xml_parsers_expat",
    "source_file": "",
    "type": "external"
   },

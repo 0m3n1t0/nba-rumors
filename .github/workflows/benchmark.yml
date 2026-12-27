@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: claude-pipeline        # never at the same time as a real run (one Claude limit)
+  cancel-in-progress: false
+
 env:
   CLAUDE_CODE_VERSION: "2.1.322"   # = collect.yml / weekly.yml (pinned)
   DISABLE_AUTOUPDATER: "1"

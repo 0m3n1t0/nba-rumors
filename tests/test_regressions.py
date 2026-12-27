@@ -9644,6 +9644,16 @@ class TestsWithoutAnyNetwork(unittest.TestCase):
             if f.is_file() and f.name != "offline_tests.sh":
                 self.assertNotRegex(f.read_text(encoding="utf-8", errors="replace"), r"unittest discover|\bpytest\b", f.name)
 
+    def test_whoever_may_ask_claude_waits_in_one_line(self):
+        """D138 (class R1): benchmark.yml had Claude's token and no concurrency group, so it could run beside a real run or a measurement."""
+        seen = []
+        for f in sorted((self.ROOT / ".github/workflows").glob("*.y*ml")):
+            text = "\n".join(x for x in f.read_text(encoding="utf-8").split("\n") if not x.strip().startswith("#"))
+            if re.search(r"CLAUDE_CODE_OAUTH_TOKEN|claude\.ai/install", text):
+                seen.append(f.name)
+                self.assertRegex(text, r"(?m)^concurrency:\n  group: claude-pipeline\b.*\n  cancel-in-progress: false$", f.name)
+        self.assertLessEqual({"benchmark.yml", "calib.yml", "collect.yml", "eval.yml", "media-preview.yml", "weekly.yml"}, set(seen))
+
     def test_the_script_refuses_before_it_starts_the_tests(self):
         text = (self.ROOT / "scripts/offline_tests.sh").read_text(encoding="utf-8")
         code = [x for x in text.split("\n") if x.strip() and not x.strip().startswith("#")]

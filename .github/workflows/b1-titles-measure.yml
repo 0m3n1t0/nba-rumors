@@ -1,0 +1,112 @@
+# B1, ONLY on the branch runner-test/b1-titles, never merged: the title truth check on the 105 labelled titles, the new one
+# twice and today's (public main 3799fd6) twice, in turn: one pass alone does not show how far a check differs from itself.
+# Claude calls: 35 a pass, 140 in all. No news, no video, no voice.
+# Titles and article sentences are private: the log gets only counts and the kind of an error; the readings go to the private
+# branch calib-b1 after every pass, also after a failed one. Stopped by the limit: the next push or a re-run goes on there.
+name: B1 title check measure (test branch only)
+
+on:
+  push:
+    branches: ["runner-test/b1-titles"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claude-pipeline        # never at the same time as a real run (one Claude limit)
+  cancel-in-progress: false
+
+env:
+  CHANNEL: nba
+  CLAUDE_MODEL: claude-sonnet-5-5
+  CLAUDE_MODEL_LIGHT: claude-haiku-5-5
+  CLAUDE_CODE_VERSION: "2.1.322"
+  DISABLE_AUTOUPDATER: "1"
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Private state repository (the cases and the labels; the readings go to its branch calib-b1)
+        uses: actions/checkout@v5
+        with:
+          repository: 0m3n1t0/nba-rumors-state
+          token: ${{ secrets.STATE_REPO_TOKEN }}
+          path: state
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Safety tests
+        run: bash scripts/offline_tests.sh
+
+      - name: Install Claude Code
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/claude" --version
+
+      - name: Today's check beside the new one; go on where an earlier run stopped
+        run: |
+          mkdir -p out
+          git worktree add -q old 3799fd6a70ca3a730d436d3a5a492d9f144d59b7      # public main's code, only the measuring step is new
+          cp src/calib.py old/src/calib.py
+          ln -s ../state old/state
+          bash scripts/keep_private.sh start calib-b1 nba/eval/calib/b1 out
+
+      - name: The new check, first pass
+        timeout-minutes: 75
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python src/calib.py titles out/new_1.json > /dev/null
+
+      - name: Keep the readings (1)
+        if: always()
+        run: bash scripts/keep_private.sh save calib-b1 nba/eval/calib/b1 out
+
+      - name: Today's check, first pass
+        timeout-minutes: 75
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python old/src/calib.py titles out/today_1.json > /dev/null
+
+      - name: Keep the readings (2)
+        if: always()
+        run: bash scripts/keep_private.sh save calib-b1 nba/eval/calib/b1 out
+
+      - name: The new check, second pass
+        timeout-minutes: 75
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python src/calib.py titles out/new_2.json > /dev/null
+
+      - name: Keep the readings (3)
+        if: always()
+        run: bash scripts/keep_private.sh save calib-b1 nba/eval/calib/b1 out
+
+      - name: Today's check, second pass
+        timeout-minutes: 75
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python old/src/calib.py titles out/today_2.json > /dev/null
+
+      - name: Keep the readings (4)
+        if: always()
+        run: bash scripts/keep_private.sh save calib-b1 nba/eval/calib/b1 out
+
+      - name: The four passes side by side (private)
+        run: |
+          python src/calib.py titles-report out > /dev/null
+          bash scripts/keep_private.sh save calib-b1 nba/eval/calib/b1 out
+
+      - name: Does every title have its four answers?
+        run: python src/calib.py titles-whole out > /dev/null

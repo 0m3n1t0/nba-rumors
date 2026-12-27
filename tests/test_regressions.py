@@ -216,6 +216,14 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 165. B1 (his choice 2026-12-26, class Q1): the title truth check gives no verdict of its own: in a fixed form it says
+     what a title makes a viewer believe and what the sources say of exactly that; title_faults decides. The hook's
+     check is not touched. calib.py titles measures it on the 105 labelled titles, caught and false alarms apart.
+     Audit 2026-12-26: a title answered twice, or with an empty or unfinished claim, passed as true: now not read, held.
+     2026-12-27: a gap is a comparison with a sentence; one given with no sentence, or not what it says, is not read, held:
+     "further" with no sentence and no title words had passed. Two passes of each check, and what the pipeline would hold.
+     Second audit: the measurement's public log holds only counts; its readings are kept after every pass, on a private
+     branch, and it never starts over when that branch cannot be looked up. It is a HYBRID: Claude reads the meaning.
  164. D134 (class R1): the "Safety tests" step has no network at all, its child programs (ffmpeg, curl, git) neither:
      every workflow that runs the tests runs them through scripts/offline_tests.sh, which refuses to start them when
      the network is still there or cannot be taken away. Nothing in that step may turn a red result into a green one.
@@ -945,6 +953,9 @@ class Script(unittest.TestCase):
                 return {"parts": [{"part": "who", "hook_words": "Luka Doncic", "source": 1,
                                    "quote": "Luka Doncic told Hawks fans courtside", "same_meaning": True}],
                         "whole": {"same_meaning": True}, "text": ""}                # D105: the whole line
+            if "makes a viewer believe" in prompt:            # B1: the title truth check's fixed form
+                return {"titles": [{"n": 1, "claims": [{"claim": "He mocked the fans", "source_says": "the same", "gap": "none",
+                                                        "quote": "Luka Doncic told Hawks fans courtside", "title_words": ""}]}]}
             if "THE PROBLEMS TO FIX" in prompt:
                 calls.append("repair")
                 if limit:
@@ -3892,16 +3903,24 @@ class TitleBoldButTrue(unittest.TestCase):
         finally:
             script.ask_claude = saved
 
+    @staticmethod
+    def reading(*bad):
+        """B1 (2026-12-26): the answer's fixed form. The titles in "bad" claim something no source has."""
+        shown = {"claim": "He is out", "quote": "re-evaluated in two weeks", "source_says": "x", "gap": "none", "title_words": ""}
+        words = {1: "a LIE", 2: "WAY longer", 3: "BIG Curry problem"}
+        return {"titles": [{"n": n, "claims": [shown] + ([{"claim": "nobody lied", "quote": "", "source_says": "", "gap": "nothing",
+                                                           "title_words": words[n]}] if n in bad else [])} for n in (1, 2, 3)]}
+
     def test_the_lie_steps_behind(self):
-        got, seen = self.run_with({"overstated": [1], "why": "nobody lied"})
+        got, seen = self.run_with(self.reading(1))
         self.assertEqual(len(seen), 1)
         self.assertIn("1. Curry's two weeks is a LIE?", seen[0])
         self.assertEqual(got[0]["title"], "Stephen Curry is out WAY longer 😬")
-        self.assertEqual(got[-1]["overstated"], "nobody lied")
+        self.assertEqual(got[-1]["overstated"], '"nobody lied": nothing')
         self.assertFalse(got[0].get("all_overstated"))
 
     def test_all_overstated_or_failed(self):
-        got, _ = self.run_with({"overstated": [1, 2, 3], "why": "x"})
+        got, _ = self.run_with(self.reading(1, 2, 3))
         self.assertTrue(got[0].get("all_overstated"))
         # D91 (a changed rule, his answer 2026-11-25: one rule with the hook's D83): a call that
         # still fails counts every title read as overstated, so the Short is held
@@ -3909,8 +3928,49 @@ class TitleBoldButTrue(unittest.TestCase):
         self.assertEqual(sorted(t["title"] for t in got), sorted(t["title"] for t in self.TITLES))
         self.assertTrue(all(t.get("overstated") for t in got))
         self.assertTrue(got[0].get("all_overstated"))
-        got, _ = self.run_with({"overstated": [], "why": ""})
+        got, _ = self.run_with(self.reading())
         self.assertEqual(got[0]["title"], self.TITLES[0]["title"])
+        for broken in ({}, {"titles": []}, {"titles": [{"n": 1}]}, None):       # B1: what was not read is never "true"
+            got, _ = self.run_with(broken)
+            self.assertTrue(all(t.get("overstated") for t in got), broken)
+
+    def test_the_code_decides(self):
+        """B1: the model gives no verdict; title_faults reads its claims by fixed rules."""
+        import script
+        title, src = "Curry's two weeks is a LIE? 😳", self.SOURCES
+        ok = {"claim": "c", "quote": "Re-evaluated in two weeks.", "source_says": "s", "gap": "none", "title_words": ""}
+        self.assertEqual(script.title_faults(title, [ok], src), [])
+        self.assertTrue(script.title_faults(title, [{**ok, "quote": "he lied to everyone"}], src))   # a sentence no source has
+        self.assertTrue(script.title_faults(title, [{**ok, "quote": ""}], src))
+        for gap in script.TITLE_GAPS[1:]:
+            self.assertTrue(script.title_faults(title, [ok, {**ok, "gap": gap, "title_words": "a LIE"}], src), gap)
+            self.assertEqual(script.title_faults(title, [ok, {**ok, "gap": gap, "title_words": "a scandal"}], src), [], gap)
+        for unread in (None, [], ["x"], [{**ok, "gap": "maybe"}], [{}]):
+            self.assertEqual(script.title_faults(title, unread, src), ["it was not read"])
+
+    def test_a_title_not_read_as_a_whole_is_held(self):
+        """The audit of 2026-12-26: each of these passed as true before title_claims."""
+        good, bad = self.reading()["titles"], self.reading(1)["titles"]
+        ok = good[0]["claims"][0]
+        for first in ([bad[0], good[0]], [good[0], good[0]], [{**good[0], "n": True}], [{**good[0], "n": "1"}],
+                      [{"n": 1, "claims": [{**ok, "claim": " "}]}], [{"n": 1, "claims": [{"gap": "none", "quote": ok["quote"]}]}],
+                      [{"n": 1, "claims": [{**ok, "title_words": None}]}], [],
+                      *([{"n": 1, "claims": [ok, {**ok, "gap": gap, **empty}]}] for gap in ("none", "surer", "further", "time", "other")
+                        for empty in ({"quote": ""}, {"quote": " … "}, {"quote": "👀"}, {"source_says": ""}))):
+            got, _ = self.run_with({"titles": first + good[1:]})
+            held = [t["title"] for t in got if t.get("overstated")]
+            self.assertEqual(held, [self.TITLES[0]["title"]], first)      # only that title; the others keep their reading
+
+    def test_the_fixed_form_is_only_for_this_call(self):
+        import script
+        forms = []
+        with patch.object(script, "ask_claude", lambda p, *a, **k: forms.append(script._SCHEMA[0]) or self.reading()):
+            script.check_title_truth(copy.deepcopy(self.TITLES), self.SOURCES)
+        self.assertEqual((forms, script._SCHEMA[0]), ([script.TITLE_TRUTH_SCHEMA], None))
+        with patch.object(script, "ask_claude", side_effect=script.UsageLimit("limit")):
+            with self.assertRaises(script.UsageLimit):
+                script.check_title_truth(copy.deepcopy(self.TITLES), self.SOURCES)
+        self.assertIsNone(script._SCHEMA[0])
 
     def test_wired_in(self):
         import script
@@ -9634,7 +9694,7 @@ class TestsWithoutAnyNetwork(unittest.TestCase):
                     self.assertEqual(x, "        run: bash scripts/offline_tests.sh", f.name)
                     self.assertEqual(lines[i + 1], "", f.name)
                     found.append(f.name)
-        self.assertEqual(found, ["calib.yml", "collect.yml", "eval.yml"])
+        self.assertEqual(found, ["b1-titles-measure.yml", "calib.yml", "collect.yml", "eval.yml"])     # the first: this test branch only
         for name in found:                                       # nor may the job around the step hide a red one,
             text = (self.ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
             self.assertNotRegex(text, r"(?m)^ {0,4}(continue-on-error|defaults):", name)
@@ -9714,3 +9774,311 @@ class TestsWithoutAnyNetwork(unittest.TestCase):
             code, out, calls = self.run_script(broken=broken)
             self.assertNotEqual(code, 0, broken)
             self.assertNotIn(self.SUITE, calls, broken)
+
+
+class TitleCheckIsMeasured(unittest.TestCase):
+    """165. B1: calib.py titles, one call a Short, goes on after a stop; unread titles are no verdict."""
+
+    def test_run_and_numbers(self):
+        import calib
+        import script
+        cases = [{"case": f"s{i}#{n}", "short": f"s{i}", "title": f"T{i}{n}", "sources": "none.json"} for i in (1, 2) for n in (1, 2)]
+        calls = []
+
+        def check(titles, sources):
+            calls.append([t["title"] for t in titles])
+            script.ask_claude("p")
+            titles[0]["overstated"] = "x"
+            return titles[::-1]
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "v.json"
+            whole = {"claim": "c", "quote": "q", "source_says": "s", "gap": "none", "title_words": ""}
+            answer = {"titles": [{"n": 1, "claims": [whole]}, {"n": 2, "claims": [whole]}]}
+            with patch.object(script, "ask_claude", side_effect=[answer, script.UsageLimit("limit")]), patch.object(script, "check_title_truth", check):
+                with self.assertRaises(script.UsageLimit):
+                    calib.run_titles(cases, out)
+            self.assertEqual(len(json.loads(out.read_text(encoding="utf-8"))), 3)          # what was read is kept (and "_asked")
+            with patch.object(script, "ask_claude", lambda *a, **k: answer), patch.object(script, "check_title_truth", check):
+                got = calib.run_titles(cases, out)
+            self.assertEqual(calls, [["T11", "T12"], ["T21", "T22"], ["T21", "T22"]])      # the first Short is not asked again
+            self.assertEqual({v["state"] for k, v in got.items() if k != "_asked"}, {"read"})
+        got["s2#2"].update(state="malformed", verdict=None)
+        labels = {"s1#1": {"errors": ["x"]}, "s1#2": {"errors": ["x"]}, "s2#1": {"errors": []}, "s2#2": {"errors": []}, "s9#1": {"errors": []}}
+        self.assertEqual({k: v for k, v in calib.title_numbers(got, labels).items() if v},
+                         {"caught": 1, "missed": 1, "false_alarms": 1, "true": 1, "not_read": 2, "true_held": 1, "false_passed": 1,
+                          "caught_quote_only": 1, "false_quote_only": 1, "passed_thin": 1})
+
+    def test_going_on_after_a_stop(self):
+        """The audit of 2026-12-26: a failed call is asked again, an answered one never; no readings of another question;
+        a file that cannot be read stops the run and is not asked over from the start."""
+        import calib
+        import script
+        case = [{"case": "s#1", "short": "s", "title": "x happened", "sources": "none.json"}]
+        gap = {"claim": "c", "quote": "", "source_says": "", "gap": "nothing", "title_words": "not there"}
+        kept = calib.load
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "v.json"
+            for answer, state, asks in ((RuntimeError("down"), "missing", 1), ({"titles": []}, "malformed", 1), ({"titles": []}, "malformed", 0)):
+                with patch.object(script, "ask_claude", side_effect=[answer]) as ask:
+                    got = calib.run_titles(case, out)
+                self.assertEqual((got["s#1"]["state"], ask.call_count), (state, asks))
+            self.assertEqual([p.name for p in Path(d).iterdir()], ["v.json"])
+            for other in ({"title": "another"}, {"sources": "other.json"}):                      # other titles or other sources: another question
+                with patch.object(script, "ask_claude") as ask, self.assertRaises(RuntimeError):
+                    calib.run_titles([{**case[0], **other}], out)
+                self.assertEqual(ask.call_count, 0)
+            changed = lambda p, default: [{"text": "the same file, other words"}] if Path(p).name == "none.json" else kept(p, default)   # noqa: E731
+            with patch.object(calib, "load", changed), patch.object(script, "ask_claude") as ask, self.assertRaises(RuntimeError):
+                calib.run_titles(case, out)
+            self.assertEqual(ask.call_count, 0)
+            with patch.object(script, "CLAUDE_MODEL", "another"), self.assertRaises(RuntimeError):
+                calib.run_titles(case, out)
+            out.write_text('{"cut', encoding="utf-8")
+            with patch.object(script, "ask_claude") as ask, self.assertRaises(RuntimeError):
+                calib.run_titles(case, out)
+            self.assertEqual((ask.call_count, out.read_text(encoding="utf-8")), (0, '{"cut'))
+            with patch.object(script, "ask_claude", side_effect=[{"titles": [{"n": 1, "claims": [gap]}]}]):
+                got = calib.run_titles(case, Path(d) / "w.json")
+        self.assertEqual((got["s#1"]["verdict"], got["s#1"]["loose"]), ("ok", True))            # his rule, and counted
+        for errors, kind in (([], "true_loose"), (["x"], "missed_loose")):
+            self.assertEqual(calib.title_numbers(got, {"s#1": {"errors": errors}})[kind], 1)
+
+    def setUp(self):
+        import calib
+        p = patch.object(calib, "load", self.sourced(calib.load))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def through_the_program(self, says, cases, out):
+        """The whole way but the claude program itself (no test may start it): how often would it be started?"""
+        import subprocess
+        import calib
+        import script
+        calls = []
+
+        def run(args, **k):
+            say = says[min(len(calls), len(says) - 1)]
+            calls.append(args)
+            bad = isinstance(say, dict) and say.get("is_error")
+            return subprocess.CompletedProcess(args, 1 if bad else 0, json.dumps(say) if isinstance(say, dict) else say, "")
+        with patch.object(script.subprocess, "run", run), patch.object(script, "log_claude_usage", lambda *a: None), \
+                patch.object(script.time, "sleep", lambda s: None):
+            try:
+                got = calib.run_titles(cases, out)
+            except script.UsageLimit:
+                got = "limit"
+        return got, len(calls)
+
+    @staticmethod
+    def sourced(load):
+        """The made-up cases have no kept sources; run_titles asks nothing without them."""
+        return lambda p, default: [{"publisher": "P", "title": "t", "text": "He is out for two weeks", "tier": 1}] \
+            if Path(p).name in ("none.json", "other.json") else load(p, default)
+
+    def test_how_often_claude_is_asked(self):
+        """His questions of 2026-12-26: a broken JSON is asked once more and never a third time; what was answered twice
+        and broken is "malformed", not "missing"; the limit stops at once; an answered Short is never asked again."""
+        ok = {"n": 1, "claims": [{"claim": "He is out", "quote": "out for two weeks", "source_says": "s", "gap": "none", "title_words": ""}]}
+        good, broken = {"structured_output": {"titles": [ok]}}, {"result": "no form"}
+        limit = {"is_error": True, "api_error_status": 429, "result": "You've hit your 5-hour limit"}
+        case = [{"case": "s#1", "short": "s", "title": "He is out", "sources": "none.json"}]
+        two = case + [{"case": "r#1", "short": "r", "title": "He is out", "sources": "none.json"}]
+        for says, state, calls in (([good], "read", 1), ([broken, good], "read", 2), ([broken], "malformed", 2),
+                                   (["not even an envelope", good], "missing", 1), ([{"structured_output": {"titles": []}}], "malformed", 1),
+                                   ([{"is_error": True, "result": "server error"}], "missing", 2)):
+            with tempfile.TemporaryDirectory() as d:
+                out = Path(d) / "v.json"
+                got, n = self.through_the_program(says, case, out)
+                self.assertEqual((got["s#1"]["state"], n), (state, calls), says)
+                again = self.through_the_program([good], case, out)[1]
+                self.assertEqual(again, 1 if state == "missing" else 0, says)
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "v.json"
+            self.assertEqual(self.through_the_program([good, limit], two, out), ("limit", 2))
+            got, n = self.through_the_program([good], two, out)
+            self.assertEqual((n, got["s#1"]["state"], got["r#1"]["state"]), (1, "read", "read"))
+
+    def test_every_order_of_numbers(self):
+        """Three titles, answers with 0 to 4 entries numbered 0 to 4, all 781: a title is read when its number stands there once."""
+        import itertools
+        import script
+        claims = [{"claim": "c", "quote": "q", "source_says": "s", "gap": "none", "title_words": ""}]
+        for size in range(5):
+            for ns in itertools.product(range(5), repeat=size):
+                answer = {"titles": [{"n": n, "claims": claims} for n in ns]}
+                self.assertEqual([script.title_claims(answer, n) is not None for n in (1, 2, 3)], [ns.count(n) == 1 for n in (1, 2, 3)], ns)
+
+    def test_the_public_log_tells_no_private_word(self):
+        import contextlib
+        import calib
+        import script
+        secret = "SECRET-TITLE"
+        cases = [{"case": "s#1", "short": "s", "title": secret, "sources": "none.json"}]
+        ok = {"titles": [{"n": 1, "claims": [{"claim": secret, "quote": "two weeks", "source_says": "s", "gap": "none", "title_words": ""}]}]}
+        for answer, code in ((ok, 0), (script.UsageLimit(secret), 3), (SystemExit(secret), 1), (RuntimeError(secret), 0)):
+            with tempfile.TemporaryDirectory() as d, patch.object(calib, "CALIB", Path(d)), patch.object(script, "ask_claude", side_effect=[answer]), \
+                    contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+                (Path(d) / "title_cases.json").write_text(json.dumps(cases), encoding="utf-8")
+                (Path(d) / "title_labels.json").write_text(json.dumps({"s#1": {"errors": []}}), encoding="utf-8")
+                self.assertEqual(calib.titles_step(Path(d) / "new_1.json"), code, answer)
+                whole = calib.titles_whole(Path(d))
+                self.assertEqual(whole, 1)                       # three passes are not there yet
+                for name in ("new_2", "today_1", "today_2"):
+                    if answer is ok:
+                        (Path(d) / f"{name}.json").write_text((Path(d) / "new_1.json").read_text(encoding="utf-8"), encoding="utf-8")
+                self.assertEqual(calib.titles_whole(Path(d)), 0 if answer is ok else 1)
+            self.assertNotIn(secret, err.getvalue())
+            self.assertIn("new_1: ", err.getvalue())
+        with tempfile.TemporaryDirectory() as d, patch.object(calib, "CALIB", Path(d)), patch.object(script, "ask_claude") as ask, \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(calib.titles_step(Path(d) / "x.json"), 1)                             # no cases: red, not "done"
+            (Path(d) / "title_cases.json").write_text(json.dumps([{**cases[0], "sources": "lost.json"}]), encoding="utf-8")
+            (Path(d) / "title_labels.json").write_text(json.dumps({"s#1": {"errors": []}}), encoding="utf-8")
+            self.assertEqual(calib.titles_step(Path(d) / "x.json"), 1)                             # no sources: nothing is asked
+            (Path(d) / "title_cases.json").write_text(json.dumps(cases), encoding="utf-8")
+            (Path(d) / "title_labels.json").write_text(json.dumps({"other#1": {"errors": []}}), encoding="utf-8")
+            self.assertEqual(calib.titles_step(Path(d) / "x.json"), 1)                             # another list of labels
+            self.assertEqual(ask.call_count, 0)
+        self.assertNotIn(secret, err.getvalue())
+
+    def test_the_sentence_is_judged_apart(self):
+        """The code proves the sentence is there, not that it carries the claim: the sheet gives both to a reader, blind."""
+        import calib
+        case = [{"case": "s#1", "short": "s", "title": "THE TITLE", "sources": "none.json"}]
+        c = {"claim": "Curry is out for 3 weeks", "quote": "He is out", "source_says": "s", "gap": "none", "title_words": ""}
+        got = {"s#1": {"answer": {"titles": [{"n": 1, "claims": [c, {**c, "gap": "other"}, {**c, "quote": "not there"}]}]}}}
+        sheet, key = calib.quote_sheet(got, case)
+        self.assertEqual((len(sheet), list(key.values())), (1, ["s#1"]))
+        self.assertEqual(sheet[0]["signs"], ["short quote", "number not in it: 3", "name not in it: curry"])
+        self.assertIn("two weeks", sheet[0]["around"])
+        self.assertNotIn("THE TITLE", json.dumps(sheet))
+        self.assertNotIn("s#1", json.dumps(sheet))
+
+    def test_the_readings_are_kept_on_a_private_branch(self):
+        """scripts/keep_private.sh with a real git repository: a new branch, going on, a failed push, an unknown state."""
+        import subprocess
+        sh = ROOT / "scripts" / "keep_private.sh"
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            env = {**os.environ, "KEEP_WAIT": "0", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+            git = lambda *a, cwd=d: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=cwd, env=env, check=True,   # noqa: E731
+                                                   capture_output=True, text=True).stdout.strip()
+            git("init", "-q", "--bare", "-b", "main", "origin.git")
+            git("clone", "-q", "origin.git", "first")
+            (d / "first/a.txt").write_text("a", encoding="utf-8")
+            git("add", ".", cwd=d / "first")
+            git("commit", "-qm", "a", cwd=d / "first")
+            git("push", "-q", "origin", "HEAD:refs/heads/main", cwd=d / "first")
+            main = git("rev-parse", "main", cwd=d / "origin.git")
+
+            def run(do, name="job", branch="calib-b1"):
+                (d / name).mkdir(exist_ok=True)
+                if do == "start" and not (d / name / "state").exists():
+                    git("clone", "-q", "--depth", "1", f"file://{d}/origin.git", f"{name}/state")
+                return subprocess.run(["bash", str(sh), do, branch, "nba/b1", "out"], cwd=d / name, env=env, capture_output=True, text=True)
+            self.assertEqual(run("start").returncode, 0)
+            self.assertIn("nothing to keep", run("save").stdout)
+            (d / "job/out/v.json").write_text('{"SECRET": 1}', encoding="utf-8")
+            r = run("save")
+            self.assertEqual((r.returncode, "SECRET" in r.stdout + r.stderr), (0, False))
+            self.assertEqual(run("start", "next").returncode, 0)                                   # another run goes on
+            self.assertEqual((d / "next/out/v.json").read_text(encoding="utf-8"), '{"SECRET": 1}')
+            (d / "next/out/v.json").write_text('{"SECRET": 2}', encoding="utf-8")
+            os.rename(d / "origin.git", d / "gone.git")
+            self.assertNotEqual(run("save", "next").returncode, 0)                                 # not kept is red
+            git("clone", "-q", "--depth", "1", f"file://{d}/gone.git", "third/state")
+            git("remote", "set-url", "origin", f"file://{d}/origin.git", cwd=d / "third/state")
+            r = run("start", "third")
+            self.assertEqual((r.returncode, "STOPPED" in r.stderr), (1, True))                     # unknown is not "new"
+            os.rename(d / "gone.git", d / "origin.git")
+            self.assertEqual(run("save", "next").returncode, 0)                                    # the commit made before is pushed now
+            self.assertEqual(git("show", "calib-b1:nba/b1/v.json", cwd=d / "origin.git"), '{"SECRET": 2}')
+            self.assertEqual(git("rev-parse", "main", cwd=d / "origin.git"), main)
+            self.assertEqual(run("start", "x", "main").returncode, 1)
+
+    def test_an_answer_that_was_not_read_is_no_verdict(self):
+        """His remark 2026-12-26: the check holds the titles of a broken answer; that is no caught title."""
+        import types
+        import calib
+        import script
+        whole = {"claim": "c", "quote": "", "source_says": "", "gap": "nothing", "title_words": "x"}
+        ok = {"titles": [{"n": 1, "claims": [whole]}]}
+        self.assertEqual(calib.title_state(script, ok, 1), "read")
+        self.assertEqual(calib.title_state(script, None, 1), "missing")
+        broken = [{}, [], "text", {"titles": None}, {"titles": []}, {"titles": ["x"]}, {"titles": [{"n": 1}]}, {"titles": [{"n": 1, "claims": []}]},
+                  {"titles": [{"n": "1", "claims": [whole]}]}, {"titles": [{"n": 2, "claims": [whole]}]}, {"titles": ok["titles"] * 2},
+                  {"titles": [{"n": 1, "claims": [{**whole, "gap": "maybe"}]}]}, {"titles": [{"n": 1, "claims": [whole, {"gap": "none"}]}]}]
+        for a in broken:
+            self.assertEqual(calib.title_state(script, a, 1), "malformed", a)
+        today = types.SimpleNamespace()                                   # main's check: no form of its own
+        for a, state in (({"overstated": []}, "read"), ({"overstated": [1, "2"], "why": "w"}, "read"), ({}, "malformed"), ({"overstated": None}, "malformed"),
+                         ({"overstated": "1"}, "malformed"), ({"overstated": ["one"]}, "malformed"), ({"overstated": [True]}, "malformed"), (None, "missing")):
+            self.assertEqual(calib.title_state(today, a, 1), state, a)
+        case = [{"case": "s#1", "short": "s", "title": "x happened", "sources": "none.json"}]
+        for a in broken + [RuntimeError("down")]:                         # through the real check: held there, not read here
+            with tempfile.TemporaryDirectory() as d, patch.object(script, "ask_claude", side_effect=[a]):
+                got = calib.run_titles(case, Path(d) / "v.json")
+            for errors in ([], ["x"]):
+                n = {k: v for k, v in calib.title_numbers(got, {"s#1": {"errors": errors}}).items() if v}
+                held = {} if errors or isinstance(a, RuntimeError) else {"true_held": 1}          # a true title pays for it in the pipeline
+                self.assertEqual(n, {"not_read": 1, **held}, a)
+
+    def test_what_a_verdict_stands_on(self):
+        """2026-12-27: held only because Claude miscopied its sentence is no catch of the title's own fault; a one-word sentence proves little."""
+        import calib
+        case = [{"case": "s#1", "short": "s", "title": "He is OUT for ever", "sources": "none.json"}]
+        ok = {"claim": "c", "quote": "He is out for two weeks", "source_says": "s", "gap": "none", "title_words": ""}
+        gap = {**ok, "gap": "further", "title_words": "for ever"}
+        for claims, verdict, quote_only, thin in (([ok], "ok", True, False), ([{**ok, "quote": "out"}], "ok", True, True), ([gap], "overstated", False, False),
+                                                  ([{**ok, "quote": "he is out for ever"}], "overstated", True, False), ([{**ok, "quote": "not there"}, gap], "overstated", False, True)):
+            with tempfile.TemporaryDirectory() as d:
+                v = self.through_the_program([{"structured_output": {"titles": [{"n": 1, "claims": claims}]}}], case, Path(d) / "v.json")[0]["s#1"]
+            self.assertEqual((v["verdict"], v["held"], v["quote_only"], v["thin"]), (verdict, verdict != "ok", quote_only, thin), claims)
+            n = calib.title_numbers({"s#1": v}, {"s#1": {"errors": ["x"]}})
+            self.assertEqual((n["caught"], n["caught_quote_only"], n["passed_thin"]),
+                             (int(verdict != "ok"), int(verdict != "ok" and quote_only), int(verdict == "ok" and thin)), claims)
+
+    def test_an_answer_the_check_itself_cannot_take(self):
+        """Today's check on main breaks on {"overstated": 5}: answered and malformed, not asked again for ever; a real failure still stops."""
+        import calib
+        import script
+        case = [{"case": f"{s}#1", "short": s, "title": "x", "sources": "none.json"} for s in ("a", "b")]
+
+        def breaks(titles, sources):
+            script.ask_claude("p")
+            raise TypeError("private words")
+        with tempfile.TemporaryDirectory() as d, patch.object(script, "check_title_truth", breaks):
+            with patch.object(script, "ask_claude", side_effect=[{"overstated": 5}] * 2) as ask:
+                got = calib.run_titles(case, Path(d) / "v.json")
+                calib.run_titles(case, Path(d) / "v.json")
+            self.assertEqual((ask.call_count, got["a#1"]["state"], got["b#1"]["state"]), (2, "malformed", "malformed"))
+            with patch.object(script, "ask_claude", side_effect=KeyError("k")), self.assertRaises(KeyError):
+                calib.run_titles(case, Path(d) / "w.json")
+
+    def test_the_four_passes_side_by_side(self):
+        import contextlib
+        import calib
+        labels = {"a": {"errors": ["x"]}, "b": {"errors": []}, "c": {"errors": []}}
+        says = {"new_1": "ooo", "new_2": "o--", "today_1": "---", "today_2": "o--"}
+        with tempfile.TemporaryDirectory() as d, patch.object(calib, "CALIB", Path(d)):
+            (Path(d) / "title_labels.json").write_text(json.dumps(labels), encoding="utf-8")
+            for name, v in says.items():
+                (Path(d) / f"{name}.json").write_text(json.dumps({c: {"state": "read", "verdict": "overstated" if x == "o" else "ok", "held": x == "o"}
+                                                                  for c, x in zip("abc", v)}), encoding="utf-8")
+            r = calib.titles_report(Path(d))
+        self.assertEqual(r["new"], {"differ": ["b", "c"], "caught": {"a": 2}, "false_alarms": {"b": 1, "c": 1}})
+        self.assertEqual(r["today"], {"differ": ["a"], "caught": {"a": 1}, "false_alarms": {}})
+        self.assertEqual([r["numbers"][n]["false_alarms"] for n in calib.PASSES], [2, 0, 0, 0])
+        with contextlib.redirect_stderr(io.StringIO()) as err:                                    # a traceback never reaches the public log
+            self.assertEqual(calib.quiet(lambda: {}["SECRET-TITLE"]), 1)
+        self.assertEqual(err.getvalue(), "STOPPED: KeyError\n")
+
+    def test_the_workflow_of_the_measurement(self):
+        """Every line that touches private words throws its output away; both checks are asked in turn; the readings are kept after each."""
+        text = (ROOT / ".github/workflows/b1-titles-measure.yml").read_text(encoding="utf-8")
+        runs = [x.strip() for x in text.split("\n") if "calib.py titles" in x]
+        self.assertEqual([x.split("out/")[1].split(".json")[0] for x in runs if "out/" in x], ["new_1", "today_1", "new_2", "today_2"])
+        self.assertEqual([x for x in runs if not x.endswith("> /dev/null")], [])
+        self.assertEqual(["old/src" in x for x in runs[:4]], [False, True, False, True])
+        self.assertEqual(text.count("if: always()\n        run: bash scripts/keep_private.sh save calib-b1"), 4)
+        self.assertNotRegex(text, r"upload-artifact|set -x|\bcat |tee |GITHUB_STEP_SUMMARY|workflow_dispatch|branches: \[main")

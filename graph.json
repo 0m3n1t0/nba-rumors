@@ -20571,7 +20571,7 @@
    "relation": "calls",
    "source": "tests_test_regressions_testswithoutanynetwork_test_a_red_suite_is_a_red_step",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9703",
+   "source_location": "L9713",
    "target": "tests_test_regressions_testswithoutanynetwork_run_script",
    "weight": 1.0
   },
@@ -20582,7 +20582,7 @@
    "relation": "calls",
    "source": "tests_test_regressions_testswithoutanynetwork_test_no_test_starts_while_the_network_is_there_or_cannot_be_cut",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9709",
+   "source_location": "L9719",
    "target": "tests_test_regressions_testswithoutanynetwork_run_script",
    "weight": 1.0
   },
@@ -20593,7 +20593,7 @@
    "relation": "calls",
    "source": "tests_test_regressions_testswithoutanynetwork_test_the_script_takes_the_network_and_the_rights_away_then_runs_the_tests",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9694",
+   "source_location": "L9704",
    "target": "tests_test_regressions_testswithoutanynetwork_run_script",
    "weight": 1.0
   },
@@ -26903,7 +26903,17 @@
    "relation": "contains",
    "source": "github_workflows_benchmark",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L14",
+   "source_location": "L13",
+   "target": "github_workflows_benchmark_env",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "github_workflows_benchmark",
+   "source_file": ".github/workflows/benchmark.yml",
+   "source_location": "L18",
    "target": "github_workflows_benchmark_jobs",
    "weight": 1.0
   },
@@ -26934,7 +26944,7 @@
    "source": "github_workflows_benchmark",
    "source_file": ".github/workflows/benchmark.yml",
    "source_location": "L9",
-   "target": "github_workflows_benchmark_env",
+   "target": "github_workflows_benchmark_concurrency",
    "weight": 1.0
   },
   {
@@ -26943,7 +26953,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_benchmark_steps",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L19",
+   "source_location": "L23",
    "target": "github_workflows_benchmark_steps_uses",
    "weight": 1.0
   },
@@ -26953,7 +26963,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_benchmark_steps",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L22",
+   "source_location": "L26",
    "target": "github_workflows_benchmark_steps_with",
    "weight": 1.0
   },
@@ -26963,7 +26973,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_benchmark_steps",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L26",
+   "source_location": "L30",
    "target": "github_workflows_benchmark_steps_name",
    "weight": 1.0
   },
@@ -26973,7 +26983,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_benchmark_steps",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L27",
+   "source_location": "L31",
    "target": "github_workflows_benchmark_steps_run",
    "weight": 1.0
   },
@@ -26983,7 +26993,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_benchmark_steps",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L37",
+   "source_location": "L41",
    "target": "github_workflows_benchmark_steps_env",
    "weight": 1.0
   },
@@ -26993,8 +27003,28 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_benchmark_steps",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L46",
+   "source_location": "L50",
    "target": "github_workflows_benchmark_steps_if",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "github_workflows_benchmark_concurrency",
+   "source_file": ".github/workflows/benchmark.yml",
+   "source_location": "L10",
+   "target": "github_workflows_benchmark_concurrency_group",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "contains",
+   "source": "github_workflows_benchmark_concurrency",
+   "source_file": ".github/workflows/benchmark.yml",
+   "source_location": "L11",
+   "target": "github_workflows_benchmark_concurrency_cancel_in_progress",
    "weight": 1.0
   },
   {
@@ -27003,7 +27033,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_env",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L10",
+   "source_location": "L14",
    "target": "github_workflows_benchmark_env_claude_code_version",
    "weight": 1.0
   },
@@ -27013,7 +27043,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_env",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L11",
+   "source_location": "L15",
    "target": "github_workflows_benchmark_env_disable_autoupdater",
    "weight": 1.0
   },
@@ -27023,7 +27053,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_env",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L12",
+   "source_location": "L16",
    "target": "github_workflows_benchmark_env_claude_model",
    "weight": 1.0
   },
@@ -27033,7 +27063,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_jobs",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L15",
+   "source_location": "L19",
    "target": "github_workflows_benchmark_jobs_benchmark",
    "weight": 1.0
   },
@@ -27043,7 +27073,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_jobs_benchmark",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L16",
+   "source_location": "L20",
    "target": "github_workflows_benchmark_benchmark_runs_on",
    "weight": 1.0
   },
@@ -27053,7 +27083,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_jobs_benchmark",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L17",
+   "source_location": "L21",
    "target": "github_workflows_benchmark_benchmark_timeout_minutes",
    "weight": 1.0
   },
@@ -27063,7 +27093,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_jobs_benchmark",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L18",
+   "source_location": "L22",
    "target": "github_workflows_benchmark_benchmark_steps",
    "weight": 1.0
   },
@@ -27093,7 +27123,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_steps_env",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L38",
+   "source_location": "L42",
    "target": "github_workflows_benchmark_env_claude_code_oauth_token",
    "weight": 1.0
   },
@@ -27103,7 +27133,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_steps_env",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L39",
+   "source_location": "L43",
    "target": "github_workflows_benchmark_env_yt_client_secret",
    "weight": 1.0
   },
@@ -27113,7 +27143,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_steps_env",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L40",
+   "source_location": "L44",
    "target": "github_workflows_benchmark_env_yt_refresh_token",
    "weight": 1.0
   },
@@ -27123,7 +27153,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_steps_with",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L23",
+   "source_location": "L27",
    "target": "github_workflows_benchmark_with_python_version",
    "weight": 1.0
   },
@@ -27133,7 +27163,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_steps_with",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L24",
+   "source_location": "L28",
    "target": "github_workflows_benchmark_with_cache",
    "weight": 1.0
   },
@@ -27143,7 +27173,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_steps_with",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L49",
+   "source_location": "L53",
    "target": "github_workflows_benchmark_with_name",
    "weight": 1.0
   },
@@ -27153,7 +27183,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_steps_with",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L50",
+   "source_location": "L54",
    "target": "github_workflows_benchmark_with_path",
    "weight": 1.0
   },
@@ -27163,7 +27193,7 @@
    "relation": "contains",
    "source": "github_workflows_benchmark_steps_with",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L51",
+   "source_location": "L55",
    "target": "github_workflows_benchmark_with_retention_days",
    "weight": 1.0
   },
@@ -48664,6 +48694,16 @@
    "source": "tests_test_regressions_testswithoutanynetwork",
    "source_file": "tests/test_regressions.py",
    "source_location": "L9647",
+   "target": "tests_test_regressions_testswithoutanynetwork_test_whoever_may_ask_claude_waits_in_one_line",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "method",
+   "source": "tests_test_regressions_testswithoutanynetwork",
+   "source_file": "tests/test_regressions.py",
+   "source_location": "L9657",
    "target": "tests_test_regressions_testswithoutanynetwork_test_the_script_refuses_before_it_starts_the_tests",
    "weight": 1.0
   },
@@ -48673,7 +48713,7 @@
    "relation": "method",
    "source": "tests_test_regressions_testswithoutanynetwork",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9663",
+   "source_location": "L9673",
    "target": "tests_test_regressions_testswithoutanynetwork_run_script",
    "weight": 1.0
   },
@@ -48683,7 +48723,7 @@
    "relation": "method",
    "source": "tests_test_regressions_testswithoutanynetwork",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9693",
+   "source_location": "L9703",
    "target": "tests_test_regressions_testswithoutanynetwork_test_the_script_takes_the_network_and_the_rights_away_then_runs_the_tests",
    "weight": 1.0
   },
@@ -48693,7 +48733,7 @@
    "relation": "method",
    "source": "tests_test_regressions_testswithoutanynetwork",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9701",
+   "source_location": "L9711",
    "target": "tests_test_regressions_testswithoutanynetwork_test_a_red_suite_is_a_red_step",
    "weight": 1.0
   },
@@ -48703,7 +48743,7 @@
    "relation": "method",
    "source": "tests_test_regressions_testswithoutanynetwork",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9706",
+   "source_location": "L9716",
    "target": "tests_test_regressions_testswithoutanynetwork_test_no_test_starts_while_the_network_is_there_or_cannot_be_cut",
    "weight": 1.0
   },
@@ -56271,9 +56311,19 @@
    "_origin": "ast",
    "confidence": "EXTRACTED",
    "relation": "rationale_for",
-   "source": "tests_test_regressions_rationale_9664",
+   "source": "tests_test_regressions_rationale_9648",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9664",
+   "source_location": "L9648",
+   "target": "tests_test_regressions_testswithoutanynetwork_test_whoever_may_ask_claude_waits_in_one_line",
+   "weight": 1.0
+  },
+  {
+   "_origin": "ast",
+   "confidence": "EXTRACTED",
+   "relation": "rationale_for",
+   "source": "tests_test_regressions_rationale_9674",
+   "source_file": "tests/test_regressions.py",
+   "source_location": "L9674",
    "target": "tests_test_regressions_testswithoutanynetwork_run_script",
    "weight": 1.0
   },
@@ -58526,7 +58576,7 @@
    "relation": "invokes",
    "source": "github_workflows_benchmark",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L43",
+   "source_location": "L47",
    "target": "src_benchmark",
    "weight": 1.0
   },
@@ -74672,7 +74722,7 @@
    "id": "tests_test_regressions_testswithoutanynetwork_run_script",
    "label": ".run_script()",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9663"
+   "source_location": "L9673"
   },
   {
    "_callable": true,
@@ -74681,7 +74731,7 @@
    "id": "tests_test_regressions_testswithoutanynetwork_test_a_red_suite_is_a_red_step",
    "label": ".test_a_red_suite_is_a_red_step()",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9701"
+   "source_location": "L9711"
   },
   {
    "_callable": true,
@@ -74699,7 +74749,7 @@
    "id": "tests_test_regressions_testswithoutanynetwork_test_no_test_starts_while_the_network_is_there_or_cannot_be_cut",
    "label": ".test_no_test_starts_while_the_network_is_there_or_cannot_be_cut()",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9706"
+   "source_location": "L9716"
   },
   {
    "_callable": true,
@@ -74708,7 +74758,7 @@
    "id": "tests_test_regressions_testswithoutanynetwork_test_the_script_refuses_before_it_starts_the_tests",
    "label": ".test_the_script_refuses_before_it_starts_the_tests()",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9647"
+   "source_location": "L9657"
   },
   {
    "_callable": true,
@@ -74717,7 +74767,16 @@
    "id": "tests_test_regressions_testswithoutanynetwork_test_the_script_takes_the_network_and_the_rights_away_then_runs_the_tests",
    "label": ".test_the_script_takes_the_network_and_the_rights_away_then_runs_the_tests()",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9693"
+   "source_location": "L9703"
+  },
+  {
+   "_callable": true,
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "tests_test_regressions_testswithoutanynetwork_test_whoever_may_ask_claude_waits_in_one_line",
+   "label": ".test_whoever_may_ask_claude_waits_in_one_line()",
+   "source_file": "tests/test_regressions.py",
+   "source_location": "L9647"
   },
   {
    "_callable": true,
@@ -76251,7 +76310,7 @@
    "id": "github_workflows_benchmark_benchmark_runs_on",
    "label": "runs-on",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L16"
+   "source_location": "L20"
   },
   {
    "_origin": "ast",
@@ -76259,7 +76318,7 @@
    "id": "github_workflows_benchmark_benchmark_steps",
    "label": "steps",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L18"
+   "source_location": "L22"
   },
   {
    "_origin": "ast",
@@ -76267,7 +76326,31 @@
    "id": "github_workflows_benchmark_benchmark_timeout_minutes",
    "label": "timeout-minutes",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L17"
+   "source_location": "L21"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "github_workflows_benchmark_concurrency",
+   "label": "concurrency",
+   "source_file": ".github/workflows/benchmark.yml",
+   "source_location": "L9"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "github_workflows_benchmark_concurrency_cancel_in_progress",
+   "label": "cancel-in-progress",
+   "source_file": ".github/workflows/benchmark.yml",
+   "source_location": "L11"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "code",
+   "id": "github_workflows_benchmark_concurrency_group",
+   "label": "group",
+   "source_file": ".github/workflows/benchmark.yml",
+   "source_location": "L10"
   },
   {
    "_origin": "ast",
@@ -76275,7 +76358,7 @@
    "id": "github_workflows_benchmark_env",
    "label": "env",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L9"
+   "source_location": "L13"
   },
   {
    "_origin": "ast",
@@ -76283,7 +76366,7 @@
    "id": "github_workflows_benchmark_env_claude_code_oauth_token",
    "label": "CLAUDE_CODE_OAUTH_TOKEN",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L38"
+   "source_location": "L42"
   },
   {
    "_origin": "ast",
@@ -76291,7 +76374,7 @@
    "id": "github_workflows_benchmark_env_claude_code_version",
    "label": "CLAUDE_CODE_VERSION",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L10"
+   "source_location": "L14"
   },
   {
    "_origin": "ast",
@@ -76299,7 +76382,7 @@
    "id": "github_workflows_benchmark_env_claude_model",
    "label": "CLAUDE_MODEL",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L12"
+   "source_location": "L16"
   },
   {
    "_origin": "ast",
@@ -76307,7 +76390,7 @@
    "id": "github_workflows_benchmark_env_disable_autoupdater",
    "label": "DISABLE_AUTOUPDATER",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L11"
+   "source_location": "L15"
   },
   {
    "_origin": "ast",
@@ -76315,7 +76398,7 @@
    "id": "github_workflows_benchmark_env_yt_client_secret",
    "label": "YT_CLIENT_SECRET",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L39"
+   "source_location": "L43"
   },
   {
    "_origin": "ast",
@@ -76323,7 +76406,7 @@
    "id": "github_workflows_benchmark_env_yt_refresh_token",
    "label": "YT_REFRESH_TOKEN",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L40"
+   "source_location": "L44"
   },
   {
    "_origin": "ast",
@@ -76331,7 +76414,7 @@
    "id": "github_workflows_benchmark_jobs",
    "label": "jobs",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L14"
+   "source_location": "L18"
   },
   {
    "_origin": "ast",
@@ -76339,7 +76422,7 @@
    "id": "github_workflows_benchmark_jobs_benchmark",
    "label": "benchmark",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L15"
+   "source_location": "L19"
   },
   {
    "_origin": "ast",
@@ -76387,7 +76470,7 @@
    "id": "github_workflows_benchmark_steps_env",
    "label": "env",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L37"
+   "source_location": "L41"
   },
   {
    "_origin": "ast",
@@ -76395,7 +76478,7 @@
    "id": "github_workflows_benchmark_steps_if",
    "label": "if",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L46"
+   "source_location": "L50"
   },
   {
    "_origin": "ast",
@@ -76403,7 +76486,7 @@
    "id": "github_workflows_benchmark_steps_name",
    "label": "name",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L26"
+   "source_location": "L30"
   },
   {
    "_origin": "ast",
@@ -76411,7 +76494,7 @@
    "id": "github_workflows_benchmark_steps_run",
    "label": "run",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L27"
+   "source_location": "L31"
   },
   {
    "_origin": "ast",
@@ -76419,7 +76502,7 @@
    "id": "github_workflows_benchmark_steps_uses",
    "label": "uses",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L19"
+   "source_location": "L23"
   },
   {
    "_origin": "ast",
@@ -76427,7 +76510,7 @@
    "id": "github_workflows_benchmark_steps_with",
    "label": "with",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L22"
+   "source_location": "L26"
   },
   {
    "_origin": "ast",
@@ -76435,7 +76518,7 @@
    "id": "github_workflows_benchmark_with_cache",
    "label": "cache",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L24"
+   "source_location": "L28"
   },
   {
    "_origin": "ast",
@@ -76443,7 +76526,7 @@
    "id": "github_workflows_benchmark_with_name",
    "label": "name",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L49"
+   "source_location": "L53"
   },
   {
    "_origin": "ast",
@@ -76451,7 +76534,7 @@
    "id": "github_workflows_benchmark_with_path",
    "label": "path",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L50"
+   "source_location": "L54"
   },
   {
    "_origin": "ast",
@@ -76459,7 +76542,7 @@
    "id": "github_workflows_benchmark_with_python_version",
    "label": "python-version",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L23"
+   "source_location": "L27"
   },
   {
    "_origin": "ast",
@@ -76467,7 +76550,7 @@
    "id": "github_workflows_benchmark_with_retention_days",
    "label": "retention-days",
    "source_file": ".github/workflows/benchmark.yml",
-   "source_location": "L51"
+   "source_location": "L55"
   },
   {
    "_origin": "ast",
@@ -86238,10 +86321,18 @@
   {
    "_origin": "ast",
    "file_type": "rationale",
-   "id": "tests_test_regressions_rationale_9664",
+   "id": "tests_test_regressions_rationale_9648",
+   "label": "D138 (class R1): benchmark.yml had Claude's token and no concurrency group, so…",
+   "source_file": "tests/test_regressions.py",
+   "source_location": "L9648"
+  },
+  {
+   "_origin": "ast",
+   "file_type": "rationale",
+   "id": "tests_test_regressions_rationale_9674",
    "label": "The real script, in a folder of its own. The programs that need rights are…",
    "source_file": "tests/test_regressions.py",
-   "source_location": "L9664"
+   "source_location": "L9674"
   },
   {
    "_origin": "ast",

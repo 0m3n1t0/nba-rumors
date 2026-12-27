@@ -19,6 +19,7 @@ hand after the limit resets, with the blind labelling of D85 item 4.
 
   python src/calib.py build      # the case lists (no Claude, no network)
   python src/calib.py hooks      # run the hook truth check on the hook cases (Claude; his yes)
+  python src/calib.py titles-replay F  # kept title readings by today's rules (no Claude, no network)
   python src/calib.py measure    # compare verdicts with labels
   python src/calib.py pairwise-form | pairwise-score | labels-check   # D124 P0, v2_step() below
 """
@@ -150,6 +151,19 @@ def run_hooks(cases: list[dict]) -> dict:
     return got
 
 
+def titles_replay(readings: Path) -> dict:
+    """B1: kept answers of the title check in the form of parts, judged again by today's rules (script.title_reading): no Claude, no
+    network. Only counts. It shows what a change of the RULES does; what a change of the words of the question does, it cannot."""
+    sys.path.insert(0, str(ROOT / "src"))
+    import script                                      # noqa: E402
+    labels, got = load(CALIB / "title_labels.json", {}), load(readings, {})
+    n = {f"{state} {kind}": 0 for state in ("overstated", "violation", "not_confirmed", "doubt", "unread", "ok") for kind in ("false", "true")}
+    for c in load(CALIB / "title_cases.json", []):
+        state, _ = script.title_reading(c["title"], got.get(c["case"]), load(EVAL / c["sources"], []))
+        n[f"{state} {'false' if labels[c['case']]['errors'] else 'true'}"] += 1
+    return n
+
+
 V2_STEPS = ("pairwise-form", "pairwise-score", "labels-check")
 
 
@@ -193,6 +207,8 @@ def main() -> None:
     elif step == "hooks":
         cases = load(CALIB / "hook_cases.json", [])
         (CALIB / "hook_verdicts.json").write_text(json.dumps(run_hooks(cases), indent=1, ensure_ascii=False), encoding="utf-8")
+    elif step == "titles-replay" and len(sys.argv) == 3:
+        print(json.dumps(titles_replay(Path(sys.argv[2])), indent=1))
     elif step == "measure":
         fr = load(CALIB / "final_read_cases.json", [])
         text = report("final read", score(fr, {c["case"]: c["verdict"] for c in fr}, load(CALIB / "final_read_labels.json", {})))
@@ -202,7 +218,7 @@ def main() -> None:
         (CALIB / "report.md").write_text(text, encoding="utf-8")
         print(text)
     else:
-        sys.exit("usage: python src/calib.py build | hooks | measure")
+        sys.exit("usage: python src/calib.py build | hooks | titles-replay READINGS | measure")
 
 
 if __name__ == "__main__":

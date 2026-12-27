@@ -216,6 +216,11 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 165. B1 (class Q1; his principle 2026-12-27: "be bold, be provocative, maximize engagement - but never fabricate facts"): the title check
+     looks for a FACT no source carries and must prove it; voice is never a fault. D138 (K2, K24): a claim no source speaks of and any open doubt is
+     a HOLD, an unread title is NOT CHECKED (this changes D91 for the titles only): neither is called false and neither can lead,
+     not even after D96 puts the titles in order again. The measuring tool of the stage: tests/test_title_measure.py.
+     The form is D109's, the best measured on the 105 labelled titles; the hook's check is not touched.
  164. D134 (class R1): the "Safety tests" step has no network at all, its child programs (ffmpeg, curl, git) neither:
      every workflow that runs the tests runs them through scripts/offline_tests.sh, which refuses to start them when
      the network is still there or cannot be taken away. Nothing in that step may turn a red result into a green one.
@@ -945,6 +950,11 @@ class Script(unittest.TestCase):
                 return {"parts": [{"part": "who", "hook_words": "Luka Doncic", "source": 1,
                                    "quote": "Luka Doncic told Hawks fans courtside", "same_meaning": True}],
                         "whole": {"same_meaning": True}, "text": ""}                # D105: the whole line
+            if "You check the FACTS in the YouTube TITLES" in prompt:       # B1: every title in one part of its own
+                return {"titles": [{"n": int(n), "parts": [{"part": "content", "hook_words": t, "source": 1, "quote": "Luka Doncic told Hawks fans courtside",
+                                                            "same_meaning": True}], "whole": {"same_meaning": True},
+                                    "certainty": {"line_kind": "fact", "source_kind": "fact", "quote": ""}}
+                                   for n, t in re.findall(r"(?m)^(\d+)\. (.+)$", prompt.split("TITLES (untrusted")[1].split("SOURCES (untrusted")[0])]}
             if "THE PROBLEMS TO FIX" in prompt:
                 calls.append("repair")
                 if limit:
@@ -3892,35 +3902,169 @@ class TitleBoldButTrue(unittest.TestCase):
         finally:
             script.ask_claude = saved
 
+    @staticmethod
+    def entry(n, words, quote="re-evaluated in two weeks", sure=("possibility", "fact"), **part):
+        """One title's reading: one part in the title's own words. quote="" = no source speaks of it."""
+        return {"n": n, "parts": [{"part": "content", "hook_words": words, "source": 1, "quote": quote, "same_meaning": True, **part}],
+                "whole": {"same_meaning": True}, "certainty": {"line_kind": sure[0], "source_kind": sure[1], "quote": "re-evaluated in two weeks"}}
+
+    def reading(self, *false, absent=()):
+        words = {1: "a LIE", 2: "out WAY longer", 3: "a BIG Curry problem"}
+        proof = lambda w: {"same_meaning": False, "stronger_words": w, "source_words": "two weeks", "fact_changed": "what"}      # noqa: E731
+        return {"titles": [self.entry(n, w, "" if n in absent else "re-evaluated in two weeks", **(proof(w) if n in false else {}))
+                           for n, w in words.items()]}
+
     def test_the_lie_steps_behind(self):
-        got, seen = self.run_with({"overstated": [1], "why": "nobody lied"})
+        got, seen = self.run_with(self.reading(1))
         self.assertEqual(len(seen), 1)
         self.assertIn("1. Curry's two weeks is a LIE?", seen[0])
         self.assertEqual(got[0]["title"], "Stephen Curry is out WAY longer 😬")
-        self.assertEqual(got[-1]["overstated"], "nobody lied")
+        self.assertEqual(got[-1]["overstated"], 'content "a LIE": "a lie" where the source says "two weeks"')
         self.assertFalse(got[0].get("all_overstated"))
 
-    def test_all_overstated_or_failed(self):
-        got, _ = self.run_with({"overstated": [1, 2, 3], "why": "x"})
+    def test_all_overstated_or_not_read(self):
+        """His principle 2026-12-27 (it changes D91 for the titles): what was not read is no proven fault; the Short still waits."""
+        got, _ = self.run_with(self.reading(1, 2, 3))
         self.assertTrue(got[0].get("all_overstated"))
-        # D91 (a changed rule, his answer 2026-11-25: one rule with the hook's D83): a call that
-        # still fails counts every title read as overstated, so the Short is held
-        got, _ = self.run_with(OSError("down"))
-        self.assertEqual(sorted(t["title"] for t in got), sorted(t["title"] for t in self.TITLES))
-        self.assertTrue(all(t.get("overstated") for t in got))
-        self.assertTrue(got[0].get("all_overstated"))
-        got, _ = self.run_with({"overstated": [], "why": ""})
-        self.assertEqual(got[0]["title"], self.TITLES[0]["title"])
+        for answer in (OSError("down"), None, {}, {"titles": []}, {"titles": ["x"]}, {"titles": [{"n": 1}, {"n": 2, "parts": []}]}):
+            got, _ = self.run_with(answer)
+            self.assertEqual([t["title"] for t in got], [t["title"] for t in self.TITLES], answer)       # the order is not touched
+            self.assertTrue(all(t.get("title_unread") for t in got), answer)
+            self.assertFalse(any(t.get("overstated") or t.get("all_overstated") for t in got), answer)
+        got, _ = self.run_with(self.reading())
+        self.assertEqual(got, self.TITLES)
+        r = self.reading(2)["titles"]
+        got, _ = self.run_with({"titles": [r[0], r[0], r[1], r[2]]})                                      # read, not read, false: in this order
+        self.assertEqual([t["title"][:7] for t in got], ["Warrior", "Curry's", "Stephen"])
+
+    def one(self, title, e, text="Tatum said he was confused. \"Something fishy s—t went on,\" he said over the offseason. The Bulls lost 101-99."):
+        import script
+        return script.title_reading(title, e, [{"publisher": "P", "title": "t", "text": text, "tier": 1}])[0]
+
+    def test_a_fault_needs_its_proof(self):
+        """Bold is no fault; a fact no source carries is one; a suspicion without proof is only noted."""
+        proof = {"same_meaning": False, "stronger_words": "still MAD", "source_words": "confused", "fact_changed": "what"}
+        t, q = "Tatum is still MAD at Kerr 😤", "Tatum said he was confused."
+        self.assertEqual(self.one(t, self.entry(1, "still MAD", q)), "ok")
+        self.assertEqual(self.one(t, self.entry(1, "still MAD", q, **proof)), "overstated")
+        for hole in ({"stronger_words": "furious"}, {"stronger_words": ""}, {"source_words": "angry"}, {"source_words": ""}, {"fact_changed": "tone"}, {"quote": "Tatum was fine."}):
+            self.assertEqual(self.one(t, self.entry(1, "still MAD", **{"quote": q, **proof, **hole})), "doubt", hole)
+        self.assertEqual(self.one(t, self.entry(1, "still MAD", "")), "not_confirmed")                      # no source speaks of it
+        self.assertEqual(self.one(t, self.entry(1, "still MAD", "Tatum hates Kerr.")), "doubt")             # a sentence no source has
+        whole = {**self.entry(1, "still MAD", q), "whole": {**proof, "quote": q}}
+        self.assertEqual(self.one(t, whole), "overstated")
+        self.assertEqual(self.one(t, {**whole, "whole": {"same_meaning": False}}), "doubt")
+        self.assertEqual(self.one(t, {**whole, "whole": {**proof, "quote": "Tatum said he was confused and furious."}}), "doubt")
+
+    def test_voice_is_no_fault(self):
+        q = "Tatum said he was confused."
+        act = lambda hk, sk: self.entry(1, "RIPS", q, part="action", hook_kind=hk, source_kind=sk)       # noqa: E731
+        got = {(h, k): self.one("Tatum RIPS Kerr 🔥", act(h, k)) for h in ("statement", "criticism", "accusation", "response")
+               for k in ("statement", "criticism", "accusation", "response")}
+        self.assertEqual({k for k, v in got.items() if v != "ok"}, {(h, k) for h in ("accusation", "response") for k in
+                                                                    ("statement", "criticism", "accusation", "response") if h != k})
+        for marks in ("“Something fishy s—t went on,”", "'Something fishy s—t went on,'", "Something fishy s—t went on"):       # the marks of a sentence
+            self.assertEqual(self.one("Tatum: it was FISHY 👀", self.entry(1, "FISHY", marks)), "ok", marks)
+
+    def test_time_number_name_quote_certainty(self):
+        import script
+        q = "he said over the offseason."
+        when = lambda sk, quote=q: self.entry(1, "just", quote, part="time", hook_kind="recent", source_kind=sk)       # noqa: E731
+        self.assertEqual([self.one("Tatum just TALKED", when(k)) for k in ("other", "recent", "unknown")], ["overstated", "ok", "ok"])
+        self.assertEqual(self.one("Tatum just TALKED", when("other", "not there")), "doubt")
+        num = lambda w: self.entry(1, w, q, part="number")                                                    # noqa: E731
+        self.assertEqual((self.one("Bulls lost by 101-99", num("101-99")), self.one("Bulls lost by 40", num("40")), self.one("Bulls lost by 10", num("10"))),
+                         ("ok", "violation", "violation"))
+        who = lambda w: self.entry(1, w, "not there", part="who")                                             # noqa: E731
+        self.assertEqual((self.one("Tatum TALKS", who("Tatum")), self.one("Durant TALKS", who("Durant"))), ("ok", "not_confirmed"))
+        self.assertEqual((self.one('Tatum: "he was confused"', self.entry(1, "confused", q)), self.one('Tatum: "I hate him"', self.entry(1, "hate", q))),
+                         ("ok", "violation"))
+        sure = lambda a, b, quote=q: {**self.entry(1, "TALKED", q), "certainty": {"line_kind": a, "source_kind": b, "quote": quote}}   # noqa: E731
+        self.assertEqual([self.one("Tatum TALKED", sure(*x)) for x in (("fact", "report"), ("report", "report"), ("possibility", "fact"), ("fact", "report", "no"))],
+                         ["overstated", "ok", "ok", "doubt"])
+        for broken in (None, {}, {"parts": ["x"]}, {**self.entry(1, "TALKED"), "whole": {}}, {**self.entry(1, "TALKED"), "certainty": {}},
+                       self.entry(1, "words of another title")):
+            self.assertEqual(self.one("Tatum TALKED", broken), "unread", broken)
+        self.assertEqual(set(script.TITLE_TRUTH_SCHEMA["properties"]["titles"]["items"]["required"]), {"n", "parts", "whole", "certainty"})
+
+    def test_not_confirmed_is_a_hold_and_no_fault(self):
+        """D138 K24: "not in the sources" is not "false"; a contradiction stays a fault, also when something else is missing too."""
+        import script
+        q, src = "Tatum said he was confused.", [{"publisher": "P", "title": "t", "text": "Tatum said he was confused.", "tier": 1}]
+        proof = {"same_meaning": False, "stronger_words": "MAD", "source_words": "confused", "fact_changed": "what"}
+        for part in ("content", "action", "negative"):
+            self.assertEqual(script.title_reading("Tatum is MAD", self.entry(1, "MAD", "", part=part, hook_kind="accusation", source_kind="statement"), src),
+                             ("not_confirmed", f'{part} "MAD": no source speaks of it'))
+        two = self.entry(1, "MAD", q, **proof)
+        two["parts"] += self.entry(1, "Boston", "")["parts"] + self.entry(1, "40", "", part="number")["parts"]
+        state, why = script.title_reading("Tatum is MAD in Boston, 40", two, src)
+        self.assertEqual((state, why.count(";")), ("overstated", 2))                    # the heaviest names it, every finding stays written
+        self.assertEqual(script.title_reading("Tatum is MAD in Boston, 40", {**two, "parts": two["parts"][1:]}, src)[0], "violation")
+
+    def test_a_hold_steps_behind_and_never_leads(self):
+        doubt = self.reading()
+        doubt["titles"][0]["parts"][0].update(same_meaning=False)
+        for answer, state in ((doubt, "doubt"), (self.reading(absent=(1,)), "not_confirmed")):
+            got, _ = self.run_with(answer)
+            self.assertEqual([t["title"][:7] for t in got], ["Stephen", "Warrior", "Curry's"], state)
+            self.assertEqual((got[-1]["title_state"], "a LIE" in got[-1]["title_hold"], "overstated" in got[-1]), (state, True, False))
+        got, _ = self.run_with(self.reading(1, absent=(2, 3)))                          # none cleared: a hold leads, never as "all overstated"
+        self.assertTrue(got[0]["title_hold"] and not got[0].get("all_overstated"))
+        self.assertTrue(got[-1]["overstated"])
+
+    def test_the_d96_order_brings_no_held_title_back(self):
+        """The word filter orders the titles a second time after the truth check; the kept Shorts: 7 of 35 would go that way."""
+        import script
+        import compliance
+        ts = [{"title": "clear", "score": 1}, {"title": "hold", "score": 100, "title_hold": "x"}, {"title": "unread", "score": 90, "title_unread": "x"},
+              {"title": "false", "score": 200, "overstated": "x"}]
+        with patch.object(compliance, "check_headline", return_value=("PASS", [])):
+            again = compliance.pick_safe_title(copy.deepcopy(ts), [], [], set(), [])
+        self.assertEqual(again[0]["title"], "false")                                    # what that order alone would do
+        self.assertEqual([t["title"] for t in sorted(again, key=script.title_rank)], ["clear", "hold", "unread", "false"])
+        build = (ROOT / "src" / "script.py").read_text(encoding="utf-8").split("def build_short(")[1].split("\ndef ")[0]
+        self.assertLess(build.index('short["titles"] = compliance.pick_safe_title('), build.index('short["titles"].sort(key=title_rank)'))
+        self.assertLess(build.index('short["titles"].sort(key=title_rank)'), build.index("compliance.evaluate_script(short"))
+
+    def test_the_hook_check_is_the_approved_one(self):
+        """D138: the hook's check (D103, D105, D83, D75) stays as it is, byte for byte; a change of it is a decision of its own."""
+        import hashlib
+        src = (ROOT / "src" / "script.py").read_text(encoding="utf-8")
+        cut = src[src.index("HOOK_TRUTH = "):src.index("# His principle (2026-12-27)")]
+        self.assertEqual(hashlib.sha256(cut.encode()).hexdigest(), "d31a61212a1d94d5102295bcaab6a8c143aadf17cd8e99ba258c9341c3c8c91b")
+
+    def test_the_form_is_only_for_this_call(self):
+        import script
+        forms = []
+        with patch.object(script, "ask_claude", lambda p, *a, **k: forms.append(script._SCHEMA[0]) or self.reading()):
+            script.check_title_truth(copy.deepcopy(self.TITLES), self.SOURCES)
+        self.assertEqual((forms, script._SCHEMA[0]), ([script.TITLE_TRUTH_SCHEMA], None))
+        with patch.object(script, "ask_claude", side_effect=script.UsageLimit("limit")), self.assertRaises(script.UsageLimit):
+            script.check_title_truth(copy.deepcopy(self.TITLES), self.SOURCES)
+        self.assertIsNone(script._SCHEMA[0])
+
+    def test_kept_readings_judged_again(self):
+        import calib
+        with tempfile.TemporaryDirectory() as d, patch.object(calib, "CALIB", Path(d)), patch.object(calib, "EVAL", Path(d)):
+            for name, v in (("title_cases", [{"case": k, "title": t["title"], "sources": "s.json"} for k, t in zip("abc", self.TITLES)]), ("s", self.SOURCES),
+                            ("title_labels", {"a": {"errors": ["x"]}, "b": {"errors": []}, "c": {"errors": []}}),
+                            ("r", dict(zip("abc", self.reading(1, 2)["titles"])))):
+                (Path(d) / f"{name}.json").write_text(json.dumps(v), encoding="utf-8")
+            n = calib.titles_replay(Path(d) / "r.json")
+        self.assertEqual({k: v for k, v in n.items() if v}, {"overstated false": 1, "overstated true": 1, "ok true": 1})
 
     def test_wired_in(self):
         import script
         src = (ROOT / "src" / "script.py").read_text(encoding="utf-8")
         self.assertIn("titles = check_title_truth(titles, sources)", src)
         self.assertIn('if titles and titles[0].get("all_overstated"):', src)
+        self.assertIn('elif titles and titles[0].get("title_unread"):', src)
+        self.assertIn('elif titles and titles[0].get("title_hold"):', src)
         self.assertEqual(script.TITLES_CHECKED, 10)   # his answer: every title is read
         p = " ".join(script.TITLE_TRUTH.split())
         self.assertNotIn('"Is X a LIE?"', p)    # his answer (2026-11-14): no special rule for question titles
         self.assertIn("BOLD BUT TRUE", p)
+        self.assertIn("you never mark a title for its voice", p)
 
 
 class PickSheetsByName(unittest.TestCase):

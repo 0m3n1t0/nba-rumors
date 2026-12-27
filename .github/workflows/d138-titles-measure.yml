@@ -1,0 +1,164 @@
+# D138 stage 1, part A, ONLY on the branch runner-test/d138-titles, never merged: today's title truth check beside the candidate.
+# UPLOADING THIS BRANCH STARTS NOTHING. The run begins only when the file .github/d138-step is pushed, each time with the owner's
+# separate yes. Its one word says which part: "label" (two blind labellers, at most 70 calls, then the pause for his answers) or
+# "system" (his answers are checked by the stop rule first; only then the systems, at most 105 calls, the report, the end).
+# Titles and article words are private: this log gets only counts; everything read goes to the private branch calib-d138.
+# No news, no video, no voice, nothing published. This repository is only read (contents: read).
+name: D138 title check measure (test branch only)
+
+on:
+  push:
+    branches: ["runner-test/d138-titles"]
+    paths: [".github/d138-step"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claude-pipeline        # never at the same time as a real run (one Claude limit)
+  cancel-in-progress: false
+
+env:
+  CHANNEL: nba
+  CLAUDE_MODEL: claude-sonnet-5-5
+  CLAUDE_MODEL_LIGHT: claude-haiku-5-5
+  CLAUDE_CODE_VERSION: "2.1.322"
+  DISABLE_AUTOUPDATER: "1"
+
+jobs:
+  measure:
+    if: github.repository == '0m3n1t0/nba-rumors' && github.ref == 'refs/heads/runner-test/d138-titles'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false        # nothing here can write to this repository
+
+      - name: Only the approved step, only the approved code
+        id: step
+        run: |
+          case "$(cat .github/d138-step)" in
+            label|system) echo "phase=$(cat .github/d138-step)" >> "$GITHUB_OUTPUT" ;;
+            *) echo "STOPPED: the step file says neither label nor system" >&2; exit 1 ;;
+          esac
+          # every file of the branch is the approved one, byte for byte; only this file and the step file stand outside the sum
+          sum=$(git ls-tree -r HEAD | grep -vE '\s\.github/(d138-step|workflows/d138-titles-measure\.yml)$' | sha256sum | cut -d' ' -f1)
+          [ "$sum" = 40e5392bf036ebede9f917c312d09670f22082b8788ee22870610437873d17f5 ] || { echo "STOPPED: the branch does not hold the approved files" >&2; exit 1; }
+          git merge-base --is-ancestor 3799fd6a70ca3a730d436d3a5a492d9f144d59b7 HEAD
+
+      - name: Private state repository, at the approved commit (the readings go to its branch calib-d138)
+        uses: actions/checkout@v5
+        with:
+          repository: 0m3n1t0/nba-rumors-state
+          ref: 40c0de4c6b6c5ad959844da8c2c0aefc74908eec
+          token: ${{ secrets.STATE_REPO_TOKEN }}
+          path: state
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Safety tests
+        run: bash scripts/offline_tests.sh
+
+      - name: Install Claude Code
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_CODE_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/claude" --version
+
+      - name: Go on where an earlier run stopped; lock the data and the candidate; prove that keeping works
+        run: |
+          bash scripts/d138_keep.sh start
+          python src/title_measure.py freeze out
+          bash scripts/d138_keep.sh save
+
+      - name: His answers, the stop rule, the locked truth (no Claude)
+        if: steps.step.outputs.phase == 'system'
+        run: |
+          if [ ! -f out/truth.json ]; then python src/title_measure.py answers out; bash scripts/d138_keep.sh save; fi
+          [ -f out/truth.json ] && [ ! -f out/stopped.json ] || { echo "STOPPED: no system is asked" >&2; exit 1; }
+          git worktree add -q old 3799fd6a70ca3a730d436d3a5a492d9f144d59b7      # today's check, from public main's own code
+
+      - name: Write down that Claude is about to be asked
+        id: open
+        env:
+          PHASE: ${{ steps.step.outputs.phase }}
+        run: bash scripts/d138_keep.sh open "$PHASE"
+
+      - name: Blind labeller A
+        if: steps.step.outputs.phase == 'label'
+        timeout-minutes: 100
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python src/title_measure.py label out A
+
+      - name: Keep the readings (A)
+        if: always() && steps.open.outcome == 'success' && steps.step.outputs.phase == 'label'
+        run: bash scripts/d138_keep.sh save
+
+      - name: Blind labeller B
+        if: steps.step.outputs.phase == 'label'
+        timeout-minutes: 100
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python src/title_measure.py label out B
+
+      - name: Keep the readings (B)
+        if: always() && steps.open.outcome == 'success' && steps.step.outputs.phase == 'label'
+        run: bash scripts/d138_keep.sh save
+
+      - name: The candidate, first reading
+        if: steps.step.outputs.phase == 'system'
+        timeout-minutes: 100
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python src/title_measure.py system out new_1
+
+      - name: Keep the readings (new_1)
+        if: always() && steps.open.outcome == 'success' && steps.step.outputs.phase == 'system'
+        run: bash scripts/d138_keep.sh save
+
+      - name: The candidate, second reading
+        if: steps.step.outputs.phase == 'system'
+        timeout-minutes: 100
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python src/title_measure.py system out new_2
+
+      - name: Keep the readings (new_2)
+        if: always() && steps.open.outcome == 'success' && steps.step.outputs.phase == 'system'
+        run: bash scripts/d138_keep.sh save
+
+      - name: Today's check, second reading
+        if: steps.step.outputs.phase == 'system'
+        timeout-minutes: 100
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: python src/title_measure.py system out old_2 old
+
+      - name: Keep the readings (old_2)
+        if: always() && steps.open.outcome == 'success' && steps.step.outputs.phase == 'system'
+        run: bash scripts/d138_keep.sh save
+
+      # No always() here: after a failed, cancelled or timed-out step this one is skipped, the mark stays, and the next run stops.
+      - name: Every call is accounted for and every answer is kept; only then the mark is taken away
+        if: success() && steps.open.outcome == 'success'
+        run: bash scripts/d138_keep.sh close
+
+      - name: The control sample and his blind form (no Claude); then the pause
+        if: steps.step.outputs.phase == 'label'
+        run: |
+          python src/title_measure.py control out
+          bash scripts/d138_keep.sh save
+
+      - name: The report (no Claude); then the end
+        if: steps.step.outputs.phase == 'system'
+        run: |
+          python src/title_measure.py report out
+          bash scripts/d138_keep.sh save

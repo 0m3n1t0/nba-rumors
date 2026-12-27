@@ -9778,7 +9778,7 @@ class TestsWithoutAnyNetwork(unittest.TestCase):
                     self.assertEqual(x, "        run: bash scripts/offline_tests.sh", f.name)
                     self.assertEqual(lines[i + 1], "", f.name)
                     found.append(f.name)
-        self.assertEqual(found, ["calib.yml", "collect.yml", "eval.yml"])
+        self.assertEqual(found, ["calib.yml", "collect.yml", "d138-titles-measure.yml", "eval.yml"])     # the third: this test branch only
         for name in found:                                       # nor may the job around the step hide a red one,
             text = (self.ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
             self.assertNotRegex(text, r"(?m)^ {0,4}(continue-on-error|defaults):", name)

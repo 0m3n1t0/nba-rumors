@@ -264,15 +264,80 @@ class Labels(Stage):
         self.assertEqual(self.go("label", "A")[0], 0)
         self.assertEqual((len(self.prompts), len(set(self.prompts)), self.kept("calls")["label_A"]), (35, 35, 35))
 
-    def test_the_wall_counts_second_tries_too(self):
-        """An answer that is no JSON is asked once more by the pipeline's own rule: that is a call as well."""
+    def test_the_wall(self):
         self.go("freeze")
-        code, said = self.go("label", "A", claude=lambda args, *a, **k: self.prompts.append(1) or reply(text="no json"))
-        self.assertEqual((code, len(self.prompts), self.kept("calls")["label_A"]), (0, 70, 70))
-        code, said = self.go("label", "B")
-        self.assertEqual((code, len(self.prompts)), (4, 70))
-        self.assertIn("used up", said)
-        self.assertEqual({x["answer"] for s in self.kept("label_A")["shorts"].values() for x in s["labels"].values()}, {"cannot_decide"})
+        tm.save(self.out / "calls.json", {"label_A": 40, "label_B": 29})
+        code, said = self.go("label", "A")
+        self.assertEqual((code, len(self.prompts), "used up" in said, self.kept("calls")), (4, 1, True, {"label_A": 41, "label_B": 29}))
+        self.assertNotIn("stops", self.kept("label_A"))                                  # the wall is no failed call: nothing was started
+
+    def bad(self, how):
+        """The stand-in for the claude program whose eleventh start goes wrong; every later start would go well."""
+        n = [0]
+
+        def program(args, *a, **k):
+            n[0] += 1
+            good = self.claude(args, *a, **k)
+            if n[0] != 11:
+                return good
+            whole = json.loads(good.stdout)["structured_output"]["titles"]
+            done = lambda code, out, err="": subprocess.CompletedProcess(args, code, out, err)      # noqa: E731
+            if how == "late":
+                raise subprocess.TimeoutExpired("claude", 1)
+            if how == "no program":
+                raise OSError("gone")
+            return {"failed start": lambda: done(1, "{}", "down"), "failed, no words": lambda: done(1, "", ""),
+                    "API error": lambda: done(1, json.dumps({"is_error": True, "api_error_status": 529, "result": "overloaded"})),
+                    "API error, exit 0": lambda: done(0, json.dumps({"is_error": True, "api_error_status": 500, "result": "x"})),
+                    "cut envelope": lambda: done(0, '{"result": "{'), "empty": lambda: done(0, ""), "envelope is a list": lambda: done(0, "[]"),
+                    "limit": lambda: done(1, json.dumps({"is_error": True, "api_error_status": 429, "result": "limit"})),
+                    "limit, exit 0": lambda: done(0, json.dumps({"is_error": True, "api_error": "usage_limit_reached", "result": "limit"})),
+                    "words, no form": lambda: reply(text="Here are my answers"), "form is empty": lambda: reply({}), "no titles": lambda: reply({"titles": []}),
+                    "one title missing": lambda: reply({"titles": whole[:-1]}), "one title twice": lambda: reply({"titles": whole + whole[:1]}),
+                    "a title too many": lambda: reply({"titles": whole + [{**whole[0], "n": 8}]}),
+                    "a field missing": lambda: reply({"titles": [{k: v for k, v in whole[0].items() if k != "source_words"}, *whole[1:]]}),
+                    "another answer": lambda: reply({"titles": [{**whole[0], "answer": "maybe"}, *whole[1:]]}),
+                    "wrong kind": lambda: reply({"titles": [{**whole[0], "sure": "yes"}, *whole[1:]]})}[how]()
+        return program
+
+    NO_ANSWER = ("late", "no program", "failed start", "failed, no words", "API error", "API error, exit 0", "cut envelope", "empty", "envelope is a list")
+    LIMIT = ("limit", "limit, exit 0")
+    BROKEN = ("words, no form", "form is empty", "no titles", "one title missing", "one title twice", "a title too many", "a field missing",
+              "another answer", "wrong kind")
+
+    def test_no_failed_call_has_a_second_try(self):
+        """His rule (2026-12-27). The eleventh call goes wrong in twenty ways, for either labeller: eleven starts and never a twelfth."""
+        for who in "AB":
+            for how in (*self.NO_ANSWER, *self.LIMIT, *self.BROKEN):
+                with self.subTest(who=who, how=how), patch.object(script.time, "sleep") as slept:
+                    for f in self.out.glob("*") if self.out.exists() else ():
+                        f.unlink()
+                    del self.prompts[:]
+                    self.go("freeze")
+                    code, said = self.go("label", who, claude=self.bad(how))
+                    got, calls = self.kept(f"label_{who}"), self.kept("calls")
+                    self.assertEqual((len(self.prompts), slept.called), (11, False))
+                    self.assertEqual((code, "STOPPED" in said), (3 if how in self.LIMIT else 1, True))
+                    self.assertEqual(calls, {f"label_{who}": 10, "refused by the limit": 1} if how in self.LIMIT else {f"label_{who}": 11})
+                    self.assertEqual(len(got["shorts"]), 11 if how in self.BROKEN else 10)               # the ten good ones are kept, always
+                    self.assertEqual([(x["short"], x["answer_kept"]) for x in got["stops"]], [(tm.shorts()[10]["short"], how in self.BROKEN)])
+                    self.assertTrue(got["stops"][0]["kind"])
+
+    def test_what_came_broken_is_kept_and_never_asked_again(self):
+        """Even after his decision only the Shorts without an answer are asked; the titles missing in a kept answer go to him."""
+        self.go("freeze")
+        self.go("label", "A", claude=self.bad("one title missing"))
+        labels = self.kept("label_A")["shorts"][tm.shorts()[10]["short"]]["labels"].values()
+        self.assertEqual(sorted(x["answer"] for x in labels), ["cannot_decide"] + ["supported"] * 6)
+        self.assertEqual(self.go("label", "A")[0], 0)
+        self.assertEqual((len(self.prompts), len(set(self.prompts)), self.kept("calls")["label_A"]), (35, 35, 35))
+
+    def test_a_missing_quote_is_no_broken_answer(self):
+        """His rule 3: words that stand in no source make the title his to decide; the answer itself is whole and the pass goes on."""
+        self.answer = lambda n, t: label_entry(n, t, source_words="nowhere at all" if t.endswith("4") else SAID)
+        self.go("freeze")
+        self.assertEqual(self.go("label", "A")[0], 0)
+        self.assertEqual((len(self.prompts), "stops" in self.kept("label_A")), (35, False))
 
     def test_other_readings_are_never_mixed_in(self):
         self.go("freeze")
@@ -404,6 +469,15 @@ class Systems(Stage):
         self.assertEqual((len(got["shorts"]), got["lost"], self.kept("calls")["new_1"]), (34, 1, 36))
         self.assertEqual(self.go("system", "new_1")[0], 0)
         self.assertEqual(len(self.kept("new_1")["shorts"]), 35)
+
+    def test_the_systems_keep_the_pipelines_second_try_inside_the_wall(self):
+        """What is measured is the check as it really runs (D83): a broken answer is asked for once more; both starts count."""
+        self.locked()
+        del self.prompts[:]
+        code, said = self.go("system", "new_1", claude=lambda args, *a, **k: self.prompts.append(1) or reply(text="no json"))
+        self.assertEqual((code, len(self.prompts), self.kept("calls")["new_1"]), (0, 70, 70))
+        code, said = self.go("system", "new_2", claude=lambda args, *a, **k: self.prompts.append(1) or reply(text="no json"))
+        self.assertEqual((code, len(self.prompts), "used up" in said), (4, 105, True))
 
     def test_states(self):
         t, src = {"title": "He was tired"}, [{"publisher": "P", "title": "t", "text": SAID, "tier": 1}]

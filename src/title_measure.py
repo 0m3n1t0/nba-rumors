@@ -12,7 +12,9 @@ only counts and the kind of an error. The order is forced by the files themselve
 
 No system pass starts before the truth is locked, and no label is taken once a system answer exists. A pass that the Claude limit
 stops goes on where it stopped; a Short that was answered, well or badly, is never asked again. LIMITS is a wall, not an estimate:
-every start of the claude program is counted before it happens, second tries too."""
+every start of the claude program is counted before it happens, second tries too.
+A labeller's call has NO second try (his rule, 2026-12-27): the first answer that is late, broken, not whole or does not come at all ends
+the pass at once. What came is kept, and only his decision goes on. The systems are asked as the pipeline asks them."""
 from __future__ import annotations
 
 import collections
@@ -183,7 +185,8 @@ def frozen(out: Path) -> tuple[list[dict], list[dict], list[list[str]], collecti
 
 class Counted:
     """Every start of the claude program is written down BEFORE it runs; at the wall nothing starts. A start that Claude's own
-    limit refused gave no answer: it is written apart and leaves the count."""
+    limit refused gave no answer: it is written apart and leaves the count. A labeller is started once for each question: the pipeline's
+    own second try is stopped here, before it starts."""
 
     def __init__(self, script, out: Path, name: str):
         self.script, self.file, self.name, self.kind = script, out / "calls.json", name, PASSES[name]
@@ -206,9 +209,21 @@ class Counted:
         def run(args, *a, **k):
             if isinstance(args, (list, tuple)) and args and args[0] == "claude":
                 self.book(1)
+                result = self.run(args, *a, **k)
+                if self.kind == "label":
+                    self.script.check_limit(result.stdout, result.stderr)               # the limit keeps its own name
+                    try:
+                        error = json.loads(result.stdout).get("is_error")
+                    except (ValueError, TypeError, AttributeError):
+                        error = True
+                    if result.returncode != 0 or error:
+                        raise Halt("a labeller's call failed; it is not repeated")
+                return result
             return self.run(args, *a, **k)
 
         def once(*a, **k):
+            if self.kind == "label" and self.came:
+                raise Halt("a labeller's answer came broken; it is not asked for again")
             text = self.once(*a, **k)
             self.came = True
             return text
@@ -220,7 +235,7 @@ class Counted:
             except self.script.UsageLimit:
                 self.book(-1, 1)
                 raise
-            except ValueError:                         # words came and were no JSON: answered, and broken
+            except (ValueError, Halt):                 # words came and were no JSON: answered, and broken
                 self.answer = "not JSON" if self.came else None
                 raise
             return self.answer
@@ -233,6 +248,11 @@ class Counted:
 
 class Wall(BaseException):
     """No Exception on purpose: the check under test catches every Exception and would call the title unread."""
+
+
+class Halt(BaseException):
+    """A labeller's call that did not end well: nothing more is asked. No Exception, so that nothing on the way takes it for a mere
+    failed try. Its text goes to the public log: never a title or a source word."""
 
 
 def readings(out: Path, name: str, asked: str) -> dict:
@@ -301,6 +321,16 @@ def one_label(script, title: str, e, sources: list[dict]) -> dict:
             "why": str(e.get("why") or "")}
 
 
+def whole_answer(answer, count: int) -> bool:
+    """Every title exactly once, nothing else, and every field of the form with its own kind of value. What the fields say is not judged."""
+    kinds = {"integer": int, "boolean": bool, "string": str}
+    form_ = LABEL_SCHEMA["properties"]["titles"]["items"]
+    es = answer.get("titles") if isinstance(answer, dict) else None
+    return isinstance(es, list) and all(isinstance(e, dict) and all(type(e.get(k)) is kinds[form_["properties"][k]["type"]] for k in form_["required"])
+                                        and e["answer"] in form_["properties"]["answer"]["enum"] for e in es) \
+        and sorted(e["n"] for e in es) == list(range(1, count + 1))
+
+
 def step_label(out: Path, who: str) -> str:
     if who not in ("A", "B"):
         raise Refused("the labeller is A or B")
@@ -315,20 +345,29 @@ def step_label(out: Path, who: str) -> str:
                 continue
             ts = mixed([t for t in s["titles"] if t["n"] > 3], who)
             script._SCHEMA[0] = LABEL_SCHEMA
+            stop = None
             try:
                 script.ask_claude(LABEL.replace("TITLES_TEXT", "\n".join(f"{n}. {t['title']}" for n, t in enumerate(ts, 1)))
                                   .replace("SOURCES_TEXT", script.format_sources(s["sources"])))
-            except ValueError:
-                if c.answer is None:
-                    raise
+            except Wall:                               # nothing was started
+                raise
+            except BaseException as exc:               # noqa: BLE001  (the limit, a late, failed or broken call: each ends the pass)
+                stop = exc
             finally:
                 script._SCHEMA[0] = None
-            es = c.answer.get("titles") if isinstance(c.answer, dict) else None
-            es = [e for e in es if isinstance(e, dict)] if isinstance(es, list) else []
-            mine = {n: [e for e in es if e.get("n") == n] for n in range(1, len(ts) + 1)}
-            got["shorts"][s["short"]] = {"labels": {t["id"]: one_label(script, t["title"], mine[n][0] if len(mine[n]) == 1 else None, s["sources"])
-                                                    for n, t in enumerate(ts, 1)}, "answer": c.answer}
+            if stop is None and not whole_answer(c.answer, len(ts)):
+                stop = Halt("a labeller's answer is not whole; it is not asked for again")
+            if c.answer is not None:                   # what came is kept as it is, and this Short is never asked again
+                es = c.answer.get("titles") if isinstance(c.answer, dict) else None
+                es = [e for e in es if isinstance(e, dict)] if isinstance(es, list) else []
+                mine = {n: [e for e in es if e.get("n") == n] for n in range(1, len(ts) + 1)}
+                got["shorts"][s["short"]] = {"labels": {t["id"]: one_label(script, t["title"], mine[n][0] if len(mine[n]) == 1 else None, s["sources"])
+                                                        for n, t in enumerate(ts, 1)}, "answer": c.answer}
+            if stop is not None:                       # for his decision: which Short, what kind, and whether an answer is kept
+                got.setdefault("stops", []).append({"short": s["short"], "kind": type(stop).__name__, "answer_kept": c.answer is not None})
             save(out / f"{name}.json", got)
+            if stop is not None:
+                raise stop
     return f"{name}: {len(got['shorts'])} of {SHORTS} Shorts"
 
 
@@ -756,7 +795,7 @@ def written(r: dict) -> str:
 
 def main(argv: list[str]) -> int:
     """For a PUBLIC log: one line of counts, or the kind of the error; never a title, a source word or an error's own text.
-    0 = the step is done; 3 = the Claude limit, start it again later; 4 = the approved number of calls is used up; 1 = anything else."""
+    0 = the step is done; 3 = the Claude limit; 4 = the approved number of calls is used up; 1 = anything else."""
     steps = {("freeze", 2): step_freeze, ("label", 3): step_label, ("control", 2): step_control, ("answers", 2): step_answers,
              ("system", 3): step_system, ("system", 4): step_system, ("report", 2): step_report}
     step = steps.get((argv[0], len(argv))) if argv else None
@@ -766,7 +805,7 @@ def main(argv: list[str]) -> int:
     try:                                               # the pipeline's own functions print titles: nothing they say gets out
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             said = step(Path(argv[1]), *argv[2:])
-    except (Refused, Wall) as exc:                     # our own words, never a title
+    except (Refused, Wall, Halt) as exc:               # our own words, never a title
         print(f"STOPPED: {exc}", file=sys.stderr)
         return 4 if isinstance(exc, Wall) else 1
     except (Exception, SystemExit) as exc:             # noqa: BLE001

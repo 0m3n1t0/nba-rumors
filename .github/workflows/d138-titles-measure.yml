@@ -45,7 +45,7 @@ jobs:
           esac
           # every file of the branch is the approved one, byte for byte; only this file and the step file stand outside the sum
           sum=$(git ls-tree -r HEAD | grep -vE '\s\.github/(d138-step|workflows/d138-titles-measure\.yml)$' | sha256sum | cut -d' ' -f1)
-          [ "$sum" = 40e5392bf036ebede9f917c312d09670f22082b8788ee22870610437873d17f5 ] || { echo "STOPPED: the branch does not hold the approved files" >&2; exit 1; }
+          [ "$sum" = a872b4822bc8ccaa195d48c4dc39c701eb5b2cc5dba1cd19233ed791619130fc ] || { echo "STOPPED: the branch does not hold the approved files" >&2; exit 1; }
           git merge-base --is-ancestor 3799fd6a70ca3a730d436d3a5a492d9f144d59b7 HEAD
 
       - name: Private state repository, at the approved commit (the readings go to its branch calib-d138)

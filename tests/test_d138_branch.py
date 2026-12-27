@@ -247,6 +247,7 @@ for k in range(35):
         if how == "second try": calls(); open(W / "asked", "a").write("again\n") # one start failed, the next went well
         if how == "answered, not kept": ended(); os.kill(os.getpid(), signal.SIGKILL)
     ended(); got["shorts"][str(k)] = {"answer": "half" if how == "half an answer" else "whole"}; keep()
+    if how == "half an answer" and step == "label" and k == 20: sys.exit(1)      # a labeller's answer that is not whole ends the pass
 if how == "far is down": (W / "far.git/hooks/pre-receive").write_text("#!/bin/sh\nexit 1\n"); (W / "far.git/hooks/pre-receive").chmod(0o755)
 sys.exit(1 if len(got["shorts"]) < 35 else 0)
 """
@@ -304,6 +305,7 @@ class TheRun(Private):
     def test_whatever_goes_wrong_the_next_run_asks_nothing(self):
         ways = [(dict(how={p: how}), phase) for phase, ps in (("label", ("label_A", "label_B")), ("system", ("new_1", "new_2", "old_2"))) for p in ps
                 for how in ("limit", "killed", "cut", "lost", "second try", "answered, not kept", "far is down")]
+        ways += [(dict(how={p: "half an answer"}), "label") for p in ("label_A", "label_B")]
         ways += [(dict(cancel=c), "label") for c in ("Blind labeller A", "Keep the readings (A)", "Blind labeller B", "Keep the readings (B)", "Every call is")]
         ways += [(dict(dies=d), "label") for d in ("Write down", "Blind labeller A", "Keep the readings (A)", "Blind labeller B", "Keep the readings (B)")]
         for n, (way, phase) in enumerate(ways):
@@ -321,11 +323,11 @@ class TheRun(Private):
                 self.assertEqual((len(self.asked()), self.marked()), (asked, True))
                 self.assertEqual(self.far()["refs/heads/main"], self.main)
 
-    def test_half_an_answer_is_kept_and_not_asked_again(self):
-        """The call ended in order and its answer is kept as it is: known, so the run goes on. What is missing in it is the plan's NOT CHECKED."""
-        self.assertEqual((self.flow("a", "label", how={"label_A": "half an answer"}), self.marked(), len(self.asked())), ("GREEN", False, 70))
-        self.assertEqual(self.flow("b", "label"), "GREEN")
-        self.assertEqual(len(self.asked()), 70)
+    def test_half_an_answer_of_a_system_is_kept_and_not_asked_again(self):
+        """The call ended in order and its answer is kept as it is: known, so the run goes on. What is missing in it is the plan's NOT CHECKED.
+        A labeller's half answer stops the run instead (above)."""
+        self.assertEqual(self.flow("a", "label"), "GREEN")
+        self.assertEqual((self.flow("b", "system", how={"new_1": "half an answer"}), self.marked(), len(self.asked())), ("GREEN", False, 175))
 
     def test_a_mark_that_was_not_kept_asks_nothing(self):
         self.assertEqual(self.flow("a", "label", dies="Go on where"), "DEAD")

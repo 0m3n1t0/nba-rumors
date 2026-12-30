@@ -181,7 +181,14 @@ class Article(Local):
         self.addCleanup(logging.getLogger().setLevel, old)
         links = [f"{self.base}/{CANARY}/{x}" for x in ("whole", "cut", "missing", "pack", "junk")]
         links += [f"http://127.0.0.1:9/{CANARY}", f"ftp://x.example/{CANARY}", f"https://news.google.com/rss/articles/{CANARY}"]
+        real = socket.getaddrinfo
+
+        def look(host, *a, **kw):                                                   # nobody outside is asked (D134): such a name has no address
+            if host == "news.google.com":
+                raise socket.gaierror(-2, f"no {CANARY}")
+            return real(host, *a, **kw)
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), warnings.catch_warnings(record=True) as warned, \
+                mock.patch.object(socket, "getaddrinfo", look), \
                 mock.patch.dict(sys.modules, {"googlenewsdecoder": types.SimpleNamespace(GoogleDecoder=self.loud)}):
             warnings.simplefilter("always")
             got = [R.article({"link": x})[0] for x in links]

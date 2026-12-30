@@ -40,6 +40,19 @@ class Failed(Exception):
     """A handler that could not do its work. args[0] is a fixed code, never an address or a text."""
 
 
+class Found(list):
+    """What a search found, with the marks of how it was asked for (dossier.READ_MARKS)."""
+
+    def __init__(self, items=(), marks=()):
+        super().__init__(items)
+        self.marks = list(marks)
+
+
+def _marks(x) -> list[str]:
+    """The marks a handler left on its answer or on its failure; only the fixed ones, so no text can hide there."""
+    return [m for m in getattr(x, "marks", ()) if m in dossier.READ_MARKS]
+
+
 def plain(text: str) -> str:
     """The words of a request, with everything that could steer a search engine (quote marks, colons, a
     minus before a word) turned into a space. The request still runs: it is cleaned, not refused."""
@@ -125,7 +138,7 @@ class Investigation:
         rows = []
         for r in requests if isinstance(requests, list) else [requests]:
             row = {"round": self.round, "extra": bool(self.extra), "request": r, "result": "refused",
-                   "why": None, "found": 0}
+                   "why": None, "found": 0, "marks": []}
             rows.append(row)
             row["why"] = "no round is open" if not self.round else request_problem(r)
             if row["why"]:
@@ -152,8 +165,10 @@ class Investigation:
             try:
                 got = self.handlers[kind]({k: plain(v) if isinstance(v, str) and k != "link" else v for k, v in p.items()})
             except Exception as exc:      # one bad site must not stop the story
-                row.update(result="failed", why=exc.args[0] if isinstance(exc, Failed) and exc.args else type(exc).__name__)
+                row.update(result="failed", why=exc.args[0] if isinstance(exc, Failed) and exc.args else type(exc).__name__,
+                           marks=_marks(exc))
                 continue
+            row["marks"] = _marks(got)
             got = [x for x in got or [] if isinstance(x, dict)]
             if kind == "article_read":
                 one = got[0] if len(got) == 1 else {}
@@ -162,13 +177,14 @@ class Investigation:
                     row.update(result="failed", why="no reading record")
                     continue
                 self.readings[p["link"]] = reading
+                row["marks"] = list(reading["marks"])
                 if reading["status"] == "FAILED":
                     row.update(result="failed", why=reading["reasons"][0])
                     continue
                 self.texts[p["link"]] = text
                 row.update(result="ran", found=1)
                 continue
-            for x in got:
+            for x in ({**x, "marks": list(row["marks"])} for x in got):
                 link = x.get("link")
                 if isinstance(link, str) and urllib.parse.urlsplit(link).scheme in ("http", "https"):
                     self.links.setdefault(link, x)

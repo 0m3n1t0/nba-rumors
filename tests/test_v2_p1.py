@@ -857,13 +857,19 @@ class DifferencesInTheAudit(unittest.TestCase):
 class NotInProduction(unittest.TestCase):
     def test_no_stage_imports_p1_and_p1_calls_no_model(self):
         root = ROOT
-        mine = {"dossier", "investigate", "evidence_audit", "identity", "quote_diff", "measure", "audit_worker", "source_reader", "robots"}
+        mine = {"dossier", "investigate", "evidence_audit", "identity", "quote_diff", "measure", "audit_worker", "source_reader", "page_worker", "robots"}
         for f in sorted((root / "src").glob("*.py")):
             text = f.read_text(encoding="utf-8")
             if f.stem in mine:
                 # measure.py names the paid keys it refuses, and starts git and the auditor's process: test_measure.py
-                for word in ('"claude"',) if f.stem == "measure" else ("subprocess", '"claude"', "ANTHROPIC"):
+                # page_worker.py starts one process: itself, with the same Python and without a key
+                for word in ('"claude"',) if f.stem == "measure" else ('"claude"', "ANTHROPIC") if f.stem == "page_worker" else ("subprocess", '"claude"', "ANTHROPIC"):
                     self.assertNotIn(word, text, f.name)
+                if f.stem == "page_worker":
+                    import ast
+                    starts = [n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Call) and ast.unparse(n.func).startswith(("subprocess.", "os.system", "os.exec", "os.spawn", "os.popen", "os.posix_spawn"))]
+                    self.assertEqual([ast.unparse(n.args[0]) for n in starts],
+                                     ["[sys.executable, '-X', 'utf8', os.path.abspath(__file__), str(self.room + 2 * 2 ** 30)]"])
             else:
                 for m in mine:
                     self.assertNotRegex(text, rf"(?m)^\s*(?:import|from)\s+{m}\b", f.name)

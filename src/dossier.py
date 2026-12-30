@@ -78,13 +78,15 @@ READING = {"status": STR, "reasons": LIST, "marks": LIST, "chars": (int,), "text
            "revision": (int, type(None))}
 READ_CODES = {
     "FAILED": {"LINK_REFUSED", "LINK_NOT_DECODED", "NO_ANSWER", "BAD_STATUS", "TRANSFER_CUT", "BODY_UNFINISHED", "BODY_DAMAGED",
-               "ENCODING_NOT_SUPPORTED", "TOO_LARGE", "NO_TEXT", "API_ERROR", "OTHER_REVISION",
-               "ROBOTS", "ROBOTS_UNKNOWN"},          # forbidden there; not clear whether it is (2026-12-23)
+               "ENCODING_NOT_SUPPORTED", "TOO_LARGE", "NO_TEXT", "PARSER_FAILED", "WORKER_FAILED", "API_ERROR", "OTHER_REVISION",
+               "ROBOTS", "ROBOTS_NO_ROOM", "ROBOTS_UNKNOWN", "PAGE_TOO_HEAVY", "NO_ROOM"},          # forbidden there; not asked, for there was no room to ask for its bans or to keep them; PAGE_TOO_HEAVY: reading it took more memory or time
+# than a page may; NO_ROOM: too many readings at one time, or no memory left; NO_TEXT: the page was read and holds no article; PARSER_FAILED: the library fell over
+# this page; WORKER_FAILED: the process that reads pages fell or broke its word, which says nothing of the page; ROBOTS_UNKNOWN only in records older than D127's final wording
     "PARTIAL": {"PUBLISHER_SAYS_LOCKED", "BODY_END_MISSING"},
     "UNPROVEN": {"TRANSFER_END_UNPROVEN", "BODY_SENTENCE_MISSING"},
     "NO_CUT_FOUND": set(),
 }
-READ_MARKS = {"HTML_END_SEEN"}
+READ_MARKS = {"HTML_END_SEEN", "ROBOTS_NOT_READ"}
 
 
 def reading_problem(r, text: str | None) -> str | None:

@@ -948,16 +948,18 @@ class TextsStayOut(Base):
 
     def test_w26_the_code_has_no_store_and_no_writer_of_a_text(self):
         """Changes only with stage 3: until then nothing in src/ can be given to Series as a store."""
-        mine = ("dossier", "identity", "investigate", "quote_diff", "measure", "source_reader", "robots", "evidence_audit", "audit_worker")
+        mine = ("dossier", "identity", "investigate", "quote_diff", "measure", "source_reader", "robots", "evidence_audit", "audit_worker", "page_worker")
         for f in mine:
             tree = ast.parse((ROOT / "src" / f"{f}.py").read_text(encoding="utf-8"))
             for c in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)):
                 self.assertFalse({"put", "get"} <= {n.name for n in c.body if isinstance(n, ast.FunctionDef)}, f"{f}.{c.name}")
             if f != "measure":
                 calls = {getattr(n.func, "attr", getattr(n.func, "id", "")) for n in ast.walk(tree) if isinstance(n, ast.Call)}
-                self.assertFalse(calls & {"open", "write_text", "write_bytes", "dump", "mkdir"}, f)
+                self.assertFalse(calls & {"open", "write_text", "write_bytes", "dump", "mkdir"} - ({"open"} if f == "page_worker" else set()), f)
+        opened = [ast.unparse(n) for n in ast.walk(ast.parse((ROOT / "src/page_worker.py").read_text(encoding="utf-8"))) if isinstance(n, ast.Call) and getattr(n.func, "attr", getattr(n.func, "id", "")) == "open"]
+        self.assertEqual(sorted(opened), ["open(f'/proc/{self.run.pid}/statm')", "os.open(os.devnull, os.O_WRONLY)"])        # how much memory it takes; and nowhere
         self.assertNotIn("core/texts", (ROOT / "src/measure.py").read_text(encoding="utf-8"))
-        self.assertLessEqual({"source_reader.py", "robots.py"}, set(M.PARTS))
+        self.assertLessEqual({"source_reader.py", "page_worker.py", "robots.py"}, set(M.PARTS))
 
     def test_w14_a_text_changed_after_it_was_read(self):
         self.opened()

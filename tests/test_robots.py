@@ -1,6 +1,7 @@
 """D124, robots.txt (his decisions 2026-12-23): R1-R20 of the plan. Rules and addresses only, no network. What the server is
 really asked stands in test_source_reader.py (RobotsFile)."""
 import ast
+import json
 import random
 import sys
 import time
@@ -19,7 +20,7 @@ SITE = "https://x.example"
 
 def may(rules, path, **kw):
     text = rules if "user-agent" in rules.lower() else "User-agent: *\n" + rules
-    return B.allows(B.read(text.encode()), B.address(SITE + path), **kw)
+    return B.allows(B.read(text.encode(), who=kw.get("token", B.TOKEN)), B.address(SITE + path), **kw)
 
 
 class Rules(unittest.TestCase):
@@ -92,8 +93,18 @@ class Rules(unittest.TestCase):
                     ("Disallow: /a\nUser-agent: x\nDisallow: /", "/a", True), ("User-agent: *\nDisallow: /a\u2028b", "/a", True)])
         for clear in (b"", b"# x", b"Sitemap: x", b"hello", b"<p>x</p>\nUser-agent: *\nDisallow: /a"):
             self.assertIsNotNone(B.read(clear), clear)
-        for unclear in (b"<html>", b"\n\t<!doctype html>", b"\xef\xbb\xbf<html>", b"User-agent: *\nDisallow: /\xe9", b"\xff\xfeU\0"):
-            self.assertIsNone(B.read(unclear), unclear)
+        for no_file in (b"<html>", b"\n\t<!doctype html>", b"\xef\xbb\xbf<html>"):
+            self.assertIsNone(B.read(no_file), no_file)
+        spoiled = B.read(b"User-agent: *\nDisallow: /\xe9\nDisallow: /a")                    # its own line only
+        self.assertEqual([B.allows(spoiled, SITE + x) for x in ("/a", "/b")], [False, True])
+
+    def test_r18_googles_own_parser_says_the_same(self):
+        """cases/robots_google.json: files made at random and what Google's open parser (github.com/google/robotstxt 22b355f)
+        answered for our name. Left out: %41 for A, which RFC 9309 has us read and Google does not, and Google's own index.html."""
+        rows = json.loads((ROOT / "tests/cases/robots_google.json").read_text(encoding="utf-8"))
+        self.assertGreater(min(sum(want == w for *_, want in rows) for w in (True, False)), 100)
+        for text, url, want in rows:
+            self.assertEqual(B.allows(B.read(text.encode()), url), want, (text, url))
 
     def test_r14_a_hostile_rule_costs_nothing(self):
         t = time.monotonic()

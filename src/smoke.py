@@ -6,7 +6,7 @@ It proves the code still makes a whole Short after a change; the writing and the
 are the unit tests' and the eval's job. It never saves anything back and never uploads.
 
     python src/smoke.py prepare   the story into data/, its pictures downloaded again, one fixed
-                                  music track (the first of the music library, if it is there)
+                                  music track (the first of the own tracks, if there are any)
     python src/smoke.py check     a technical failure fails the run: no MP4, or the gate's
                                   technical check (size, length, sound, the voice heard) not PASS;
                                   the content checks (sources, licences, final read) do not count
@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 STORY = ROOT / "state" / "nba" / "smoke"
-LIBRARY = ROOT / "music_library"
+LIBRARY = ROOT / "music_local"     # nothing fills it: the smoke Short has no music (his order 2026-12-25)
 AUDIO_EXT = (".mp3", ".wav", ".m4a", ".ogg")
 FILES = {"script.json": ("scripts", "short_1.json"), "media.json": ("media", "short_1.json"),
          "media_vs.json": ("media", "short_1_vs.json")}

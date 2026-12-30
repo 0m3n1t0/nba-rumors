@@ -216,6 +216,24 @@ the "Safety tests" step before anything is installed or made.
      picture pick shows no OTHER known man on that line (Arenas run: Draymond on "Steph Curry tore
      his oblique"; kept runs: Garnett on "Carmelo Anthony speaking"); a generic picture may, and an
      on_screen naming only a reporter or an executive keeps D50 (Curry on Shams Charania's line).
+ 164. D134 (class R1): the "Safety tests" step has no network at all, its child programs (ffmpeg, curl, git) neither:
+     every workflow that runs the tests runs them through scripts/offline_tests.sh, which refuses to start them when
+     the network is still there or cannot be taken away. Nothing in that step may turn a red result into a green one.
+     The script itself is run here with stand-ins for sudo, unshare, setpriv and python: a text check let the refusal
+     be switched off unseen (2026-12-27).
+ 163. His order 2026-12-25: our own music is laid under the Short on the private side. MUSIC_MIX=private: the picture
+     stage keeps the Openverse track only as a reserve (not credited, not recorded as used), the Short is made without
+     music, src/handover.py sends it with its parts INTO the private repository, the list last; a failure is red.
+ 162. His order 2026-12-25: NO public workflow reads the private music library, however it is started (a push, the
+     clock, by hand, called by another), and no script they run names it. smoke.yml makes its Short without music.
+     The chosen tracks are kept: collect.yml makes the Short without music and hands it over (163). eval.yml
+     only measures; when it renders, Openverse, as the 17 kept Shorts of 2026-11-17 to 12-01 had it.
+ 161. D133 phase 4 (2026-12-25): [skip smoke] in a push's last commit message skips smoke.yml for that push only:
+     no other workflow, never a run by hand, no running test cancelled, and "skipped" is never "passed".
+ 160. D134 (class R1, 2026-12-25): the tests' own process reaches no internet, on GitHub, in the hook or
+     anywhere: tests/clean_env.py refuses every connection but this computer's own, and a test whose code
+     hides the refusal is failed too. Not covered: child processes other than git (the file says which). Found: RedoOneShortsPictures.test_refused_never_offered had no
+     stand-in for media.prewarm_searches (in collect_for since D96 module 3) and asked Commons twice.
  159. D124 P0 (decision 19, his answers 2026-12-15): additive measurement only, v1 unchanged: the run
      bundle also keeps data/topics.json (every candidate, not only the editor's 40); the four
      log_claude_usage copies (editor, script, media, skills) add input_tokens, cache_read_tokens,
@@ -5732,8 +5750,10 @@ class RedoOneShortsPictures(unittest.TestCase):
     def test_refused_never_offered(self):
         import media
         seen = []
-        saved = (media.plan, media.shortlist_photos, media.candidates, media.contact_sheet, media.spoken)
+        saved = (media.plan, media.shortlist_photos, media.candidates, media.contact_sheet, media.spoken,
+                 media.prewarm_searches)
         try:
+            media.prewarm_searches = lambda short: None          # D134: it asked Commons for real
             media.plan = lambda short: [{"person": "Steve Kerr", "queries": []}]
             media.spoken = lambda short: [{"say": "Kerr called it terrible."}]
             media.shortlist_photos = lambda *a, **k: None
@@ -5750,7 +5770,8 @@ class RedoOneShortsPictures(unittest.TestCase):
             self.assertEqual(seen, ["pa"])
             self.assertIn("pb", media.REJECTED)                 # the fill and the VS card skip it too
         finally:
-            media.plan, media.shortlist_photos, media.candidates, media.contact_sheet, media.spoken = saved
+            (media.plan, media.shortlist_photos, media.candidates, media.contact_sheet, media.spoken,
+             media.prewarm_searches) = saved
             media.REFUSED.clear()
 
     def test_replaced_stay_marked(self):
@@ -7007,6 +7028,226 @@ class SmokeTest(unittest.TestCase):
                                        "python src/render.py", "python src/gate.py", "python src/smoke.py check")]
         self.assertEqual(steps, sorted(steps))
         self.assertIn("contents: read", wf)
+
+    def test_the_skip_mark(self):
+        """161. D133 phase 4: [skip smoke] skips this workflow for that push only, does not cancel a running test and is
+        never a pass; a run by hand is never skipped. GitHub reads the two lines, so they are held word for word."""
+        wf = (ROOT / ".github" / "workflows" / "smoke.yml").read_text(encoding="utf-8")
+        code = "\n".join(line for line in wf.split("\n") if not line.lstrip().startswith("#"))
+        self.assertIn("    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip smoke]') }}\n", code)
+        self.assertIn("  group: ${{ contains(github.event.head_commit.message, '[skip smoke]') && "
+                      "format('smoke-skip-{0}', github.run_id) || 'smoke-test' }}\n  cancel-in-progress: true", code)
+        self.assertEqual(code.count("head_commit"), 2)                               # nowhere else: never in a script
+        self.assertIn("not passed", wf)
+        for other in (ROOT / ".github" / "workflows").glob("*.yml"):
+            if other.name != "smoke.yml":
+                self.assertNotIn("[skip smoke]", other.read_text(encoding="utf-8"), other.name)
+
+    WORKFLOWS = ROOT / ".github" / "workflows"
+
+    @staticmethod
+    def triggers(text):
+        """The ways a workflow starts, from its own "on:" part (comments left out)."""
+        on = text[text.index("\non:"):]
+        on = on[:re.search(r"\n(?=[a-z])", on[4:]).start() + 4]
+        return set(re.findall(r"(?m)^  ([a-z_]+):", on))
+
+    def texts(self):
+        return {f.name: "\n".join(x for x in f.read_text(encoding="utf-8").split("\n") if not x.lstrip().startswith("#"))
+                for f in sorted([*self.WORKFLOWS.glob("*.yml"), *self.WORKFLOWS.glob("*.yaml")])}
+
+    def test_no_workflow_reads_the_music_library_however_it_starts(self):
+        """162. His order 2026-12-25. Every way in is looked at for every workflow: the repositories it checks out (a fixed name
+        each, never put together from an input), the secrets, the scripts, what it downloads, the workflow it calls."""
+        texts, starts = self.texts(), set()
+        self.assertGreaterEqual(len(texts), 11)
+        for name, text in texts.items():
+            for how in self.triggers(text):
+                starts.add(how)
+                with self.subTest(workflow=name, started_by=how):              # no step has it, so no condition or input can turn it on
+                    self.assertNotRegex(text.lower(), r"music[-_ ]?(library|repo)")
+                    self.assertLessEqual(set(re.findall(r"(?m)^\s+repository: *(.+?) *$", text)), {"0m3n1t0/nba-rumors-state"})
+                    self.assertLessEqual(set(re.findall(r"secrets\.([A-Z_]+)", text)),
+                                         {"BALLDONTLIE_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "OPENVERSE_CLIENT_ID", "OPENVERSE_CLIENT_SECRET",
+                                          "PIXABAY_API_KEY", "STATE_REPO_TOKEN", "WIKIMEDIA_TOKEN", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"})
+                    self.assertNotRegex(text, r"secrets\[|toJSON\(secrets|secrets: inherit")          # no way to take a secret unnamed
+                    self.assertNotRegex(text, r"git clone|git fetch|gh repo|gh api|gh release|git submodule|submodules:")
+                    for used in re.findall(r"uses: (\S+)", text):
+                        self.assertRegex(used, r"^(actions/[a-z-]+@v\d+|\./\.github/workflows/[a-z-]+\.yml)$")
+        self.assertEqual(starts, {"push", "schedule", "workflow_dispatch", "workflow_call"})   # a new way to start is looked at first
+
+    def test_no_script_names_the_music_library(self):
+        """162. Whatever a workflow runs, with everything it imports, is in src/ or scripts/: none of it names the repository, its
+        token or the folder it used to be put in."""
+        run = {m for text in self.texts().values() for m in re.findall(r"python3? ((?:src|scripts)/\w+\.py)", text)}
+        self.assertGreater(len(run), 20)
+        for path in run:
+            self.assertTrue((ROOT / path).is_file(), path)
+        for f in [*(ROOT / "src").rglob("*.py"), *(ROOT / "scripts").rglob("*"), *(ROOT / "config").rglob("*")]:
+            if f.is_file() and "__pycache__" not in f.parts:
+                self.assertNotRegex(f.read_text(encoding="utf-8", errors="ignore").lower(), r"music[-_](library|repo)", f.name)
+        self.assertFalse((ROOT / ".gitmodules").exists())
+
+    def test_music_without_the_library(self):
+        """162. The music itself stays: Openverse as before; nothing found: a Short without music, which the gate passes."""
+        import tempfile, gate, media, smoke
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "music_library" / "dark").mkdir(parents=True)               # even when the old folder is there
+            (root / "music_library" / "dark" / "a.mp3").write_text("x")
+            track = {"kind": "music", "url": "https://x/t.mp3", "title": "t", "license": "by", "score": 1}
+
+            def download(url, path, timeout):
+                Path(path).write_bytes(b"0" * 200_000)
+                return True
+            names = (media.LIBRARY.name, smoke.LIBRARY.name)
+            self.assertEqual(names, ("music_local", "music_local"))
+            with patch.multiple(media, ROOT=root, LIBRARY=root / names[0], _music_cache={}, MUSIC_LOG=[], download=download,
+                                music_tracks=lambda mood: [track]):
+                got = media.pick_music("dark", root, set())
+                self.assertEqual((got["url"], got.get("library")), ("https://x/t.mp3", None))
+            with patch.multiple(media, ROOT=root, LIBRARY=root / names[0], _music_cache={}, MUSIC_LOG=[], music_tracks=lambda mood: []):
+                self.assertIsNone(media.pick_music("dark", root, set()))
+        self.assertEqual(gate.check_music(None), (gate.C.PASS, ["no music"]))
+
+
+class HandedOverForItsMusic(unittest.TestCase):
+    """163. His order 2026-12-25: the public side never reads our music; it hands the Short over without any."""
+
+    def run_of(self, root, **left_out):
+        """What a finished run leaves in data/, small files standing for the real ones."""
+        data = root / "data"
+        put = lambda p, x: (p.parent.mkdir(parents=True, exist_ok=True), p.write_bytes(x if isinstance(x, bytes) else json.dumps(x).encode()))
+        put(data / "scripts/short_1.json", {"headline": "H", "titles": [{"title": "T"}], "description": "D"})
+        put(data / "video/short_1.mp4", b"video")
+        put(data / "video/_short_1/mix.json", {"total": 30.5, "lifts": [[1, 2.8]], "under_db": 14.0, "sfx": "sfx.wav"})
+        put(data / "video/_short_1/sfx.wav", b"sfx")
+        put(data / "audio/short_1.mp3", b"voice")
+        put(data / "gate/short_1.json", {"verdict": "PASS"})
+        put(data / "media/short_1_music.json", None)
+        put(data / "media/short_1/music.mp3", b"openverse")
+        put(data / "media/short_1_reserve.json", {"mood": "tense", "track": {"file": "data/media/short_1/music.mp3", "license": "CC BY 3.0", "page": "p"}})
+        return data
+
+    def test_the_pack(self):
+        import hashlib, tempfile, handover
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            data = self.run_of(root)
+            m = handover.pack(data, data / "handover", root, "77", "c" * 40)
+            s = m["shorts"][0]
+            self.assertEqual((m["schema"], m["release"], s["mood"], s["gate"], s["mix"]),
+                             (1, "handover-77", "tense", "PASS", {"total": 30.5, "lifts": [[1, 2.8]], "under_db": 14.0}))
+            self.assertEqual({k: f["name"] for k, f in s["files"].items()}, {"video": "short_1.mp4", "voice": "short_1_voice.mp3",
+                                                                          "sfx": "short_1_sfx.wav", "reserve": "short_1_reserve.mp3"})
+            self.assertEqual(s["files"]["voice"]["sha256"], hashlib.sha256(b"voice").hexdigest())
+            self.assertNotIn("file", s["reserve"])                                        # no path of this machine
+            (data / "video/short_2.mp4").write_bytes(b"x")                               # a video without a script: not ours
+            (data / "media/short_1_music.json").write_text('{"kind": "music"}')
+            with self.assertRaisesRegex(handover.Failed, "already mixed"):
+                handover.pack(data, data / "handover", root, "77", "")
+            (data / "media/short_1_music.json").write_text("null")
+            for gone in ("audio/short_1.mp3", "video/_short_1/mix.json", "gate/short_1.json"):
+                body = (data / gone).read_bytes()
+                (data / gone).unlink()
+                with self.assertRaises(handover.Failed, msg=gone):
+                    handover.pack(data, data / "handover", root, "77", "")
+                (data / gone).write_bytes(body)
+
+    def go(self, root, api, env=None, argv=()):
+        import contextlib, io, handover, state
+        out = io.StringIO()
+        pushed = []
+        (root / "state" / ".git").mkdir(parents=True, exist_ok=True)
+        with patch.multiple(handover, ROOT=root, DATA=root / "data", OUT=root / "data/handover"), \
+                patch.multiple(state, STATE=root / "state", HOME=root / "state/nba", commit_and_push=pushed.append), \
+                patch.object(handover.send, "__defaults__", (api,)), contextlib.redirect_stdout(out), \
+                patch.dict("os.environ", {"GITHUB_RUN_ID": "77", "GITHUB_SHA": "c" * 40, "STATE_REPO_TOKEN": "TOKEN-CANARY", **(env or {})}):
+            code = handover.main(list(argv))
+        return code, out.getvalue(), pushed
+
+    def test_the_files_first_the_list_last(self):
+        import tempfile, handover
+        calls = []
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self.run_of(root)
+            listed = root / "state/nba/handover/77.json"
+
+            def api(method, url, token, body=None, kind=""):
+                calls.append((method, url.split("?")[-1]))
+                self.assertFalse(listed.exists())                                        # nothing is announced before it is there
+                self.assertTrue(url.startswith(("https://api.github.com/repos/0m3n1t0/nba-rumors-state/", "https://uploads.github.com/repos/0m3n1t0/nba-rumors-state/")))
+                if "name=" not in url:
+                    self.assertTrue(json.loads(body)["draft"])
+                    return {"id": 5, "draft": True, "upload_url": f"https://uploads.github.com/repos/{handover.REPO}/releases/5/assets{{?name,label}}"}
+                return {"size": len(body)}
+            code, out, pushed = self.go(root, api)
+            self.assertEqual((code, pushed), (0, ["nba: handover 77"]), out)
+            self.assertEqual([c[1] for c in calls[1:]], ["name=short_1.mp4", "name=short_1_voice.mp3", "name=short_1_sfx.wav", "name=short_1_reserve.mp3"])
+            self.assertEqual(json.loads(listed.read_text())["release_id"], 5)
+            listed.unlink()
+            self.assertEqual(self.go(root, api, {"GITHUB_RUN_ATTEMPT": "2"})[0], 0)       # a repeated run never writes over the first
+            self.assertTrue((root / "state/nba/handover/77-2.json").exists())
+            self.assertFalse(listed.exists())
+
+    def test_a_failure_is_red_and_names_no_secret(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self.run_of(root)
+            whole = {"id": 5, "draft": True, "upload_url": "https://uploads.github.com/repos/0m3n1t0/nba-rumors-state/releases/5/assets{?name}"}
+            for first, size in (({**whole, "draft": False}, len), ({**whole, "upload_url": "https://evil.example/x"}, len), (whole, lambda b: 1)):
+                code, out, pushed = self.go(root, lambda m, u, t, b=None, k="", f=first, n=size: {"size": n(b)} if "name=" in u else f)
+                self.assertEqual((code, pushed, (root / "state/nba/handover").exists()), (1, [], False), out)
+                self.assertIn("::error::handover", out)
+                self.assertNotIn("TOKEN-CANARY", out)
+            self.assertEqual(self.go(root, None, {"STATE_REPO_TOKEN": ""})[0], 1)
+
+    def test_a_trial_pushes_nothing(self):
+        """163. The stored Short's trial (smoke.yml, mix_test): the same files, a release of another name, the list in it last."""
+        import tempfile, handover
+        sent = {}
+        def api(method, url, token, body=None, kind=""):
+            if "name=" not in url:
+                sent["release"] = json.loads(body)
+                return {"id": 5, "draft": True, "upload_url": f"https://uploads.github.com/repos/{handover.REPO}/releases/5/assets{{?name}}"}
+            sent[url.split("name=")[1]] = body
+            return {"size": len(body)}
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            data = self.run_of(root)
+            code, out, pushed = self.go(root, api, argv=["--test"])
+            self.assertEqual((code, pushed, (root / "state/nba/handover").exists()), (0, [], False), out)
+            self.assertEqual((sent["release"]["tag_name"], sent["release"]["draft"]), ("mixtest-77", True))
+            self.assertEqual(list(sent)[-1], "handover.json")
+            listed = json.loads(sent["handover.json"])
+            self.assertEqual((listed["test"], listed["release"], listed["release_id"]), (True, "mixtest-77", 5))
+            self.assertEqual({f["name"] for f in listed["shorts"][0]["files"].values()}, set(sent) - {"release", "handover.json"})
+            short = lambda m, u, t, b=None, k="": {"size": 1} if u.endswith("handover.json") else api(m, u, t, b, k)
+            self.assertEqual(self.go(root, short, argv=["--test"])[0], 1)                # a list cut short is red
+            (data / "video/short_1.mp4").unlink()
+            self.assertEqual(self.go(root, api, argv=["--test"])[0], 1)                  # nothing made: red, not a quiet pass
+        smoke = (ROOT / ".github" / "workflows" / "smoke.yml").read_text(encoding="utf-8")
+        step = smoke[smoke.index("      - name: Hand the stored Short over"):]
+        self.assertIn("if: ${{ github.event_name == 'workflow_dispatch' && inputs.mix_test }}\n", step)
+        self.assertIn("run: python src/handover.py --test\n", step)
+        self.assertEqual((smoke.count("handover.py --test\n"), smoke.count("default: false")), (1, 1))
+        self.assertNotIn("--test", (ROOT / ".github" / "workflows" / "collect.yml").read_text(encoding="utf-8"))
+
+    def test_the_workflow_and_the_picture_stage(self):
+        wf = (ROOT / ".github" / "workflows" / "collect.yml").read_text(encoding="utf-8")
+        self.assertIn('  MUSIC_MIX: "private"', wf)
+        self.assertLess(wf.index("python src/gate.py"), wf.index("python src/state.py save"))
+        self.assertLess(wf.index("python src/state.py save"), wf.index("python src/handover.py"))
+        step = wf[wf.index("      - name: Hand the Shorts over"):wf.index('      - name: "Download 1')]
+        self.assertNotIn("continue-on-error", step)                                      # not handed over is never green
+        src = (ROOT / "src" / "media.py").read_text(encoding="utf-8")
+        part = src[src.index("        if MUSIC_PRIVATE:\n"):src.index("        record_assets(name, short, shots")]
+        self.assertLess(part.index("music = None"), part.index('f"{name}_music.json"'))   # before it is written, credited or recorded
+        self.assertLess(part.index("music = None"), part.index("credits(shots + [music])"))
+        import media
+        self.assertFalse(media.MUSIC_PRIVATE)                                            # only collect.yml turns it on
 
 
 class TrendsAboutHim(unittest.TestCase):
@@ -8941,6 +9182,95 @@ class NoRealModelInTests(unittest.TestCase):
 
 
 
+class NoNetworkInTests(unittest.TestCase):
+    """160. D134 (class R1): the tests' own process reaches no internet; an attempt fails the test even when the
+    code hides it. Child processes other than git are not covered (tests/clean_env.py)."""
+
+    def refused(self, call, host):
+        with self.assertRaises(clean_env.NetworkInTest):
+            call()
+        self.assertEqual(clean_env.NETWORK_CALLS.pop(), host)            # expected here: not counted against this test
+
+    def test_every_way_out_is_refused(self):
+        import socket
+        import urllib.request
+        self.refused(lambda: urllib.request.urlopen("https://commons.wikimedia.org/w/api.php", timeout=3), "commons.wikimedia.org")
+        self.refused(lambda: socket.create_connection(("api.github.com", 443), 3), "api.github.com")
+        self.refused(lambda: socket.gethostbyname("example.org"), "example.org")
+        with socket.socket() as s:                                        # refused before the socket itself is asked
+            for address in (("93.184.216.34", 80), ("2606:2800:220:1::1", 80), ("::ffff:93.184.216.34", 80)):
+                self.refused(lambda: s.connect(address), address[0])
+                self.refused(lambda: s.connect_ex(address), address[0])
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            self.refused(lambda: s.sendto(b"x", ("8.8.8.8", 53)), "8.8.8.8")
+            self.refused(lambda: s.sendto(b"x", 0, ("8.8.8.8", 53)), "8.8.8.8")
+            self.refused(lambda: s.sendmsg([b"x"], [], 0, ("8.8.8.8", 53)), "8.8.8.8")
+        self.refused(lambda: socket.gethostbyaddr("8.8.8.8"), "8.8.8.8")
+        self.refused(lambda: socket.getnameinfo(("8.8.8.8", 53), 0), "8.8.8.8")
+        self.assertEqual(socket.getnameinfo(("8.8.8.8", 53), socket.NI_NUMERICHOST | socket.NI_NUMERICSERV), ("8.8.8.8", "53"))
+        self.assertFalse(issubclass(clean_env.NetworkInTest, Exception))  # "except Exception" does not hide it
+
+    def test_an_attempt_the_code_hides_fails_the_test(self):
+        import socket
+
+        class Hidden(unittest.TestCase):
+            def test_it(self):
+                try:
+                    socket.getaddrinfo("example.org", 443)
+                except BaseException:                                     # as five places of src/ do
+                    pass
+        result = unittest.TestResult()
+        Hidden("test_it").run(result)
+        self.assertEqual((result.testsRun, len(result.errors)), (1, 1))
+        self.assertIn("tried to reach example.org and the code hid it", result.errors[0][1])
+        clean_env.NETWORK_CALLS.pop()
+
+    def test_this_computer_itself_is_allowed(self):
+        import socket
+        for host in (None, "", "localhost", "127.0.0.1", "127.8.8.8", "::1", "::ffff:127.0.0.1", b"127.0.0.1"):
+            self.assertTrue(clean_env._local(host), host)
+        for host in ("127.example.org", "localhost.example.org", "10.0.0.1", "169.254.169.254", "::ffff:10.0.0.1"):
+            self.assertFalse(clean_env._local(host), host)
+        for number in ("93.184.216.34", "2130706433", "0x7f.1"):          # read here, no name server asked ...
+            socket.getaddrinfo(number, 80)
+        self.refused(lambda: socket.create_connection(("93.184.216.34", 80), 3), "93.184.216.34")   # ... but not called
+        with socket.socket() as s:                                        # asked for real, whatever this machine answers
+            s.settimeout(3)
+            try:
+                s.connect(("127.0.0.1", 1))
+            except OSError:
+                pass
+        a, b = socket.socketpair()
+        a.close()
+        b.close()
+
+    def test_git_as_a_child_process(self):
+        import subprocess
+        r = subprocess.run(["git", "ls-remote", "https://github.com/0m3n1t0/nba-rumors.git"], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("transport 'https' not allowed", r.stderr)
+
+    def test_a_proxy_of_the_environment_is_no_way_out(self):
+        """Found by the pre-push hook, 2026-12-25: through a proxy on localhost a request passed the ban."""
+        import subprocess
+        code = ("import sys; sys.path.insert(0, 'tests'); import clean_env, urllib.request as u\n"
+                "assert u.getproxies() == {}, u.getproxies()\n"
+                "try: u.urlopen('https://example.org', timeout=3)\n"
+                "except clean_env.NetworkInTest: print('refused')")
+        for name in ("https_proxy", "HTTPS_PROXY", "ALL_PROXY", "OTHER_TOOL_HTTPS_PROXY"):
+            r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True,
+                               env={**os.environ, name: "http://127.0.0.1:9", "NO_PROXY": "localhost"})
+            self.assertEqual(r.stdout.strip(), "refused", (name, r.stderr[-300:]))
+
+    def test_the_limit_is_written_where_the_ban_is(self):
+        """A child other than git is not covered: nobody may take the ban for a full isolation."""
+        text = " ".join((ROOT / "tests" / "clean_env.py").read_text(encoding="utf-8").replace("#", " ").split())
+        self.assertIn("NOT A FULL ISOLATION", text)
+        for limit in ("another Python", "ffmpeg", "curl", "environment of its own", "_socket itself", "does not import it",
+                      "localhost stays allowed", "forked copy", "has only this file"):
+            self.assertIn(limit, text.split("NOT A FULL ISOLATION", 1)[1])
+
+
 class V2MeasurementInstruments(unittest.TestCase):
     """159. D124 P0 (decision 19, his answers 2026-12-15): two additive v1 instruments and the
     offline blind-comparison tool. The run bundle also keeps data/topics.json (every candidate
@@ -9081,6 +9411,20 @@ class V2MeasurementInstruments(unittest.TestCase):
         self.assertTrue(r["meets_60"])
         self.assertEqual((r["flip_rate"], r["flip_ok"]), (0.0, True))
         self.assertIsNone(pairwise.wilson(0, 0))
+
+    def test_the_flip_limit_is_decision_10(self):
+        """At most 15% flipped verdicts: 15 of 100 pass, 16 of 100 do not (his answer 2026-12-22, 6)."""
+        import pairwise
+        dims = len(pairwise.DIMENSIONS)
+        n = 100                                     # 100 pairs x 7 dimensions = 700 verdicts
+        pairs = [{"id": f"p{i}", "x": {"side": "v1", "text": "a"}, "y": {"side": "v2", "text": "b"}} for i in range(n)]
+        for flipped, share, ok in ((0, 0.0, True), (15, 0.15, True), (16, 0.16, False)):
+            verdicts = {}
+            for i in range(n):                      # the same letter in both orders = every dimension flips
+                verdicts[f"p{i}#xy"] = self.all_("A")
+                verdicts[f"p{i}#yx"] = self.all_("A" if i < flipped else "B")
+            r = pairwise.score(pairs, verdicts, "v2")
+            self.assertEqual((r["flips"], r["verdicts"], r["flip_rate"], r["flip_ok"]), (flipped * dims, n * dims, share, ok))
 
     def test_unreadable_verdicts_are_never_guessed(self):
         import pairwise
@@ -9271,3 +9615,112 @@ class V2MeasurementInstruments(unittest.TestCase):
                 calib.main()
             self.assertIsNone(e.exception.code)
             self.assertFalse((Path(d) / "calib").exists())
+
+
+class TestsWithoutAnyNetwork(unittest.TestCase):
+    """164. D134: the Safety tests run where there is no network, for the programs they start too."""
+    ROOT = Path(__file__).resolve().parents[1]
+
+    def test_every_workflow_that_runs_the_tests(self):
+        found = []
+        for f in sorted((self.ROOT / ".github/workflows").glob("*.y*ml")):
+            lines = f.read_text(encoding="utf-8").split("\n")
+            for i, x in enumerate(lines):
+                if x.strip().startswith("#"):
+                    continue
+                self.assertNotRegex(x, r"unittest|pytest|\btests/", f"{f.name}: the tests run past scripts/offline_tests.sh")
+                if "offline_tests" in x:                         # the whole step is these two lines: no "|| true", no if, no
+                    self.assertTrue(lines[i - 1].startswith("      - name: Safety tests"), f.name)     # continue-on-error
+                    self.assertEqual(x, "        run: bash scripts/offline_tests.sh", f.name)
+                    self.assertEqual(lines[i + 1], "", f.name)
+                    found.append(f.name)
+        self.assertEqual(found, ["calib.yml", "collect.yml", "eval.yml"])
+        for name in found:                                       # nor may the job around the step hide a red one,
+            text = (self.ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"(?m)^ {0,4}(continue-on-error|defaults):", name)
+            self.assertLess(text.index("bash scripts/offline_tests.sh"),          # and nothing is made before it
+                            min(text.index(x) for x in ("- name: Install Claude Code", "run: python src/")), name)
+        for f in sorted((self.ROOT / "scripts").iterdir()):
+            if f.is_file() and f.name != "offline_tests.sh":
+                self.assertNotRegex(f.read_text(encoding="utf-8", errors="replace"), r"unittest discover|\bpytest\b", f.name)
+
+    def test_whoever_may_ask_claude_waits_in_one_line(self):
+        """D138 (class R1): benchmark.yml had Claude's token and no concurrency group, so it could run beside a real run or a measurement."""
+        seen = []
+        for f in sorted((self.ROOT / ".github/workflows").glob("*.y*ml")):
+            text = "\n".join(x for x in f.read_text(encoding="utf-8").split("\n") if not x.strip().startswith("#"))
+            if re.search(r"CLAUDE_CODE_OAUTH_TOKEN|claude\.ai/install", text):
+                seen.append(f.name)
+                self.assertRegex(text, r"(?m)^concurrency:\n  group: claude-pipeline\b.*\n  cancel-in-progress: false$", f.name)
+        self.assertLessEqual({"benchmark.yml", "calib.yml", "collect.yml", "eval.yml", "media-preview.yml", "weekly.yml"}, set(seen))
+
+    def test_the_script_refuses_before_it_starts_the_tests(self):
+        text = (self.ROOT / "scripts/offline_tests.sh").read_text(encoding="utf-8")
+        code = [x for x in text.split("\n") if x.strip() and not x.strip().startswith("#")]
+        self.assertEqual(code[0], "set -euo pipefail")
+        steps = ("unshare --net --", "/proc/self/net/dev", "/proc/self/net/route", '"$cards" != lo', "exit 1", "unittest discover")
+        order = [next((i for i, x in enumerate(code) if part in x), -1) for part in steps]
+        self.assertNotIn(-1, order)
+        self.assertEqual(order, sorted(order))
+        self.assertEqual([x for x in code if "unittest" in x], [code[-1]])          # one way to the tests, the last line
+        for part in ("exec setpriv ", "--reuid", "--clear-groups", "--no-new-privs"):
+            self.assertIn(part, code[-1])
+        self.assertTrue(code[-1].endswith('"$4" -m unittest discover -s tests'))     # nothing after it
+
+    LO = "    lo:  0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0\n"
+    ETH = "  eth0:  9 9 0 0 0 0 0 0  9 9 0 0 0 0 0 0\n"
+
+    def run_script(self, cards=LO, routes="", broken="", suite=0):
+        """The real script, in a folder of its own. The programs that need rights are stand-ins that write down how they
+        were called; what the kernel says of the network is given here. (exit code, output, the calls in order)"""
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "scripts").mkdir()
+            (d / "bin").mkdir()
+            shutil.copy(self.ROOT / "scripts/offline_tests.sh", d / "scripts")
+            (d / "dev").write_text("Inter-| Receive\n face |bytes\n" + cards)
+            (d / "route").write_text("Iface Destination Gateway\n" + routes)
+            log = f'echo "$(basename "$0") $*" >> "{d}/calls"\n'
+            stop = {x: (f'echo "{x}: no" >&2; exit 1\n' if broken == x else "") for x in ("sudo", "unshare", "lo", "setpriv")}
+            for name, body in {
+                    "id": 'case "$1" in -u) echo 1001;; -g) echo 121;; esac\n',
+                    "tail": f'case "$3" in */net/dev) f="{d}/dev";; */net/route) f="{d}/route";; *) exit 9;; esac\n'
+                            f'exec "{shutil.which("tail")}" "$1" "$2" "$f"\n',
+                    "sudo": log + stop["sudo"] + 'while [ "${1#-}" != "$1" ]; do shift; done\nexec "$@"\n',
+                    "unshare": log + stop["unshare"] + 'while [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n',
+                    "setpriv": log + stop["setpriv"] + 'while [ "$1" != --no-new-privs ]; do shift; done\nshift\nexec "$@"\n',
+                    "python": f'if [ "$1" = -c ]; then echo "python -c" >> "{d}/calls"\n{stop["lo"]}exit 0; fi\n' + log + f"exit {suite}\n"}.items():
+                (d / "bin" / name).write_text("#!/bin/sh\n" + body)
+                (d / "bin" / name).chmod(0o755)
+            r = subprocess.run(["bash", str(d / "scripts/offline_tests.sh")], capture_output=True, text=True, timeout=60,
+                               env={**os.environ, "PATH": f"{d / 'bin'}:{os.environ['PATH']}"})
+            calls = (d / "calls").read_text().splitlines() if (d / "calls").exists() else []
+            return r.returncode, r.stdout + r.stderr, calls
+
+    SUITE = "python -m unittest discover -s tests"
+
+    def test_the_script_takes_the_network_and_the_rights_away_then_runs_the_tests(self):
+        code, out, calls = self.run_script()
+        self.assertEqual(code, 0, out)
+        self.assertEqual([x.split()[0] for x in calls], ["sudo", "unshare", "python", "setpriv", "python"])
+        self.assertTrue(calls[0].startswith("sudo -n --preserve-env unshare --net -- env PATH="), calls[0])
+        self.assertTrue(calls[3].startswith("setpriv --reuid 1001 --regid 121 --clear-groups --inh-caps=-all --no-new-privs "), calls[3])
+        self.assertEqual(calls[4], self.SUITE)
+
+    def test_a_red_suite_is_a_red_step(self):
+        for suite in (1, 5):
+            code, out, calls = self.run_script(suite=suite)
+            self.assertEqual((code, calls[-1]), (suite, self.SUITE), out)
+
+    def test_no_test_starts_while_the_network_is_there_or_cannot_be_cut(self):
+        way = "eth0 00000000 0100000A 0003 0 0 0 00000000 0 0 0\n"
+        for said in ({"cards": self.ETH + self.LO, "routes": way}, {"cards": self.ETH + self.LO}, {"routes": way}, {"cards": self.ETH}, {"cards": ""}):
+            code, out, calls = self.run_script(**said)
+            self.assertEqual(code, 1, said)
+            self.assertIn("OFFLINE TESTS REFUSED: the network is still there", out)
+            self.assertNotIn(self.SUITE, calls, said)
+        for broken in ("sudo", "unshare", "lo", "setpriv"):
+            code, out, calls = self.run_script(broken=broken)
+            self.assertNotEqual(code, 0, broken)
+            self.assertNotIn(self.SUITE, calls, broken)

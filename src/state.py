@@ -114,13 +114,18 @@ def save(message: str = "") -> None:
         if (ROOT / "plan" / name).exists() and os.environ.get("SAVE_PLAN") == "1":
             (HOME / "plan").mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / "plan" / name, HOME / "plan" / name)
+    commit_and_push(message or f"{CHANNEL}: run {os.environ.get('GITHUB_RUN_ID', 'local')}")
+
+
+def commit_and_push(message: str) -> None:
+    """One commit of everything new in the private repository, pushed (again after a pull when someone was first)."""
     git("config", "user.name", "nba-rumors-bot")
     git("config", "user.email", "nba-rumors-bot@users.noreply.github.com")
     git("add", "-A")
     if git("diff", "--cached", "--quiet").returncode == 0:
         print("[i] nothing new to save")
         return
-    git("commit", "-m", message or f"{CHANNEL}: run {os.environ.get('GITHUB_RUN_ID', 'local')}")
+    git("commit", "-m", message)
     for attempt in range(4):
         pushed = git("push")
         if pushed.returncode == 0:

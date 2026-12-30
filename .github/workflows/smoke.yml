@@ -5,6 +5,18 @@ name: Smoke test (after every code push)
 # failure (no MP4, the gate's technical check not PASS, a picture that cannot be downloaded) turns
 # this run red. It never saves anything back and never uploads. The writing and the picture
 # choice are checked by the unit tests and the eval, not here.
+# [skip smoke] in the message of the push's LAST commit (D133 phase 4; used only with the owner's separate
+# yes for that one push, never as a habit): this workflow alone does not test
+# that push; the other workflows run as usual. The run is then SKIPPED - not passed: that commit has
+# no smoke result, and the test is due with the next push without the mark or by hand ("Run workflow",
+# which the mark never stops). Such a run gets a concurrency group of its own, so that it does not
+# cancel the test of an earlier push that is still running. The message is only compared here, never
+# put into a script.
+# No music (2026-12-25, his order: public workflows do not read the private music library): this test starts
+# by itself, so it never opens that repository. The Short is then made without a music bed; mixing music is
+# not tested here any more.
+# mix_test (only by hand, only when ticked): the finished stored Short is also handed over to the private side
+# as a trial, to test the mix there (handover.py --test). It pushes nothing and starts nothing.
 on:
   push:
     branches: [main]
@@ -16,16 +28,22 @@ on:
       - "requirements*.txt"
       - ".github/workflows/**"
   workflow_dispatch:
+    inputs:
+      mix_test:
+        description: "Also hand the stored Short over to the private side, as a trial of the mix"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: smoke-test
+  group: ${{ contains(github.event.head_commit.message, '[skip smoke]') && format('smoke-skip-{0}', github.run_id) || 'smoke-test' }}
   cancel-in-progress: true      # a newer push replaces the older one's smoke test
 
 jobs:
   smoke:
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip smoke]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -75,15 +93,7 @@ jobs:
           pip install -r requirements-voice.txt
           python src/install_voice_model.py
 
-      - name: Music library (private repo; skipped if not set up)
-        continue-on-error: true
-        uses: actions/checkout@v5
-        with:
-          repository: 0m3n1t0/music-library
-          token: ${{ secrets.MUSIC_REPO_TOKEN }}
-          path: music_library
-
-      - name: The stored story, its pictures and one fixed music track
+      - name: The stored story and its pictures (no music, see the top)
         env:
           WIKIMEDIA_TOKEN: ${{ secrets.WIKIMEDIA_TOKEN }}
         run: python src/smoke.py prepare
@@ -98,3 +108,9 @@ jobs:
 
       - name: Was the Short made whole?
         run: python src/smoke.py check
+
+      - name: Hand the stored Short over as a trial (by hand only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mix_test }}
+        env:
+          STATE_REPO_TOKEN: ${{ secrets.STATE_REPO_TOKEN }}
+        run: python src/handover.py --test

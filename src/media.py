@@ -2632,13 +2632,19 @@ MUSIC_LOG: list[str] = []
 LIBRARY_SCORES: dict = {}
 LICENSED: set = set()   # library tracks whose licence the owner confirmed (music_ledger)
 MEDIA_ERRORS: list[str] = []
-LIBRARY = ROOT / "music_library"            # private repo of YouTube Audio Library tracks (optional)
+# Our own chosen tracks are private: no public workflow may read them (his order 2026-12-25). MUSIC_MIX=private
+# (collect.yml): this repository makes the Short without music and hands it over (handover.py); the private side
+# picks one of our own tracks and lays it under the voice. The Openverse track found here is then only a reserve
+# that goes along, never mixed in, credited or recorded as used here.
+# LIBRARY: an optional local folder of tracks that public code may read; nothing fills it today.
+LIBRARY = ROOT / "music_local"
+MUSIC_PRIVATE = os.environ.get("MUSIC_MIX") == "private"
 MUSIC_USED = DATA / "history" / "music_used.json"  # rotation, kept between runs by the cache
 AUDIO_EXT = (".mp3", ".wav", ".m4a", ".ogg")
 
 
 def library_track(mood: str, folder: Path, used: set) -> dict | None:
-    """Our own music library first: music_library/<mood>/*.mp3 (dark, tense, hype, upbeat).
+    """Our own tracks first, when the folder is there: music_local/<mood>/*.mp3 (dark, tense, hype, upbeat).
     The track used longest ago is picked, so the same song does not come back for days.
     A file <song>.txt next to a song holds its credit line, if the track needs one."""
     if not LIBRARY.exists():
@@ -2682,7 +2688,7 @@ def library_track(mood: str, folder: Path, used: set) -> dict | None:
 
 
 def pick_music(mood: str, folder: Path, used: set) -> dict | None:
-    """Own library first (YouTube Audio Library tracks); else Openverse: fresh track for this
+    """Own tracks first, when there are any (LIBRARY); else Openverse: fresh track for this
     mood, else a track found for another mood, else a reused one."""
     own = library_track(mood, folder, used)
     if own:
@@ -3736,6 +3742,10 @@ def main() -> None:
                        for n, it in enumerate(items)]}, indent=1, ensure_ascii=False), encoding="utf-8")
         kept_music = music_kept(name) if only.active() else None    # stage 4e keeps the Short's music
         music = kept_music or pick_music(MOOD[0], MEDIA / name, used)
+        if MUSIC_PRIVATE:
+            (MEDIA / f"{name}_reserve.json").write_text(json.dumps({"mood": MOOD[0], "track": music}, indent=2, ensure_ascii=False),
+                                                        encoding="utf-8")
+            music = None
         (MEDIA / f"{name}_music.json").write_text(json.dumps(music, indent=2, ensure_ascii=False), encoding="utf-8")
         desc = short.get("description", "").split("\n\n" + CREDIT_MARK)[0]
         shots = vs + [x for it in items if it for x in [it] + (it.get("alts") or [it.get("alt")]) if x]
@@ -3752,7 +3762,7 @@ def main() -> None:
         photos = sum(1 for i in shots if i["kind"] == "photo")
         clips = sum(1 for i in shots if i["kind"] == "video")
         real = sum(1 for i in shots if i.get("real"))
-        tune = f"{music['mood']}: {music['title'][:40]}" if music else "none found"
+        tune = f"{music['mood']}: {music['title'][:40]}" if music else "added on the private side" if MUSIC_PRIVATE else "none found"
         match = " ".join(str(i.get("match")) if i and i.get("match") is not None else "-" for i in items)
         report.append(f"| {name} | {photos} | {clips} ({real} real) | {sum(1 for i in items if not i)} | {match} | {tune} |")
         print(f"[+] {name}: {photos} photos, {clips} clips")

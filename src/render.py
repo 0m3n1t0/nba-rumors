@@ -959,6 +959,9 @@ def render(short: dict, timing: dict, mp3: Path, out: Path, work: Path,
     except subprocess.CalledProcessError as exc:
         print(f"[!] sound effects skipped: {exc.stderr.decode(errors='replace')[-200:]}")
         fx_track = None
+    # what the private side needs to lay the music under this very Short as it is done below (handover.py)
+    (work / "mix.json").write_text(json.dumps({"total": round(total, 2), "lifts": lifts, "under_db": MUSIC_UNDER_DB,
+                                               "sfx": fx_track.name if fx_track else ""}))
     if music and (ROOT / music["file"]).exists():
         # music: start a bit in (skip intros), quiet, ducks under the voice, fades in and out
         offset = min(15.0, max(0.0, music.get("duration", 0) - total - 1))

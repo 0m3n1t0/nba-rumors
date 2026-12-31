@@ -60,7 +60,12 @@ def pack(data: Path, out: Path, root: Path, run: str, commit: str) -> dict:
         if not mix or not gate:
             raise Failed(f"{name}: a video without its mix.json or its gate result")
         voice = data / "audio" / f"{name}.mp3"
-        if voice.exists() and (mix.get("voice") or {}).get("sound") != hashlib.sha256(voice.read_bytes()).hexdigest():
+        if not voice.exists():
+            raise Failed(f"{name}: voice is missing")
+        seal = mix.get("voice") if isinstance(mix, dict) else None
+        if not isinstance(seal, dict) or not seal.get("sound"):
+            raise Failed(f"{name}: no voice seal beside the video")
+        if seal["sound"] != hashlib.sha256(voice.read_bytes()).hexdigest():
             raise Failed(f"{name}: the voice is not the one in the video")      # the private side mixes from both
         if load(data / "media" / f"{name}_music.json"):
             raise Failed(f"{name}: music is already mixed into this video")

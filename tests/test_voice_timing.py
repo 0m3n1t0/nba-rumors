@@ -276,7 +276,8 @@ class FixAfterRead(Files):
 
 
 class HandOver(Files):
-    def test_only_the_voice_that_is_in_the_video(self):
+    def whole(self) -> Path:
+        """A finished Short, ready to go; returns its mix.json."""
         self.speak()
         put = {"video/short_1.mp4": b"v", "gate/short_1.json": b'{"verdict": "PASS"}'}
         for p, x in put.items():
@@ -285,11 +286,36 @@ class HandOver(Files):
         work.mkdir()
         mix = {"voice": json.loads(self.timing.read_text())["seal"], "total": 20, "lifts": [], "under_db": 14.0}
         (work / "mix.json").write_text(json.dumps(mix))
+        return work / "mix.json"
+
+    def refused(self, why):
+        with self.assertRaisesRegex(handover.Failed, why):
+            handover.pack(self.tmp, self.tmp / "out", self.tmp, "1", "")
+        self.assertEqual(list((self.tmp / "out").iterdir()), [])                # nothing of it was even copied
+
+    def test_a_whole_one_goes(self):
+        self.whole()
         got = handover.pack(self.tmp, self.tmp / "out", self.tmp, "1", "")
         self.assertEqual(set(got["shorts"][0]["mix"]), {"total", "lifts", "under_db"})      # the private side's list is as it was
+
+    def test_no_mp3(self):
+        self.whole()
+        self.mp3.unlink()
+        self.refused("voice is missing")
+
+    def test_no_seal_beside_the_video(self):
+        mix = self.whole()
+        kept = json.loads(mix.read_text())
+        for name, voice in (("no field", ...), ("null", None), ("empty", {}), ("text", "x"), ("a list", [1]),
+                            ("no sound in it", {"words": "w", "times": "t"}), ("an empty sound", {"sound": ""})):
+            with self.subTest(name):
+                mix.write_text(json.dumps({k: v for k, v in {**kept, "voice": voice}.items() if v is not ...}))
+                self.refused("no voice seal")
+
+    def test_another_voice_than_in_the_video(self):
+        self.whole()
         self.mp3.write_bytes(b"another take")
-        with self.assertRaisesRegex(handover.Failed, "not the one in the video"):
-            handover.pack(self.tmp, self.tmp / "out", self.tmp, "1", "")
+        self.refused("not the one in the video")
 
 
 if __name__ == "__main__":

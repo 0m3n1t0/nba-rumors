@@ -1,5 +1,7 @@
 """The voice's packages stay in an environment of their own (src/voice_env.py)."""
 import ast
+import contextlib
+import io
 import json
 import re
 import subprocess
@@ -156,6 +158,24 @@ class TheRealVoiceCheck(unittest.TestCase):
         self.assertIn("no narration", got)
         (self.tmp / "audio" / "short_1.timing.json").unlink()
         self.assertTrue(any("no narration" in x for x in smoke.check_voice()))
+
+    def test_a_malformed_timing_is_a_problem_told_not_a_crash(self):
+        self.assertEqual(self.told(), [])
+        timing = self.tmp / "audio" / "short_1.timing.json"
+        for name, body, say in (("a list", "[]", "timing file is broken"), ("null", "null", "missing or no JSON"), ("a number", "7", "timing file is broken"),
+                                ("broken JSON", '{"duration": 20,', "no JSON"), ("empty", "", "no JSON"), ("text", '"x"', "timing file is broken"),
+                                ("not UTF-8", b"\xff\xfe{", "no JSON"), ("an empty object", "{}", "timing file is broken"),
+                                ("words that are no list", '{"duration": 20, "beats": [], "words": 5}', "timing file is broken"),
+                                ("text for heard", '{"duration": 20, "beats": [], "words": [], "heard": "x"}', "timing file is broken")):
+            with self.subTest(name):
+                timing.write_bytes(body if isinstance(body, bytes) else body.encode())
+                out = io.StringIO()
+                with mock.patch.object(smoke, "check", return_value=[]), mock.patch.object(smoke.sys, "argv", ["smoke.py", "check"]), \
+                        contextlib.redirect_stdout(out):
+                    self.assertEqual(smoke.main(), 1)
+                self.assertRegex(out.getvalue(), r"\[smoke\] FAILED: .*voice: ")
+                self.assertIn(say, out.getvalue())
+                self.assertNotIn("None", out.getvalue())                     # one clear reason, no noise after it
 
 
 if __name__ == "__main__":

@@ -113,21 +113,23 @@ def check_voice() -> list[str]:
     from importlib import metadata
     problems, mp3 = [], DATA / "audio" / "short_1.mp3"
     try:
-        timing = json.loads((DATA / "audio" / "short_1.timing.json").read_text(encoding="utf-8"))
-        wanted = json.loads((ROOT / "config" / "voice.json").read_text(encoding="utf-8"))["engine"]
-        if timing.get("engine") != wanted:            # a Short may fall back to Kokoro; the smoke test may not
-            problems.append(f"voice: made by {timing.get('engine')}, not {wanted}")
-        if (timing.get("heard") or 0) < MIN_HEARD:
-            problems.append(f"voice: only {timing.get('heard')} of the words heard")
         import voice_proof
         script = json.loads((DATA / "scripts" / "short_1.json").read_text(encoding="utf-8"))
-        if wrong := voice_proof.check(script, DATA / "audio" / "short_1.timing.json", mp3)[1]:
+        # the one judge of a narration comes first: a file it cannot read is empty here, and its fields are not asked
+        timing, wrong = voice_proof.check(script, DATA / "audio" / "short_1.timing.json", mp3)
+        if wrong:
             problems.append(f"voice: {wrong}")
-        words, sound = len(timing.get("words") or []), loudness(mp3)
-        if sound is None:
-            problems.append("voice: no sound that can be read")
-        elif sound[0] < QUIET or not words or not SPOKEN[0] <= sound[1] / words <= SPOKEN[1]:
-            problems.append(f"voice: {words} words in {sound[1]:.1f} s at {sound[0]:.0f} dB")
+        if timing:
+            wanted = json.loads((ROOT / "config" / "voice.json").read_text(encoding="utf-8"))["engine"]
+            if timing.get("engine") != wanted:            # a Short may fall back to Kokoro; the smoke test may not
+                problems.append(f"voice: made by {timing.get('engine')}, not {wanted}")
+            if (timing.get("heard") or 0) < MIN_HEARD:
+                problems.append(f"voice: only {timing.get('heard')} of the words heard")
+            words, sound = len(timing.get("words") or []), loudness(mp3)
+            if sound is None:
+                problems.append("voice: no sound that can be read")
+            elif sound[0] < QUIET or not words or not SPOKEN[0] <= sound[1] / words <= SPOKEN[1]:
+                problems.append(f"voice: {words} words in {sound[1]:.1f} s at {sound[0]:.0f} dB")
     except (OSError, ValueError, KeyError) as exc:
         problems.append(f"voice: no narration ({type(exc).__name__})")
     here = {str(d.metadata["Name"]).lower() for d in metadata.distributions()}

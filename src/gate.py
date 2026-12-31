@@ -271,9 +271,12 @@ def main() -> None:
                 return json.loads(p.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 return default
-        timing = load(AUDIO / f"{name}.timing.json", {})
+        timing, wrong = voice_proof.check(short, AUDIO / f"{name}.timing.json", AUDIO / f"{name}.mp3")
+        made_from = (load(VIDEO / f"_{name}" / "mix.json", None) or {}).get("voice")      # render.py leaves it beside the video
+        if not wrong and made_from != timing["seal"]:
+            wrong = "the video was made from another narration"
         short["_heard"] = timing.get("heard")
-        short["_voice_wrong"] = voice_proof.problem(short, timing, AUDIO / f"{name}.mp3")
+        short["_voice_wrong"] = wrong
         result = decide(short, load(MEDIA / f"{name}_vs.json", []) + load(MEDIA / f"{name}.json", []), load(MEDIA / f"{name}_flags.json", {}),
                         load(MEDIA / f"{name}_music.json", None), VIDEO / f"{name}.mp4",
                         # the final read: none at all when the stage did not run; a missing file then is REVIEW

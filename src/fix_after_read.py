@@ -30,6 +30,7 @@ import compliance as C  # noqa: E402
 import final_read  # noqa: E402
 import script  # noqa: E402
 import voice_env  # noqa: E402
+import voice_proof  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -244,7 +245,9 @@ def fix_short(name: str) -> list[dict]:
             was = timing.stat().st_mtime if timing.exists() else 0
             before = {p: p.read_bytes() if p.exists() else None for p in (timing, AUDIO / f"{name}.mp3")}
             # a voice counts only when both of its stages end well AND the timing is new
-            if stage("tts.py", name) or not timing.exists() or timing.stat().st_mtime <= was or stage("audio_qc.py", name):
+            # AND the words, the sound and the times fit each other
+            if stage("tts.py", name) or not timing.exists() or timing.stat().st_mtime <= was or stage("audio_qc.py", name) \
+                    or voice_proof.check(new, timing, AUDIO / f"{name}.mp3")[1]:
                 put_back(before)
                 # no new voice: the old voice says the old words, so the old words stay
                 (SCRIPTS / f"{name}.json").write_text(json.dumps(short, indent=2, ensure_ascii=False), encoding="utf-8")

@@ -967,7 +967,7 @@ def render(short: dict, timing: dict, mp3: Path, out: Path, work: Path,
         print(f"[!] sound effects skipped: {exc.stderr.decode(errors='replace')[-200:]}")
         fx_track = None
     # what the private side needs to lay the music under this very Short as it is done below (handover.py)
-    (work / "mix.json").write_text(json.dumps({"total": round(total, 2), "lifts": lifts, "under_db": MUSIC_UNDER_DB,
+    (work / "mix.json").write_text(json.dumps({"voice": timing.get("seal"), "total": round(total, 2), "lifts": lifts, "under_db": MUSIC_UNDER_DB,
                                                "sfx": fx_track.name if fx_track else ""}))
     if music and (ROOT / music["file"]).exists():
         # music: start a bit in (skip intros), quiet, ducks under the voice, fades in and out
@@ -1011,16 +1011,17 @@ def main() -> None:
     for script_path in sorted(SCRIPTS.glob("short_*.json")):
         name = script_path.stem
         timing_path, mp3 = AUDIO / f"{name}.timing.json", AUDIO / f"{name}.mp3"
+        out = VIDEO / f"{name}.mp4"
+        out.unlink(missing_ok=True)        # a Short that cannot be made now has no video, not an older one
         if not timing_path.exists() or not mp3.exists():
             print(f"[!] {name}: no narration, skipped")
             continue
         short = json.loads(script_path.read_text(encoding="utf-8"))
-        timing = json.loads(timing_path.read_text(encoding="utf-8"))
-        if wrong := voice_proof.problem(short, timing, mp3):
+        timing, wrong = voice_proof.check(short, timing_path, mp3)
+        if wrong:
             print(f"[!] {name}: no video: {wrong}")
             ERRORS.append(f"{name}: {wrong}")
             continue
-        out = VIDEO / f"{name}.mp4"
         media_path = MEDIA / f"{name}.json"
         media = json.loads(media_path.read_text(encoding="utf-8")) if media_path.exists() else []
         music_path = MEDIA / f"{name}_music.json"
@@ -1031,11 +1032,13 @@ def main() -> None:
             log = render(short, timing, mp3, out, VIDEO / f"_{name}", media, music, vs)
         except subprocess.CalledProcessError as exc:
             print(f"[!] {name}: ffmpeg failed: {exc.stderr.decode(errors='replace')[-800:]}")
+            out.unlink(missing_ok=True)    # half a video is no video
             continue
         except Exception as exc:   # one broken Short must never stop the others
             import traceback
             traceback.print_exc()
             ERRORS.append(f"{name}: {type(exc).__name__}: {str(exc)[:160]}")
+            out.unlink(missing_ok=True)
             continue
         # keep the hook card as a still (preview / thumbnail)
         thumb = VIDEO / f"_{name}" / "thumb.png"

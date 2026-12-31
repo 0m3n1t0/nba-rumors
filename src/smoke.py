@@ -119,6 +119,10 @@ def check_voice() -> list[str]:
             problems.append(f"voice: made by {timing.get('engine')}, not {wanted}")
         if (timing.get("heard") or 0) < MIN_HEARD:
             problems.append(f"voice: only {timing.get('heard')} of the words heard")
+        import voice_proof
+        script = json.loads((DATA / "scripts" / "short_1.json").read_text(encoding="utf-8"))
+        if wrong := voice_proof.check(script, DATA / "audio" / "short_1.timing.json", mp3)[1]:
+            problems.append(f"voice: {wrong}")
         words, sound = len(timing.get("words") or []), loudness(mp3)
         if sound is None:
             problems.append("voice: no sound that can be read")

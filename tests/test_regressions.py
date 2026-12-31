@@ -550,6 +550,7 @@ os.environ.setdefault("NBA_OV_CACHE", str(Path(tempfile.gettempdir()) / "nba_tes
 os.environ.setdefault("NBA_TAG_CACHE", str(Path(tempfile.gettempdir()) / "nba_test_photo_tags.json"))
 
 import numpy as np  # noqa: E402  (in requirements.txt)
+import voice_kit  # noqa: E402
 
 # tts.py imports soundfile (installed later, with the voice engine): a stand-in is enough here,
 # the tests never write real audio
@@ -641,6 +642,9 @@ class Voice(unittest.TestCase):
             tts.main()
             timing = tmp / "audio" / "short_1.timing.json"
             files = sorted(p.name for p in (tmp / "audio").iterdir())
+            if timing.exists():      # tts.py itself seals what it leaves
+                import voice_proof
+                self.assertEqual(voice_proof.check(json.loads((tmp / "scripts" / "short_1.json").read_text()), timing, tmp / "audio" / "short_1.mp3")[1], "")
             return (json.loads(timing.read_text()) if timing.exists() else None), files, calls
         finally:
             for k, v in saved.items():
@@ -5701,7 +5705,7 @@ class FixAfterTheRead(unittest.TestCase):
         def stage(module, name):
             done.append(module)
             if module == "tts.py" and voice_ok:
-                (f.AUDIO / "short_1.timing.json").write_text(str(len(done)))
+                voice_kit.lay(f.AUDIO, json.loads((f.SCRIPTS / "short_1.json").read_text()))
                 import os as _os
                 _os.utime(f.AUDIO / "short_1.timing.json", (10 ** 9 + len(done), 10 ** 9 + len(done)))
             if module == "final_read.py":
@@ -6432,9 +6436,9 @@ class QuickEval(unittest.TestCase):
             self.ran.append(mod)
             D = eval_run.DATA
             if mod == "tts.py":
-                (D / "audio" / "short_1.timing.json").write_text(json.dumps({"duration": 30, "by": "tts"}))
+                voice_kit.lay(D / "audio", json.loads((D / "scripts" / "short_1.json").read_text()), duration=30, by="tts")
             if mod == "audio_qc.py":
-                (D / "audio" / "short_1.timing.json").write_text(json.dumps({"duration": 30, "by": "qc"}))
+                voice_kit.lay(D / "audio", json.loads((D / "scripts" / "short_1.json").read_text()), duration=30, by="qc")
             if mod == "media.py":
                 (D / "media" / "short_1.json").write_text(json.dumps([{"title": "first pick.jpg"}]))
                 (D / "media" / "short_1_vs.json").write_text("[]")
@@ -7116,11 +7120,12 @@ class HandedOverForItsMusic(unittest.TestCase):
 
     def run_of(self, root, **left_out):
         """What a finished run leaves in data/, small files standing for the real ones."""
+        import hashlib
         data = root / "data"
         put = lambda p, x: (p.parent.mkdir(parents=True, exist_ok=True), p.write_bytes(x if isinstance(x, bytes) else json.dumps(x).encode()))
         put(data / "scripts/short_1.json", {"headline": "H", "titles": [{"title": "T"}], "description": "D"})
         put(data / "video/short_1.mp4", b"video")
-        put(data / "video/_short_1/mix.json", {"total": 30.5, "lifts": [[1, 2.8]], "under_db": 14.0, "sfx": "sfx.wav"})
+        put(data / "video/_short_1/mix.json", {"voice": {"sound": hashlib.sha256(b"voice").hexdigest()}, "total": 30.5, "lifts": [[1, 2.8]], "under_db": 14.0, "sfx": "sfx.wav"})
         put(data / "video/_short_1/sfx.wav", b"sfx")
         put(data / "audio/short_1.mp3", b"voice")
         put(data / "gate/short_1.json", {"verdict": "PASS"})

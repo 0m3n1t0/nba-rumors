@@ -104,21 +104,27 @@ def apply_cuts(mp3: Path, cuts: list[dict], duration: float) -> None:
 
 
 def main() -> None:
-    timings = sorted(AUDIO.glob("short_*.timing.json"))
-    if not timings:
-        print("[=] yt-edit: no narration yet, sleeping")
-        return
     lines = ["## ✂️ yt-edit (dead air in our narration)", "", "| Short | cuts | removed | new length | where |",
              "|---|---|---|---|---|"]
     import only
-    for path in timings:
+    whole = 0
+    for path in sorted(AUDIO.glob("short_*.timing.json")):
         if not only.wanted(path.name.replace(".timing.json", "")):     # stage 4e redoes one Short
             continue
-        timing = json.loads(path.read_text(encoding="utf-8"))
+        mp3 = path.with_name(path.name.replace(".timing.json", ".mp3"))
+        timing = voice_proof.read(path)
+        if wrong := voice_proof.intact(timing, mp3):      # never cut, never sealed again: render and the gate refuse it
+            print(f"[!] {path.name}: {wrong}")
+            lines.append(f"| {path.name.replace('.timing.json', '')} | - | - | - | ⛔ {wrong} |")
+            continue
+        whole += 1
+
+        def save() -> None:
+            voice_proof.renew(timing, mp3)
+            path.write_text(json.dumps(timing, indent=2), encoding="utf-8")
         seg = segments_file(timing["words"], path.with_suffix(".segments.json"))
         report = tool("yt-edit", "deadair.py", str(seg), "--floor", str(FLOOR)) or {}
         seg.unlink(missing_ok=True)
-        mp3 = path.with_name(path.name.replace(".timing.json", ".mp3"))
         cuts = []
         dead = [c for c in report.get("cuts", []) if c.get("kind") == "DEAD"]
         if dead and mp3.exists():
@@ -143,10 +149,7 @@ def main() -> None:
             after = [w["word"] for w in timing["words"] if w["start"] >= c["start"] - 0.01][:1]
             where.append(f"{' '.join(before)} ✂ {' '.join(after)}")
         if cuts:
-            whole = (timing.get("seal") or {}).get("sound") == voice_proof.sound_seal(mp3)   # never seals a stranger's sound
             apply_cuts(mp3, cuts, timing["duration"])
-            if whole:
-                timing["seal"]["sound"] = voice_proof.sound_seal(mp3)
             for b in timing["beats"]:
                 b["start"], b["end"] = shift(b["start"], cuts), shift(b["end"], cuts)
             for w in timing["words"]:
@@ -154,7 +157,7 @@ def main() -> None:
             removed = round(sum(c["end"] - c["start"] for c in cuts), 2)
             timing["duration"] = round(timing["duration"] - removed, 2)
             timing["yt_edit_cuts"] = cuts
-            path.write_text(json.dumps(timing, indent=2), encoding="utf-8")
+            save()
         else:
             removed = 0
         if mp3.exists():
@@ -162,12 +165,14 @@ def main() -> None:
                 end = sound_end(mp3)
                 if end:
                     timing["voice_end"] = end
-                    path.write_text(json.dumps(timing, indent=2), encoding="utf-8")
+                    save()
             except Exception as exc:
                 print(f"[!] {path.name}: voice end not measured ({exc}); the end card waits for the file's end")
         name = path.name.replace(".timing.json", "")
         lines.append(f"| {name} | {len(cuts)} | {removed}s | {timing['duration']:.1f}s | {' · '.join(where) or '-'} |")
     summary("\n".join(lines))
+    if not whole:      # one broken Short never stops the others; with none left Claude would be paid to read Shorts nobody can hear
+        sys.exit("[!] yt-edit: no narration is whole")
 
 
 if __name__ == "__main__":

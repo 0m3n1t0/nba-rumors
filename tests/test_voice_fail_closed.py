@@ -19,6 +19,7 @@ import eval_run  # noqa: E402
 import fix_after_read as F  # noqa: E402
 import gate  # noqa: E402
 import render  # noqa: E402
+import voice_kit  # noqa: E402
 import voice_proof as V  # noqa: E402
 
 SHORT = {"n": 1, "headline": "h", "hook": {"text": "One two three."}, "beats": [{"say": "Four five six."}, {"say": "Seven eight?"}],
@@ -46,8 +47,7 @@ class Case(unittest.TestCase):
 
     def speak(self, short=SHORT, sound=b"sound", **more):
         self.script.write_text(json.dumps(short))
-        self.mp3.write_bytes(sound)
-        self.timing.write_text(json.dumps({"duration": 20, "heard": 1.0, "words": [], "beats": [], "seal": V.seal(short, self.mp3), **more}))
+        voice_kit.lay(self.d["AUDIO"], short, sound=sound, **more)
 
     def wrong(self):
         return V.problem(json.loads(self.script.read_text()), json.loads(self.timing.read_text()), self.mp3)
@@ -71,8 +71,10 @@ class Seal(Case):
     def test_none_is_a_problem(self):
         self.speak(seal=None)
         self.assertIn("no seal", self.wrong())
-        self.assertEqual(V.problem(SHORT, None, self.mp3), "no narration")
-        self.assertEqual(V.problem(SHORT, {"seal": {"words": "x", "sound": "y"}}, self.tmp / "none"), "no narration")
+        self.assertIn("no narration", V.problem(SHORT, None, self.mp3))
+        self.speak()
+        self.mp3.unlink()
+        self.assertIn("no narration", self.wrong())
 
     def test_a_word_moved_between_beats_is_another_script(self):
         s = copy.deepcopy(SHORT)
@@ -84,6 +86,10 @@ class RenderAndGate(Case):
     def judged(self):
         good = {"streams": [{"codec_type": "video", "width": 1080, "height": 1920}, {"codec_type": "audio"}], "format": {"duration": "20"}}
         (self.d["VIDEO"] / "short_1.mp4").write_bytes(b"v")
+        # what the real render leaves beside its video
+        (self.d["VIDEO"] / "_short_1").mkdir(exist_ok=True)
+        timing = V.read(self.timing)
+        (self.d["VIDEO"] / "_short_1" / "mix.json").write_text(json.dumps({"voice": timing.get("seal") if isinstance(timing, dict) else None}))
         (self.review).write_text(json.dumps({"verdict": "PASS", "errors": []}))
         with mock.patch.object(gate, "probe", return_value=good), mock.patch.object(gate, "check_visuals", return_value=("PASS", [])):
             gate.main()
@@ -91,7 +97,7 @@ class RenderAndGate(Case):
         return json.loads((self.d["GATE"] / "short_1.json").read_text())
 
     def rendered(self):
-        with mock.patch.object(render, "render", return_value=[]) as r, mock.patch.object(render, "ERRORS", []):
+        with mock.patch.object(render, "render", side_effect=lambda s, t, m, out, *a: out.write_bytes(b"v") and []) as r, mock.patch.object(render, "ERRORS", []):
             (self.d["VIDEO"] / "short_1.mp4").write_bytes(b"v")
             try:
                 render.main()
@@ -127,8 +133,8 @@ class YtEdit(Case):
         self.script.write_text(json.dumps(SHORT))
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=f=220:d=2,apad=pad_dur=1", "-f", "lavfi", "-i",
                         "sine=f=220:d=2", "-filter_complex", "[0][1]concat=n=2:v=0:a=1", str(self.mp3)], check=True)
-        self.timing.write_text(json.dumps({"duration": 5.0, "heard": 1.0, "words": words, "beats": [{"start": 0.0, "end": 5.0}],
-                                           "seal": V.seal(SHORT, self.mp3)}))
+        beats = [{"start": 0.0, "end": 2.0}, {"start": 2.0, "end": 3.0}, {"start": 3.0, "end": 5.0}]
+        self.timing.write_text(json.dumps(V.seal(SHORT, {"duration": 5.0, "heard": 1.0, "words": words, "beats": beats}, self.mp3)))
         with mock.patch.object(audio_qc, "tool", return_value={"cuts": [self.CUT]}), mock.patch.object(audio_qc, "summary"):
             audio_qc.main()
 
@@ -154,9 +160,11 @@ class YtEdit(Case):
     def test_it_never_seals_a_strange_sound(self):
         seal = V.seal
 
-        def strange(short, mp3):
-            return {**seal(short, mp3), "sound": "of another file"}
-        with mock.patch.object(V, "seal", strange):
+        def strange(short, timing, mp3):
+            timing = seal(short, timing, mp3)
+            timing["seal"]["sound"] = "of another file"
+            return timing
+        with mock.patch.object(V, "seal", strange), self.assertRaisesRegex(SystemExit, "no narration is whole"):
             self.run_it()
         self.assertIn("word times", self.wrong())
 
@@ -238,7 +246,7 @@ class Eval(Case):
         def start(module, env=None):
             ran.append(module)
             if module == "tts.py" and timing:
-                (self.tmp / "audio" / "short_1.timing.json").write_text("{}")
+                self.speak()
             return codes.get(module, 0)
         with mock.patch.object(eval_run, "DATA", self.tmp), mock.patch.object(eval_run.voice_env, "start", start):
             try:

@@ -34,6 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import voice_env  # noqa: E402
+import voice_proof  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -163,9 +164,11 @@ def newest_base(formats: str) -> str | None:
 def run_stages(story_id: str = "", label: str = "", modules: tuple[str, ...] = STAGES) -> None:
     for module in modules:
         code = voice_env.start(module)      # the voice stage has a Python of its own
-        if module in VOICE_STAGES and (code or not (DATA / "audio" / "short_1.timing.json").exists()):
-            # nothing after it can be judged, and Claude would be paid to read a Short nobody can hear
-            raise RuntimeError(f"no voice: {module} ended with {code}")
+        if module in VOICE_STAGES:
+            wrong = f"it ended with {code}" if code else voice_proof.check(
+                load(DATA / "scripts" / "short_1.json", {}) or {}, DATA / "audio" / "short_1.timing.json", DATA / "audio" / "short_1.mp3")[1]
+            if wrong:          # nothing after it can be judged, and Claude would be paid to read a Short nobody can hear
+                raise RuntimeError(f"no voice after {module}: {wrong}")
         if story_id and module in AFTER:
             keep(story_id, label, AFTER[module])
 
@@ -190,9 +193,11 @@ def result_of(story: dict, short: dict | None, why_not: str = "") -> dict:
     checks = (short.get("compliance") or {}).get("checks") or {}
     held = not short.get("ready", True) or (short.get("compliance") or {}).get("verdict", "PASS") != "PASS"
     errors = review.get("errors") or []
+    technical = ((gate.get("checks") or {}).get("technical_quality") or {}).get("verdict")
     return {
         "id": story["id"], "headline": story["headline"], "made": True,
-        "problem": held or review.get("verdict") != "PASS",
+        # a Short the gate rejects for its video, sound or voice is no good Short, whatever its text
+        "problem": held or review.get("verdict") != "PASS" or technical == "REJECT",
         "script_held": held, "script_why": (short.get("retention") or {}).get("hard") or [],
         "numbers_not_in_sources": len(short.get("unsupported_numbers") or []),
         "quotes_not_in_sources": len(short.get("unsupported_quotes") or []),

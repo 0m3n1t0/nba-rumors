@@ -18,6 +18,7 @@ import eval_run  # noqa: E402
 import fix_after_read  # noqa: E402
 import smoke  # noqa: E402
 import voice_env as V  # noqa: E402
+import voice_kit  # noqa: E402
 
 PACKAGES = {"soundfile", "torch", "torchaudio", "kokoro", "chatterbox", "faster_whisper"}
 STAGES = sorted(f.name for f in (ROOT / "src").glob("*.py"))
@@ -78,7 +79,9 @@ class Start(unittest.TestCase):
         self.voice()
         fix_after_read.stage("tts.py", "short_1")
         (self.tmp / "audio").mkdir()
-        (self.tmp / "audio" / "short_1.timing.json").write_text("{}")       # a voice that leaves nothing is a failure of its own
+        (self.tmp / "scripts").mkdir()
+        (self.tmp / "scripts" / "short_1.json").write_text("{}")
+        voice_kit.lay(self.tmp / "audio", {})       # a voice that leaves nothing whole is a failure of its own
         with mock.patch.object(eval_run, "DATA", self.tmp):
             eval_run.run_stages(modules=("tts.py",))
         self.assertEqual([x.strip() for x in (self.tmp / "ran").read_text().splitlines()], ["short_1 tts.py", "tts.py"])
@@ -124,7 +127,13 @@ class TheRealVoiceCheck(unittest.TestCase):
     def told(self, engine="chatterbox", heard=0.98, words=30, sound="sine=f=220:d=10", names=("pillow",), pillow="13.0.0"):
         if sound:
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", sound, str(self.tmp / "audio" / "short_1.mp3")], check=True)
-        (self.tmp / "audio" / "short_1.timing.json").write_text(json.dumps({"engine": engine, "heard": heard, "words": [{}] * words}))
+        (self.tmp / "scripts").mkdir(exist_ok=True)
+        (self.tmp / "scripts" / "short_1.json").write_text("{}")
+        mp3 = self.tmp / "audio" / "short_1.mp3"
+        voice_kit.lay(self.tmp / "audio", {}, sound=mp3.read_bytes() if sound else b"", engine=engine, heard=heard,
+                      words=[{"word": "w", "start": 0.0, "end": 1.0}] * words)
+        if not sound:
+            mp3.unlink()
         with mock.patch("importlib.metadata.distributions", return_value=[mock.Mock(metadata={"Name": n}) for n in names]), \
                 mock.patch("importlib.metadata.version", return_value=pillow):
             return smoke.check_voice()
@@ -142,7 +151,9 @@ class TheRealVoiceCheck(unittest.TestCase):
                 self.assertIn(say, got[0])
 
     def test_no_sound_or_no_result(self):
-        self.assertIn("no sound", self.told(sound="")[0])
+        got = " ".join(self.told(sound=""))
+        self.assertIn("no sound", got)
+        self.assertIn("no narration", got)
         (self.tmp / "audio" / "short_1.timing.json").unlink()
         self.assertTrue(any("no narration" in x for x in smoke.check_voice()))
 

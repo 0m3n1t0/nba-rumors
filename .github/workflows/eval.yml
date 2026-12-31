@@ -105,10 +105,8 @@ jobs:
           mkdir -p ~/apt-debs && sudo cp ~/apt-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || true
           sudo apt-get install -y -q -o APT::Keep-Downloaded-Packages=true espeak-ng ffmpeg
           cp /var/cache/apt/archives/*.deb ~/apt-debs/ 2>/dev/null || true
-          pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-          pip install -r requirements-voice.txt
-          # English model for the voice engine: from the cache, else Hugging Face, else GitHub
-          python src/install_voice_model.py
+          # into an environment of its own: the pictures keep the pipeline's Pillow and numpy
+          python src/voice_env.py install
 
       - name: "Eval: make the stories again (stops cleanly on the Claude limit)"
         env:

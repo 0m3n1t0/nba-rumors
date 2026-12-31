@@ -33,6 +33,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+import voice_env  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -160,7 +161,7 @@ def newest_base(formats: str) -> str | None:
 
 def run_stages(story_id: str = "", label: str = "", modules: tuple[str, ...] = STAGES) -> None:
     for module in modules:
-        subprocess.run([sys.executable, str(ROOT / "src" / module)], check=False)
+        voice_env.start(module)      # the voice stage has a Python of its own
         if story_id and module in AFTER:
             keep(story_id, label, AFTER[module])
 

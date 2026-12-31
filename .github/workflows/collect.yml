@@ -152,16 +152,14 @@ jobs:
           mkdir -p ~/apt-debs && sudo cp ~/apt-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || true
           sudo apt-get install -y -q -o APT::Keep-Downloaded-Packages=true espeak-ng ffmpeg
           cp /var/cache/apt/archives/*.deb ~/apt-debs/ 2>/dev/null || true
-          pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-          pip install -r requirements-voice.txt
-          # English model for the voice engine: from the cache, else Hugging Face, else GitHub
-          python src/install_voice_model.py
+          # into an environment of its own: the pictures keep the pipeline's Pillow and numpy
+          python src/voice_env.py install
 
       - name: "Stage 4: voice (voice #11, performed by Chatterbox; Kokoro if it fails)"
         if: hashFiles('data/skip_reason.txt') == ''
         run: |
           export GITHUB_STEP_SUMMARY="$RUNNER_TEMP/stage_summary.md"; : > "$GITHUB_STEP_SUMMARY"   # full report: private only
-          python src/tts.py || status=$?
+          python src/voice_env.py run tts.py || status=$?
           mkdir -p data && cat "$GITHUB_STEP_SUMMARY" >> data/summary.md 2>/dev/null || true
           exit ${status:-0}
 

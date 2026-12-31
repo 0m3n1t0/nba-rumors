@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -30,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import compliance as C  # noqa: E402
 import final_read  # noqa: E402
 import script  # noqa: E402
+import voice_env  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -188,7 +188,7 @@ def refused_pictures(errors: list[dict], items: list) -> list[str]:
 
 def stage(module: str, name: str) -> None:
     env = {**os.environ, "NBA_ONLY": name}
-    subprocess.run([sys.executable, str(ROOT / "src" / module)], env=env, check=False)
+    voice_env.start(module, env)      # the voice stage has a Python of its own
 
 
 def errors_of(name: str) -> list[dict]:

@@ -7024,7 +7024,7 @@ class SmokeTest(unittest.TestCase):
         self.assertNotIn("state.py save", wf)                                        # never saves back
         for x in ("youtube", "upload-artifact", "src/upload"):
             self.assertNotIn(x, wf.lower())                                          # never uploads
-        steps = [wf.index(x) for x in ("python src/smoke.py prepare", "python src/tts.py", "python src/audio_qc.py",
+        steps = [wf.index(x) for x in ("python src/smoke.py prepare", "python src/voice_env.py run tts.py", "python src/audio_qc.py",
                                        "python src/render.py", "python src/gate.py", "python src/smoke.py check")]
         self.assertEqual(steps, sorted(steps))
         self.assertIn("contents: read", wf)

@@ -32,13 +32,10 @@ jobs:
       - name: Install voice engines (Kokoro + Chatterbox + Chatterbox Turbo, CPU)
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q espeak-ng ffmpeg
-          pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-          pip install "chatterbox-tts==0.1.7"
-          pip install "kokoro>=0.9" soundfile
-          python src/install_voice_model.py
+          python src/voice_env.py install
 
       - name: Record the audition samples
-        run: python src/voice_audition.py
+        run: python src/voice_env.py run voice_audition.py
 
       - name: Save samples
         if: always()

@@ -9,7 +9,9 @@ are the unit tests' and the eval's job. It never saves anything back and never u
                                   music track (the first of the own tracks, if there are any)
     python src/smoke.py check     a technical failure fails the run: no MP4, or the gate's
                                   technical check (size, length, sound, the voice heard) not PASS;
-                                  the content checks (sources, licences, final read) do not count
+                                  the content checks (sources, licences, final read) do not count;
+                                  the voice too: really made by the chosen engine from its own models,
+                                  heard, not silent, and its packages did not touch the pipeline's
 
 A picture that cannot be downloaded fails the run too, and says it is the network, not the code
 (his answer). Only the narration and the picture titles reach the public log, never the articles.
@@ -18,6 +20,7 @@ A picture that cannot be downloaded fails the run too, and says it is the networ
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -29,6 +32,9 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 STORY = ROOT / "state" / "nba" / "smoke"
 LIBRARY = ROOT / "music_local"     # nothing fills it: the smoke Short has no music (his order 2026-12-25)
+MIN_HEARD = 0.85             # as in tts.py and gate.py
+QUIET, RATE = -40.0, 16000   # dB; a narration is about -15
+SPOKEN = (0.15, 0.8)         # seconds a word: the stored Short speaks at about 0.33
 AUDIO_EXT = (".mp3", ".wav", ".m4a", ".ogg")
 FILES = {"script.json": ("scripts", "short_1.json"), "media.json": ("media", "short_1.json"),
          "media_vs.json": ("media", "short_1_vs.json")}
@@ -102,6 +108,41 @@ def check() -> list[str]:
     return problems
 
 
+def check_voice() -> list[str]:
+    """Was a real narration made by the chosen engine, and did its packages stay out of the pipeline's Python?"""
+    from importlib import metadata
+    problems, mp3 = [], DATA / "audio" / "short_1.mp3"
+    try:
+        timing = json.loads((DATA / "audio" / "short_1.timing.json").read_text(encoding="utf-8"))
+        wanted = json.loads((ROOT / "config" / "voice.json").read_text(encoding="utf-8"))["engine"]
+        if timing.get("engine") != wanted:            # a Short may fall back to Kokoro; the smoke test may not
+            problems.append(f"voice: made by {timing.get('engine')}, not {wanted}")
+        if (timing.get("heard") or 0) < MIN_HEARD:
+            problems.append(f"voice: only {timing.get('heard')} of the words heard")
+        words, sound = len(timing.get("words") or []), loudness(mp3)
+        if sound is None:
+            problems.append("voice: no sound that can be read")
+        elif sound[0] < QUIET or not words or not SPOKEN[0] <= sound[1] / words <= SPOKEN[1]:
+            problems.append(f"voice: {words} words in {sound[1]:.1f} s at {sound[0]:.0f} dB")
+    except (OSError, ValueError, KeyError) as exc:
+        problems.append(f"voice: no narration ({type(exc).__name__})")
+    here = {str(d.metadata["Name"]).lower() for d in metadata.distributions()}
+    if mixed := sorted(here & {"chatterbox-tts", "kokoro", "gradio", "torch"}):
+        problems.append("voice packages in the pipeline's Python: " + ", ".join(mixed))
+    if int(metadata.version("pillow").split(".")[0]) < 13:
+        problems.append(f"the pictures are opened with Pillow {metadata.version('pillow')}")
+    return problems
+
+
+def loudness(path: Path) -> tuple[float, float] | None:
+    """(mean level in dB, seconds), measured on the decoded sound itself."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-af", f"aresample={RATE},volumedetect", "-ac", "1", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    mean = re.findall(r"mean_volume: (-?[\d.]+) dB", r.stderr)
+    n = sum(int(x) for x in re.findall(r"n_samples: (\d+)", r.stderr))
+    return (float(mean[-1]), n / RATE) if r.returncode == 0 and mean and n else None
+
+
 def main() -> int:
     what = sys.argv[1] if len(sys.argv) > 1 else ""
     if what == "prepare":
@@ -116,7 +157,7 @@ def main() -> int:
         print("[smoke] story ready")
         return 0
     if what == "check":
-        problems = check()
+        problems = check() + check_voice()
         if problems:
             print("[smoke] FAILED: " + " | ".join(problems))
             return 1

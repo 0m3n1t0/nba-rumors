@@ -89,9 +89,7 @@ jobs:
           mkdir -p ~/apt-debs && sudo cp ~/apt-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || true
           sudo apt-get install -y -q -o APT::Keep-Downloaded-Packages=true espeak-ng ffmpeg
           cp /var/cache/apt/archives/*.deb ~/apt-debs/ 2>/dev/null || true
-          pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
-          pip install -r requirements-voice.txt
-          python src/install_voice_model.py
+          python src/voice_env.py install
 
       - name: The stored story and its pictures (no music, see the top)
         env:
@@ -101,7 +99,7 @@ jobs:
       - name: Voice, voice check, video, gate (no Claude)
         run: |
           export GITHUB_STEP_SUMMARY="$RUNNER_TEMP/stage_summary.md"   # reports stay off this public page
-          python src/tts.py
+          python src/voice_env.py run tts.py
           python src/audio_qc.py
           python src/render.py
           python src/gate.py

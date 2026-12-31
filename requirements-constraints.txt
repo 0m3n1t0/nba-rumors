@@ -1,0 +1,54 @@
+# Every package that requirements.txt brings in, itself and through others, in the exact version the tests ran with
+# (2026-12-30, Python 3.11 and 3.13). requirements.txt reads this file, so every workflow gets it without a change of its own.
+# It installs nothing by itself. It does not bind requirements-voice.txt: the voice engine is installed afterwards and needs
+# an older numpy and pillow. tests/test_requirements.py fails when a package is missing here or another version is installed.
+# A newer version only by hand: change it here, run the whole suite on both Pythons in new environments, then his yes.
+anyio==4.16.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+courlan==1.5.0
+cryptography==51.0.1
+dateparser==1.5.1
+feedparser==6.0.11
+google-api-core==2.46.2
+google-api-python-client==2.204.1
+google-auth==2.63.7
+google-auth-httplib2==0.4.4
+googleapis-common-protos==1.76.0
+googlenewsdecoder==0.2.2
+h11==0.16.0
+h2==4.4.1
+hpack==4.2.0
+htmldate==1.11.0
+httpcore==1.0.9
+httplib2==0.32.1
+httpx==0.29.0
+hyperframe==6.2.1
+idna==3.22
+jusText==5.1.1
+lxml==6.2.1
+numpy==2.4.6; python_version < "3.12"
+numpy==2.5.5; python_version >= "3.12"
+opencv-python-headless==4.10.0.84
+opentelemetry-api==1.46.2
+pillow==13.0.0
+proto-plus==1.29.0
+protobuf==7.37.1
+pyasn1==0.6.5
+pyasn1_modules==0.4.2
+pycparser==3.12
+pyparsing==3.3.4
+python-dateutil==4.0.0
+pytz==2026.6
+regex==2026.12.31
+requests==2.34.2
+selectolax==1.0.2
+sgmllib3k==1.0.0
+socksio==1.0.0
+trafilatura==2.3.1
+typing_extensions==4.16.0
+tzdata==2026.6
+tzlocal==5.4.5
+uritemplate==4.2.0
+urllib3==2.8.1

@@ -8600,6 +8600,14 @@ class TestsSeeDefaults(unittest.TestCase):
                 self.assertIn(name, clean_env.WORKFLOW_SETTINGS, f"{wf.name}: {name}")
                 self.assertNotIn(name, os.environ, name)
 
+    def test_nothing_piped_in_reaches_what_a_test_starts(self):
+        """2026-12-31: the branch name git gives the pre-push hook was read by ffmpeg as keys."""
+        import subprocess
+        child = "import subprocess, sys; subprocess.run([sys.executable, '-c', 'import sys; print(repr(sys.stdin.read()))'])"
+        for first, got in (("", "'v2-p1-prep'"), ("import clean_env; ", "''")):
+            r = subprocess.run([sys.executable, "-c", first + child], cwd=ROOT / "tests", input="v2-p1-prep", capture_output=True, text=True)
+            self.assertEqual(r.stdout.strip(), got, r.stderr)
+
     def test_every_test_file_imports_it_first(self):
         for f in sorted((ROOT / "tests").glob("test_*.py")):
             t = f.read_text(encoding="utf-8")

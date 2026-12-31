@@ -11,6 +11,13 @@ WORKFLOW_SETTINGS = ("CHANNEL", "SHORTS_PER_RUN", "CLAUDE_MODEL", "CLAUDE_MODEL_
 for _name in WORKFLOW_SETTINGS:
     os.environ.pop(_name, None)
 
+# 2026-12-31 (class R1): nor does what the starter pipes in reach a test. ffmpeg reads the keyboard keys from its input:
+# git gives the pre-push hook the pushed branch's name, the "-" in it silenced an ffmpeg, and a sound that was there
+# was "no sound". A program a test starts finds an empty input unless the test gives it one.
+_empty = os.open(os.devnull, os.O_RDONLY)
+os.dup2(_empty, 0)
+os.close(_empty)
+
 # D116 (class R1, his answers 2026-12-09): no test ever calls a real Claude model, and no test
 # result depends on a model's answer or on whether a Claude CLI is installed and signed in. Every
 # model call of the code is `subprocess.run(["claude", "-p", ...])` by name (script.py, editor.py,

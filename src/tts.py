@@ -26,6 +26,9 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import voice_proof  # noqa: E402  the words and the sound are sealed together
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 SCRIPTS = DATA / "scripts"
@@ -365,7 +368,7 @@ def main() -> None:
         duration = duration_of(mp3)
         beats = beat_times(parts, words, duration)
         timing = {"duration": duration, "beats": beats, "words": words, "engine": engine,
-                  "heard": round(heard, 3)}
+                  "heard": round(heard, 3), "seal": voice_proof.seal(short, mp3)}
         (AUDIO / f"{name}.timing.json").write_text(json.dumps(timing, indent=2), encoding="utf-8")
         ready = "✅" if short.get("ready") else "⚠️"
         engine_note = "Chatterbox (voice #11)" if engine == "chatterbox" else ("Kokoro (fallback)" if performer else "Kokoro")

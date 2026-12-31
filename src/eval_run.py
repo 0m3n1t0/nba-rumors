@@ -41,6 +41,7 @@ CHANNEL = os.environ.get("CHANNEL", "nba")
 STATE = ROOT / "state"
 EVAL = STATE / CHANNEL / "eval"
 STAGES = ("tts.py", "audio_qc.py", "media.py", "final_read.py", "fix_after_read.py", "render.py", "gate.py")
+VOICE_STAGES = ("tts.py", "audio_qc.py")
 WORK_DIRS = ("scripts", "sources", "audio", "media", "review", "video", "gate")
 
 
@@ -161,7 +162,10 @@ def newest_base(formats: str) -> str | None:
 
 def run_stages(story_id: str = "", label: str = "", modules: tuple[str, ...] = STAGES) -> None:
     for module in modules:
-        voice_env.start(module)      # the voice stage has a Python of its own
+        code = voice_env.start(module)      # the voice stage has a Python of its own
+        if module in VOICE_STAGES and (code or not (DATA / "audio" / "short_1.timing.json").exists()):
+            # nothing after it can be judged, and Claude would be paid to read a Short nobody can hear
+            raise RuntimeError(f"no voice: {module} ended with {code}")
         if story_id and module in AFTER:
             keep(story_id, label, AFTER[module])
 

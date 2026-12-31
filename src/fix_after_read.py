@@ -186,9 +186,18 @@ def refused_pictures(errors: list[dict], items: list) -> list[str]:
     return sorted(set(out))
 
 
-def stage(module: str, name: str) -> None:
+def stage(module: str, name: str) -> int:
     env = {**os.environ, "NBA_ONLY": name}
-    voice_env.start(module, env)      # the voice stage has a Python of its own
+    return voice_env.start(module, env)      # the voice stage has a Python of its own
+
+
+def put_back(files: dict) -> None:
+    """The old words need the old voice: its sound and its times, whatever the failed try left behind."""
+    for path, was in files.items():
+        if was is None:
+            path.unlink(missing_ok=True)
+        elif not path.exists() or path.read_bytes() != was:
+            path.write_bytes(was)
 
 
 def errors_of(name: str) -> list[dict]:
@@ -233,14 +242,15 @@ def fix_short(name: str) -> list[dict]:
             (SCRIPTS / f"{name}.json").write_text(json.dumps(new, indent=2, ensure_ascii=False), encoding="utf-8")
             timing = AUDIO / f"{name}.timing.json"
             was = timing.stat().st_mtime if timing.exists() else 0
-            stage("tts.py", name)
-            if not timing.exists() or timing.stat().st_mtime <= was:
+            before = {p: p.read_bytes() if p.exists() else None for p in (timing, AUDIO / f"{name}.mp3")}
+            # a voice counts only when both of its stages end well AND the timing is new
+            if stage("tts.py", name) or not timing.exists() or timing.stat().st_mtime <= was or stage("audio_qc.py", name):
+                put_back(before)
                 # no new voice: the old voice says the old words, so the old words stay
                 (SCRIPTS / f"{name}.json").write_text(json.dumps(short, indent=2, ensure_ascii=False), encoding="utf-8")
                 record["stopped"] = "no new voice could be made: the Short stays as it was"
                 tries.append(record)
                 break
-            stage("audio_qc.py", name)
         if refused:
             record["refused_pictures"] = refused
             old = load(MEDIA / f"{name}_refused.json", [])

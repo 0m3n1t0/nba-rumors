@@ -77,7 +77,10 @@ class Start(unittest.TestCase):
     def test_both_callers_use_the_voices_python(self):
         self.voice()
         fix_after_read.stage("tts.py", "short_1")
-        eval_run.run_stages(modules=("tts.py",))
+        (self.tmp / "audio").mkdir()
+        (self.tmp / "audio" / "short_1.timing.json").write_text("{}")       # a voice that leaves nothing is a failure of its own
+        with mock.patch.object(eval_run, "DATA", self.tmp):
+            eval_run.run_stages(modules=("tts.py",))
         self.assertEqual([x.strip() for x in (self.tmp / "ran").read_text().splitlines()], ["short_1 tts.py", "tts.py"])
 
     def test_the_other_stages_never_do(self):

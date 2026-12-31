@@ -1005,6 +1005,7 @@ def render(short: dict, timing: dict, mp3: Path, out: Path, work: Path,
 
 
 def main() -> None:
+    import voice_proof
     VIDEO.mkdir(parents=True, exist_ok=True)
     rendered = []
     for script_path in sorted(SCRIPTS.glob("short_*.json")):
@@ -1015,6 +1016,10 @@ def main() -> None:
             continue
         short = json.loads(script_path.read_text(encoding="utf-8"))
         timing = json.loads(timing_path.read_text(encoding="utf-8"))
+        if wrong := voice_proof.problem(short, timing, mp3):
+            print(f"[!] {name}: no video: {wrong}")
+            ERRORS.append(f"{name}: {wrong}")
+            continue
         out = VIDEO / f"{name}.mp4"
         media_path = MEDIA / f"{name}.json"
         media = json.loads(media_path.read_text(encoding="utf-8")) if media_path.exists() else []

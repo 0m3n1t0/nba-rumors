@@ -33,6 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import compliance as C  # noqa: E402
+import voice_proof  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -178,6 +179,9 @@ def check_technical(video: Path, short: dict) -> tuple[str, list[str]]:
     if not 10 <= dur <= 60:
         verdict = C.worst(verdict, C.REVIEW)
         notes.append(f"length {dur:.1f}s is outside 10-60 s")
+    if short.get("_voice_wrong"):
+        verdict = C.REJECT
+        notes.append(short["_voice_wrong"])
     heard = short.get("_heard")
     if heard is None:
         verdict = C.worst(verdict, C.REVIEW)
@@ -267,13 +271,16 @@ def main() -> None:
                 return json.loads(p.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 return default
-        short["_heard"] = load(AUDIO / f"{name}.timing.json", {}).get("heard")
+        timing = load(AUDIO / f"{name}.timing.json", {})
+        short["_heard"] = timing.get("heard")
+        short["_voice_wrong"] = voice_proof.problem(short, timing, AUDIO / f"{name}.mp3")
         result = decide(short, load(MEDIA / f"{name}_vs.json", []) + load(MEDIA / f"{name}.json", []), load(MEDIA / f"{name}_flags.json", {}),
                         load(MEDIA / f"{name}_music.json", None), VIDEO / f"{name}.mp4",
                         # the final read: none at all when the stage did not run; a missing file then is REVIEW
                         load(REVIEW / f"{name}.json", {"failed": "no final read for this Short"}) if REVIEW.is_dir() else None)
         (GATE / f"{name}.json").write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
         short.pop("_heard", None)
+        short.pop("_voice_wrong", None)
         short["gate"] = result["verdict"]
         record_video(name, short, result)
         script_path.write_text(json.dumps(short, indent=2, ensure_ascii=False), encoding="utf-8")

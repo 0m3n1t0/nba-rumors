@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from skills import segments_file, summary, tool  # noqa: E402
+import voice_proof  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 AUDIO = ROOT / "data" / "audio"
@@ -142,7 +143,10 @@ def main() -> None:
             after = [w["word"] for w in timing["words"] if w["start"] >= c["start"] - 0.01][:1]
             where.append(f"{' '.join(before)} ✂ {' '.join(after)}")
         if cuts:
+            whole = (timing.get("seal") or {}).get("sound") == voice_proof.sound_seal(mp3)   # never seals a stranger's sound
             apply_cuts(mp3, cuts, timing["duration"])
+            if whole:
+                timing["seal"]["sound"] = voice_proof.sound_seal(mp3)
             for b in timing["beats"]:
                 b["start"], b["end"] = shift(b["start"], cuts), shift(b["end"], cuts)
             for w in timing["words"]:

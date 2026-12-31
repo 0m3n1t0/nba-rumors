@@ -49,6 +49,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from collect import names  # same name finder as the collector
 from picture_ids import already_shown, base_name, from_commons, mark_shown  # one photo in two crops = one picture
 import wiki_http  # noqa: E402  Wikimedia: token when set, waits politely on 429
+import pictures  # noqa: E402  every picture from outside is checked there before it is decoded
 import photo_tags  # noqa: E402  every photo looked at once, tagged, then shortlisted per beat
 import compliance as C  # noqa: E402  shared final laws (the jersey law, also read by the gate)
 
@@ -333,8 +334,8 @@ def log_claude_usage(stdout: str, where: str) -> None:
     except Exception:
         pass
 
-def get(url: str, timeout: int = 30) -> bytes:
-    return wiki_http.fetch(url, UA, timeout)   # other sites: one plain request, as before
+def get(url: str, timeout: int = 30, most: int = 0) -> bytes:
+    return wiki_http.fetch(url, UA, timeout, most)   # other sites: one plain request, as before
 
 
 def fold(s: str) -> str:
@@ -1922,7 +1923,9 @@ def download(url: str, path: Path, timeout: int = 120) -> bool:
     if url in _dead_urls:
         return False
     try:
-        path.write_bytes(get(url, timeout=timeout))
+        # a picture: at most pictures.MOST_BYTES are ever taken (every picture's own file name says so)
+        most = {"most": pictures.MOST_BYTES} if pictures.is_picture_name(path) else {}
+        path.write_bytes(get(url, timeout=timeout, **most))
         return True
     except Exception as exc:
         print(f"[!] download failed {url[:80]}: {exc} (not tried again in this run)")
@@ -1944,15 +1947,20 @@ def frames_of(clip: Path, duration: float, out_dir: Path, tag: str) -> list[Path
 def image_ok(path: Path) -> bool:
     """A real, readable picture of usable size (some sources return a web page, not an image)."""
     try:
-        with Image.open(path) as im:
+        with pictures.opened(path) as im:
             im.verify()
-        with Image.open(path) as im:
+        with pictures.opened(path) as im:
             return min(im.size) >= 500
     except Exception:
         return False
 
 
 SHEET_ROWS = 3   # rows per contact sheet: more rows shrink every tile when Claude reads it
+
+
+def tile_of(path: Path, side: int) -> Image.Image:
+    with pictures.opened(path) as im:
+        return ImageOps.contain(im.convert("RGB"), (side, side))
 
 
 def contact_sheet(cands: list[dict], path: Path, title: str) -> None:
@@ -1966,10 +1974,10 @@ def contact_sheet(cands: list[dict], path: Path, title: str) -> None:
     tiles = []
     for n, c in enumerate(cands, 1):
         if c["kind"] == "photo":
-            tile = ImageOps.contain(Image.open(c["thumb"]).convert("RGB"), (420, 420))
+            tile = tile_of(c["thumb"], 420)
             label = f"{n}  PHOTO {photo_era(c)}".rstrip()
         else:
-            fr = [ImageOps.contain(Image.open(p).convert("RGB"), (300, 300)) for p in c["frames"]]
+            fr = [tile_of(p, 300) for p in c["frames"]]
             tile = Image.new("RGB", (sum(i.width for i in fr) + 10 * len(fr), max(i.height for i in fr)), "#222")
             x = 0
             for i in fr:
@@ -2717,7 +2725,7 @@ SAME_PICTURE = 12   # bits of 64 that may differ and still be the same photo (cr
 
 def picture_hash(path: Path) -> int | None:
     try:
-        with Image.open(path) as im:
+        with pictures.opened(path) as im:
             g = im.convert("L").resize((9, 8), Image.LANCZOS)
         # Pillow 14 drops getdata (2027-10-15, D12): get_flattened_data where it exists
         px = list(getattr(g, "get_flattened_data", g.getdata)())

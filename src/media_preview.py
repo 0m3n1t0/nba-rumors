@@ -6,9 +6,13 @@ compared by eye on the same scripts. Writes data/preview/short_N[_k].jpg."""
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pictures  # noqa: E402  every picture from outside is checked there before it is decoded
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -38,7 +42,7 @@ def tile(beat: int, role: str, it: dict, font) -> Image.Image:
                 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", str(it.get("start") or 0.5), "-i", str(path),
                                 "-frames:v", "1", str(frame)], check=False)
                 path = frame
-            with Image.open(path) as im:
+            with pictures.opened(path) as im:
                 pic = ImageOps.contain(im.convert("RGB"), (CELL, CELL))
             box.paste(pic, ((CELL - pic.width) // 2, 92))
         except Exception:

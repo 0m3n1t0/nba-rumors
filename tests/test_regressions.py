@@ -2552,7 +2552,7 @@ class EveryPhotoLookedAt(unittest.TestCase):
             def __init__(self, b): self.b = b
             def __enter__(self): return self
             def __exit__(self, *a): return False
-            def read(self): return self.b
+            def read(self, n=-1): return self.b
 
         def fake_open(req, timeout=0):
             seen.append(req.full_url)
@@ -4924,7 +4924,7 @@ class DeadAddressOnce(unittest.TestCase):
         from contextlib import redirect_stdout
         calls = []
 
-        def get(url, timeout=30):
+        def get(url, timeout=30, most=0):      # most: a picture's byte limit (pictures.py)
             calls.append(url)
             raise OSError("HTTP Error 404: Not Found")
         url = "https://upload.wikimedia.org/wikipedia/commons/0/0d/Lindsey_Harding.jpg"

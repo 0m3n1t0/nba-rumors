@@ -50,16 +50,23 @@ def _retry_after(exc: urllib.error.HTTPError) -> float:
         return 5.0
 
 
-def fetch(url: str, ua: str, timeout: int = 30) -> bytes:
+def fetch(url: str, ua: str, timeout: int = 30, most: int = 0) -> bytes:
+    """most: for a picture, the most bytes that are taken (pictures.py); 0 = as before."""
+    def body(r):
+        if not most:
+            return r.read()
+        import pictures
+        return pictures.read_most(r, most)
+
     if not is_wiki(url):
         req = urllib.request.Request(url, headers={"User-Agent": ua})
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.read()
+            return body(r)
     for attempt in range(TRIES):
         h = headers(url, ua)
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
-                return r.read()
+                return body(r)
         except urllib.error.HTTPError as exc:
             last = attempt == TRIES - 1
             if exc.code in (401, 403) and "Authorization" in h:

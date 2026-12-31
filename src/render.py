@@ -31,6 +31,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from picture_ids import already_shown, mark_shown  # noqa: E402  (one photo in two crops = one picture)
+import pictures  # noqa: E402  (every picture from outside is checked there before it is decoded)
 import compliance  # noqa: E402  (one sentence split for the whole pipeline)
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -100,7 +101,7 @@ SAME_PICTURE = 12   # bits of 64 that may differ and still be the same photo (cr
 
 def picture_hash(path: Path) -> int | None:
     try:
-        with Image.open(path) as im:
+        with pictures.opened(path) as im:
             g = im.convert("L").resize((9, 8), Image.LANCZOS)
         # Pillow 14 drops getdata (2027-10-15, D12): get_flattened_data where it exists
         px = list(getattr(g, "get_flattened_data", g.getdata)())
@@ -185,7 +186,7 @@ def face_focus(path: Path) -> tuple[float, float] | None:
     found = None
     try:
         import cv2
-        img = cv2.imread(key)
+        img = pictures.for_opencv(path)
         if img is not None:
             h, w = img.shape[:2]
             k = 900 / max(h, w) if max(h, w) > 900 else 1.0
@@ -225,6 +226,11 @@ def focus_of(item: dict) -> tuple[tuple[float, float], bool]:
     return tuple((item.get("focus") or [0.5, 0.3])[:2]), bool(item.get("focus"))
 
 
+def photo(path: Path) -> Image.Image:
+    with pictures.opened(path) as im:
+        return im.convert("RGB")
+
+
 def photo_bg(path: Path, focus: list | tuple | None = None, hook: bool = False,
              known: bool = False) -> tuple[Image.Image, tuple[float, float]]:
     """Real photo, and where the face lands in the finished frame (0-1).
@@ -234,7 +240,7 @@ def photo_bg(path: Path, focus: list | tuple | None = None, hook: bool = False,
     hook=True (the opening shot, with the hook words at the top): the face sits BELOW the
     words, never hidden behind them - the face is what stops the scroll."""
     fx, fy = (focus or [0.5, 0.3])[:2]
-    src = Image.open(path).convert("RGB")
+    src = photo(path)
     if src.width / src.height <= 0.8:
         if not hook:
             img = ImageOps.fit(src, (W, H), Image.LANCZOS, centering=(fx, fy))
@@ -285,7 +291,7 @@ def vs_frame(a: dict, b: dict) -> Image.Image:
     a small VS badge between them. Real photos only (no card)."""
     def half(item: dict, width: int) -> Image.Image:
         (fx, fy), _ = focus_of(item)
-        src = Image.open(ROOT / item["file"]).convert("RGB")
+        src = photo(ROOT / item["file"])
         scale = max(width / src.width, H / src.height)
         if fy * src.height * scale < FACE_UNDER_HOOK:
             scale *= min(1.35, FACE_UNDER_HOOK / max(fy * src.height * scale, 1))
@@ -345,7 +351,8 @@ def cta_card(accent: str, seed: str = "") -> Image.Image:
     logo_path = ROOT / "assets" / "logo.png"
     if logo_path.exists():
         try:
-            logo = Image.open(logo_path).convert("RGBA")
+            with pictures.opened(logo_path) as im:
+                logo = im.convert("RGBA")
             logo.thumbnail((520, 520), Image.LANCZOS)
             img.alpha_composite(logo, ((W - logo.width) // 2, 700 - logo.height))
         except OSError:
@@ -767,7 +774,7 @@ PHOTO_SHOT, CLIP_SHOT, MIN_SHOT = 3.0, 4.0, 1.5   # seconds (best practice: a ch
 def sharp_enough(item: dict) -> bool:
     """Enough pixels for a ~1.3x punch-in without visible blur."""
     try:
-        with Image.open(ROOT / item["file"]) as im:
+        with pictures.opened(ROOT / item["file"]) as im:
             w, h = im.size
     except (OSError, KeyError):
         return False

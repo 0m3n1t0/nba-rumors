@@ -27,11 +27,15 @@ import json
 import os
 import re
 import shutil
+import sys
 import tempfile
 import time
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pictures  # noqa: E402  every picture from outside is checked there before it is decoded
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = Path(os.environ.get("NBA_TAG_CACHE") or ROOT / "data" / "history" / "photo_tags.json")
@@ -159,7 +163,7 @@ def fetch_thumbs(urls: list[str], folder: Path, ua: str) -> list[Path | None]:
             try:
                 req = urllib.request.Request(url, headers={"User-Agent": ua})
                 with urllib.request.urlopen(req, timeout=40) as r:
-                    p.write_bytes(r.read())
+                    p.write_bytes(pictures.read_most(r, pictures.MOST_BYTES))
                 got = p if readable(p) else None
                 break
             except urllib.error.HTTPError as exc:
@@ -186,7 +190,7 @@ _sleep = time.sleep   # tests replace it
 
 def readable(path: Path) -> bool:
     try:
-        with Image.open(path) as im:
+        with pictures.opened(path) as im:
             im.verify()
         return True
     except Exception:
@@ -208,7 +212,7 @@ def sheets(photos: list[dict], thumbs: list[Path], folder: Path, era) -> list[st
         for k, j in enumerate(chunk):
             r, c = divmod(k, COLS)
             x, y = 10 + c * (CELL + 10), 10 + r * (CELL + 44)
-            with Image.open(thumbs[j]) as im:
+            with pictures.opened(thumbs[j]) as im:
                 tile = ImageOps.contain(im.convert("RGB"), (CELL, CELL))
             sheet.paste(tile, (x + (CELL - tile.width) // 2, y + 40))
             draw.text((x + 4, y + 4), f"{j + 1}  {era(photos[j])}".rstrip(), font=font, fill="#FFD400")
